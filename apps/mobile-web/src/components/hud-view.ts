@@ -1,6 +1,6 @@
 import type { BodyLoadResult } from "@motion-arena/motion-scoring";
 import type { TrackingQuality } from "@motion-arena/shared";
-import type { AppState, Feedback } from "../store";
+import type { AppState, Feedback, GuidedView } from "../store";
 import { activeTimeMs, arenaChecks, estimateKcal, type ArenaChecks } from "../arena/metrics";
 
 /**
@@ -8,7 +8,7 @@ import { activeTimeMs, arenaChecks, estimateKcal, type ArenaChecks } from "../ar
  * wie das Handy rendern kann (gleiche Komponente, gleiche Daten).
  */
 export interface HudView {
-  stage: "calibrating" | "countdown" | "training" | "analysis";
+  stage: "calibrating" | "countdown" | "training" | "analysis" | "guided";
   engineRunning: boolean;
   running: boolean;
   demo: boolean;
@@ -30,6 +30,8 @@ export interface HudView {
   countdownHold: boolean;
   /** Optional für Fernseher und Handys mit älterem Protokollstand. */
   arena?: { activeMs: number; kcal: number; checks: ArenaChecks };
+  /** Geführte Übung im Raum (Timer/Takt). */
+  guided?: GuidedView;
 }
 
 const PHASE_LABEL = { standing: "Bereit", descending: "Runter", ascending: "Hoch", uncertain: "Unsicher" } as const;
@@ -71,7 +73,8 @@ export function hudViewFrom(s: AppState, now = performance.now()): HudView {
       : null,
     countdown: s.countdown,
     countdownHold: hud.quality.status !== "ok",
-    ...(s.viewMode === "arena" && {
+    ...(s.stage === "guided" && s.guidedView && { guided: s.guidedView }),
+    ...(s.viewMode === "arena" && s.stage !== "guided" && {
       arena: {
         activeMs: Math.round(activeTimeMs(session, now)),
         kcal: estimateKcal(session.reps),

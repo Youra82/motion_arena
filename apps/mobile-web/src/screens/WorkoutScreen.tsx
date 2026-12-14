@@ -5,14 +5,13 @@ import { exerciseById } from "../program/catalog";
 import { programView } from "../program/view";
 import { avatarById } from "../render/avatars";
 import { SHOW_DEMO } from "../demo-mode";
-import { PACE_SECONDS } from "../program/planner";
 import { Sheet } from "../components/Sheet";
 import { TrainingSettings } from "../components/TrainingSettings";
 import { say, stopVoice } from "../voice";
 
 /**
- * Laufendes Training: eine Übung nach der anderen. Kniebeugen zählt die Kamera (Live-Training), die anderen Übungen
- * werden mit Anleitung und Timer geführt und von Hand abgehakt.
+ * Laufendes Training: eine Übung nach der anderen. Jede Übung läuft live im Raum mit Trainer und Avatar: Kniebeugen
+ * zählt die Kamera, die anderen Übungen führt der Raum mit Timer bzw. Takt und Stimme (GuidedRunner).
  */
 export function WorkoutScreen() {
   const run = useApp((s) => s.workout);
@@ -97,8 +96,9 @@ const READY_SECONDS = 10;
 const doseText = (st: { reps?: number; seconds?: number }) => (st.reps ? `${st.reps} Wiederholungen` : `${st.seconds} Sekunden`);
 
 /**
- * Aktuelle Übung. Automatischer Ablauf (Standard): Countdown → Übung startet von selbst (Kamera, Timer oder Takt mit
- * Mitzählen) → Pause → nächster Satz. So muss man im Training nicht zum Handy laufen. „Anhalten“ schaltet auf Hand-Betrieb.
+ * Aktuelle Übung. Automatischer Ablauf (Standard): Countdown → die Übung startet von selbst im Raum (Kniebeuge mit
+ * Kamerazählung, sonst geführt mit Timer bzw. Takt) → Pause → nächster Satz. So muss man im Training nicht zum Handy
+ * laufen. „Anhalten“ schaltet auf Hand-Betrieb.
  */
 function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string; settingsOpen: boolean; closeSettings: () => void }) {
   const run = useApp((s) => s.workout)!;
@@ -111,14 +111,11 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     if (useApp.getState().settings.voice) say(t);
   };
 
-  // „wait“ = Countdown/Pause, „work“ = Timer oder Takt läuft, „manual“ = Hand-Betrieb
-  const [phase, setPhase] = useState<"wait" | "work" | "manual">(auto ? "wait" : "manual");
+  // „wait“ = Countdown/Pause, „manual“ = Hand-Betrieb
+  const [phase, setPhase] = useState<"wait" | "manual">(auto ? "wait" : "manual");
   const [deadline, setDeadline] = useState(0); // 0 = noch nicht gestellt (erst arm() setzt die Zeit)
   const [resting, setResting] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [left, setLeft] = useState<number | null>(step.seconds ?? null);
-  const [runningTimer, setRunningTimer] = useState(false);
-  const [count, setCount] = useState(0);
   const spoken = useRef<number | null>(null);
   const setKey = `${run.index}:${step.setsDone}`;
 
@@ -142,26 +139,16 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
 
   // Neuer Satz/neue Übung → zurücksetzen und (automatisch) Countdown starten
   useEffect(() => {
-    setLeft(step.seconds ?? null);
-    setRunningTimer(false);
-    setCount(0);
     if (auto) arm();
     else setPhase("manual");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setKey, auto]);
 
-  /** Satz beginnen: Kamera, Timer oder Takt. */
+  /** Satz beginnen: ab in den Raum (Kniebeuge zählt die Kamera, sonst sagt der Raum selbst an). */
   const begin = () => {
     useApp.setState({ restUntil: null });
-    if (e.tracked) {
-      speak("Los!");
-      actions.workoutLive("camera");
-      return;
-    }
-    speak(step.seconds ? "Los!" : "Los! Ich zähle im Takt mit.");
-    setCount(0);
-    setPhase("work");
-    if (step.seconds) setRunningTimer(true);
+    if (e.tracked) speak("Los!");
+    actions.workoutLive("camera");
   };
 
   // Countdown-Uhr
@@ -180,39 +167,8 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remain, phase]);
 
-  // Timer (Halteübungen)
-  useEffect(() => {
-    if (!runningTimer) return;
-    const t = setInterval(() => setLeft((l) => (l === null ? l : Math.max(0, l - 1))), 1000);
-    return () => clearInterval(t);
-  }, [runningTimer]);
-  useEffect(() => {
-    if (!runningTimer || left === null) return;
-    if (left === 0) {
-      setRunningTimer(false);
-      actions.workoutSetDone();
-    } else if (left === 10 && (step.seconds ?? 0) >= 20) speak("Noch 10 Sekunden.");
-    else if (left <= 3) speak(String(left));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, runningTimer]);
-
-  // Takt (Wiederholungen ohne Kamera): alle 3 s eine Wiederholung, die Stimme zählt mit
-  const pacing = phase === "work" && !step.seconds && !e.tracked;
-  useEffect(() => {
-    if (!pacing) return;
-    const t = setInterval(() => setCount((c) => c + 1), PACE_SECONDS * 1000);
-    return () => clearInterval(t);
-  }, [pacing]);
-  useEffect(() => {
-    if (!pacing || count === 0) return;
-    if (count >= (step.reps ?? 0)) actions.workoutSetDone();
-    else speak(String(count));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, pacing]);
-
   const stop = () => {
     setPhase("manual");
-    setRunningTimer(false);
     useApp.setState({ restUntil: null });
     stopVoice();
   };
@@ -220,7 +176,8 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
   return (
     <section className="nx-current" aria-labelledby="aktuelle-uebung">
       <div className="nx-current-visual">
-        {e.tracked ? <img src={trainerPhoto(trainerId)} alt="" /> : <span className="nx-current-area">{e.area}</span>}
+        <img src={trainerPhoto(trainerId)} alt="" />
+        <span className="nx-current-area">{e.tracked ? "Kamera zählt" : e.area}</span>
       </div>
       <p className="nx-kicker">
         Satz {setNo} von {step.sets}
@@ -236,7 +193,7 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
           </div>
           <div className="nx-auto-text">
             <strong>{resting ? "Pause" : "Gleich geht’s los"}</strong>
-            <span>{e.tracked ? "Dann startet die Kamera" : step.seconds ? "Dann läuft der Timer" : "Dann zählt die Stimme im Takt mit"}</span>
+            <span>{e.tracked ? "Dann startet die Kamera" : step.seconds ? "Dann geht’s in den Raum – mit Timer" : "Dann geht’s in den Raum – die Stimme zählt im Takt"}</span>
           </div>
           <div className="nx-auto-actions">
             <button className="btn btn-primary" onClick={begin}>
@@ -249,63 +206,30 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
         </div>
       )}
 
-      {pacing && (
-        <div className="nx-pace" role="status" aria-live="off">
-          <b>{count}</b>
-          <small>von {step.reps}</small>
-          <span>Takt: alle {PACE_SECONDS} s eine Wiederholung</span>
-        </div>
-      )}
-
       <ol className="nx-cues">
         {e.cues.map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ol>
       {/* Hauptknopf je Übungsart – während des Countdowns übernimmt „Jetzt starten“ diese Rolle (kein doppelter Start) */}
-      {phase !== "wait" &&
-        (e.tracked ? (
-          <div className="nx-current-actions">
-            <button className="btn btn-primary nx-wide" onClick={() => actions.workoutLive("camera")}>
-              <Icon d={ICONS.camera} size={18} /> Mit Kamera zählen
+      {phase !== "wait" && (
+        <div className="nx-current-actions">
+          <button className="btn btn-primary nx-wide" onClick={() => actions.workoutLive("camera")}>
+            <Icon d={e.tracked ? ICONS.camera : ICONS.play} size={18} /> {e.tracked ? "Mit Kamera zählen" : "Im Raum trainieren"}
+          </button>
+          {SHOW_DEMO && (
+            <button className="btn btn-ghost" onClick={() => actions.workoutLive("demo")}>
+              Demo
             </button>
-            {SHOW_DEMO && (
-              <button className="btn btn-ghost" onClick={() => actions.workoutLive("demo")}>
-                Demo
-              </button>
-            )}
-          </div>
-        ) : step.seconds ? (
-          <div className="nx-current-actions">
-            <div className="nx-timer" role="timer" aria-live="off" aria-label={`${left ?? step.seconds} Sekunden übrig`}>
-              {left ?? step.seconds}
-              <small>s</small>
-            </div>
-            <button className="btn btn-primary nx-wide" onClick={() => setRunningTimer((r) => !r)}>
-              <Icon d={runningTimer ? "M7 5v14M17 5v14" : ICONS.play} size={18} /> {runningTimer ? "Pause" : left !== step.seconds ? "Weiter" : "Timer starten"}
-            </button>
-          </div>
-        ) : (
-          <div className="nx-current-actions">
-            <button className="btn btn-primary nx-wide" onClick={() => actions.workoutSetDone()}>
-              <Icon d={ICONS.check} size={18} /> Satz erledigt
-            </button>
-          </div>
-        ))}
+          )}
+        </div>
+      )}
 
       {/* Nebenwege, klein in einer Zeile */}
       <div className="nx-current-links">
-        {e.tracked ? (
-          <button className="link-btn" onClick={() => actions.workoutSetDone()}>
-            Ohne Kamera abhaken
-          </button>
-        ) : (
-          (step.seconds || phase === "wait") && (
-            <button className="link-btn" onClick={() => actions.workoutSetDone()}>
-              Satz erledigt
-            </button>
-          )
-        )}
+        <button className="link-btn" onClick={() => actions.workoutSetDone()}>
+          {e.tracked ? "Ohne Kamera abhaken" : "Satz erledigt"}
+        </button>
         <button className="link-btn" onClick={() => actions.workoutSkip()}>
           Übung überspringen
         </button>

@@ -156,7 +156,7 @@ export function TvScreen() {
             v, room: s.state.arenaRoom ?? ARENA_ROOMS[0].id, studioRoom: roomById(s.state.room), avatar: s.state.avatar, trainer: s.state.trainer, mode,
             pose: shown, mask: null, bodyLoad: hud?.bodyLoad,
             speeds: mode === "zonen" ? analysis.jointSpeeds() : undefined,
-            demo: s.state.demo, now, running, precision: hud?.lastScore ?? null,
+            demo: s.state.demo, now, running, precision: hud?.lastScore ?? null, trainerStill: hud?.stage === "guided",
             activeMs: arenaTime + (running && received > 0 ? Math.min(150, now - arenaTimeReceived) : 0),
           });
           if (!onStage) arena.leave(c);

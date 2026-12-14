@@ -122,6 +122,50 @@ test("Baukasten rechnet Dauer mit und startet das eigene Training", async ({ pag
   await expect(page.getByRole("button", { name: /Mit Kamera zählen/ })).toBeVisible();
 });
 
+test("Übungen ohne Kamerazählung laufen geführt im Raum mit Trainer – Satz für Satz, ohne den Raum zu verlassen", async ({ page }) => {
+  await programme(page);
+  await page.getByRole("button", { name: /Selbst bauen/ }).click();
+  await page.getByRole("button", { name: "Übung hinzufügen" }).click();
+  const warmup = page.getByRole("dialog", { name: "Übung hinzufügen" }).getByRole("group", { name: "Übungen: Aufwärmen" });
+  await warmup.getByRole("button", { name: /Armkreisen/ }).click();
+  await warmup.getByRole("button", { name: /Marschieren/ }).click();
+  await page.getByRole("button", { name: /^Fertig/ }).click();
+  await page.getByRole("button", { name: "Jetzt trainieren" }).click();
+  // Trainingsseite: Trainerfoto statt Platzhalter, der Countdown führt in den Raum
+  await expect(page.locator(".nx-current-visual img")).toBeVisible();
+  await expect(page.getByText(/Dann geht’s in den Raum/)).toBeVisible();
+  await page.getByRole("button", { name: "Anhalten" }).click();
+  await expect(page.getByRole("button", { name: "Im Raum trainieren" })).toBeVisible();
+  await page.getByRole("button", { name: "Demo", exact: true }).click();
+
+  // Im Raum: Anzeige mit Name, Satz und Countdown; keine Kniebeugen-Wertung
+  await expect(page.getByRole("heading", { name: "Live-Training Armkreisen" })).toBeAttached();
+  const panel = page.locator(".guided-hud");
+  await expect(panel).toContainText("Armkreisen");
+  await expect(panel).toContainText("Satz 1 von 1");
+  await expect(panel).toContainText("Gleich geht’s los");
+  await expect(page.locator(".arena-exercise")).toHaveCount(0);
+  await page.getByRole("button", { name: "Jetzt starten" }).click();
+  await expect(panel).toContainText("Durchhalten");
+  const first = Number(await panel.locator(".guided-big b").textContent());
+  await expect.poll(async () => Number(await panel.locator(".guided-big b").textContent()), { timeout: 4_000 }).toBeLessThan(first);
+  // Pause hält die Zeit an
+  await page.getByRole("button", { name: "❚❚ Pause" }).click();
+  await expect(panel).toContainText("Pausiert");
+  const held = await panel.locator(".guided-big b").textContent();
+  await page.waitForTimeout(1_300);
+  await expect(panel.locator(".guided-big b")).toHaveText(held!);
+  await page.getByRole("button", { name: "▶ Weiter" }).click();
+  // Satz erledigt → nächste geführte Übung, weiter im Raum (Pause dazwischen)
+  await page.getByRole("button", { name: "Satz erledigt" }).click();
+  await expect(page.getByRole("heading", { name: "Live-Training Marschieren auf der Stelle" })).toBeAttached();
+  await expect(panel).toContainText("Pause – als Nächstes: Marschieren auf der Stelle");
+  // Als Nächstes kommen Kniebeugen mit Kamerazählung → zurück auf die Trainingsseite
+  await page.getByRole("button", { name: "Übung überspringen" }).click();
+  await expect(page.getByText("Übung 3 von 5")).toBeVisible();
+  await expect(page.getByText("Dann startet die Kamera")).toBeVisible();
+});
+
 test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per Wischen löschen", async ({ page }) => {
   await programme(page);
   await page.getByRole("button", { name: /Fertig wählen/ }).click();

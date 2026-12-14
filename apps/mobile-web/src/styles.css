@@ -995,6 +995,116 @@ button:disabled {
   }
 }
 
+/* ---------- Geführte Übung im Raum ---------- */
+/* Unten auf dem freien Boden (über den Knöpfen) – Trainer, Avatar und die Auswahl oben bleiben frei. */
+.guided-hud {
+  position: absolute;
+  left: var(--s3);
+  right: var(--s3);
+  bottom: calc(196px + env(safe-area-inset-bottom));
+  padding: 10px 14px 12px;
+  border: 1px solid #c4d9df26;
+  border-left: 3px solid var(--motion);
+  border-radius: var(--r-md);
+  background: linear-gradient(130deg, #102127f0, #0b151be6);
+  box-shadow: 0 12px 25px #0005;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 14px;
+  row-gap: 2px;
+  align-items: center;
+}
+.guided-hud.rest,
+.guided-hud.paused {
+  border-left-color: var(--warning);
+}
+.guided-head {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.guided-set {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.guided-name {
+  font-size: clamp(18px, 3vw, 28px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.guided-big {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.guided-big b {
+  font-size: clamp(52px, 8vw, 96px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.guided-hud.rest .guided-big b,
+.guided-hud.paused .guided-big b {
+  color: var(--warning);
+}
+.guided-big small {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.guided-caption {
+  grid-column: 2;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.guided-cues {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .guided-hud {
+    right: auto;
+    width: min(46vw, 520px);
+    bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+}
+/* Fernseher: keine Bedienleiste – unten links in der Bühne */
+.tv-stage .guided-hud {
+  right: auto;
+  width: min(88%, 560px);
+  bottom: 6%;
+}
+.guided-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.guided-controls .btn {
+  flex: 1 1 40%;
+  min-height: 48px;
+}
+.guided-controls .link-btn {
+  flex-basis: 100%;
+  text-align: center;
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .guided-controls {
+    flex: none;
+    width: 420px;
+  }
+}
+
 /* ---------- Live-Körperanalyse ---------- */
 .analysis-hud {
   max-width: min(54vw, 320px);

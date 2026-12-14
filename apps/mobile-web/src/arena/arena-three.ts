@@ -675,7 +675,7 @@ export class ArenaThree {
     const filmed = !solo && !frame.demo && !!frame.pose && !!frame.mask;
     const calm = reducedMotion();
     this.trainer.root.visible = side;
-    const guideFlex = frame.demo ? flex ?? 0 : squatFlex((frame.activeMs % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94);
+    const guideFlex = frame.trainerStill ? 0 : frame.demo ? flex ?? 0 : squatFlex((frame.activeMs % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94);
     if (side) {
       this.trainer.pose(guideFlex);
       poseTrainerContours(this.trainerMesh, guideFlex, true);

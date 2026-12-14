@@ -72,7 +72,8 @@ export function LiveHud({ view, bannerAction, arena = false }: { view: HudView; 
   const bl = view.bodyLoad;
   return (
     <>
-      {arena && <ArenaHud view={view} />}
+      {arena && view.stage !== "guided" && <ArenaHud view={view} />}
+      {view.stage === "guided" && view.guided && <GuidedPanel g={view.guided} />}
       {!arena && view.stage === "training" && (
         <>
           <div className="hud" aria-live="polite">
@@ -152,6 +153,34 @@ export function LiveHud({ view, bannerAction, arena = false }: { view: HudView; 
         </div>
       )}
     </>
+  );
+}
+
+/** Geführte Übung im Raum: Name, Satz, große Zahl (Sekunden bzw. Wiederholung im Takt) und die drei Hinweise. */
+function GuidedPanel({ g }: { g: NonNullable<HudView["guided"]> }) {
+  return (
+    <div className={`guided-hud ${g.phase}`}>
+      <div className="guided-head">
+        <span className="guided-set">{g.set}</span>
+        <span className="guided-name">{g.name}</span>
+      </div>
+      {g.big !== "" && (
+        <div className="guided-big" role="timer" aria-live="off">
+          <b>{g.big}</b>
+          {g.unit && <small>{g.unit}</small>}
+        </div>
+      )}
+      <p className="guided-caption" aria-live="polite">
+        {g.caption}
+      </p>
+      {g.phase !== "rest" && g.cues.length > 0 && (
+        <ol className="guided-cues">
+          {g.cues.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 

@@ -82,10 +82,28 @@ export interface EngineError {
   message: string;
 }
 
-export type LiveStage = "calibrating" | "countdown" | "training" | "analysis";
+export type LiveStage = "calibrating" | "countdown" | "training" | "analysis" | "guided";
 
-/** Live-Modus: Kniebeugen-Training (zählen, bewerten) oder freie Körperanalyse (Live Body Load). */
-export type LiveMode = "squat" | "analysis";
+/**
+ * Live-Modus: Kniebeugen-Training (zählen, bewerten), freie Körperanalyse (Live Body Load) oder eine geführte Übung
+ * im Raum (Timer bzw. Takt, ohne Zählen – die Kamera bewertet bisher nur die Kniebeuge).
+ */
+export type LiveMode = "squat" | "analysis" | "guided";
+
+/** Anzeige einer geführten Übung im Raum – serialisierbar, der Fernseher zeigt dasselbe. */
+export interface GuidedView {
+  name: string;
+  /** z. B. „Satz 1 von 2“ */
+  set: string;
+  phase: "ready" | "work" | "rest" | "manual" | "paused";
+  /** große Zahl (Sekunden oder Wiederholung), leer = keine Zahl */
+  big: string;
+  /** Einheit/Zusatz zur Zahl, z. B. „s“ oder „von 10“ */
+  unit: string;
+  /** kurze Zeile, z. B. „Gleich geht’s los“ oder „Pause – als Nächstes: Seitstütz“ */
+  caption: string;
+  cues: string[];
+}
 
 export interface Hud {
   depth: number | null;
@@ -143,6 +161,8 @@ export interface AppState {
   workout: WorkoutRun | null;
   /** Automatischer Ablauf: Ende der Pause nach dem letzten Satz (Date.now()-Zeit), sonst null. */
   restUntil: number | null;
+  /** Geführte Übung im Raum: was die Live-Anzeige gerade zeigt (null = keine). */
+  guidedView: GuidedView | null;
   /** Zählt jedes Antippen in der Navigation – Seiten mit Unterseiten springen damit zurück zur Übersicht. */
   navSeq: number;
 }
@@ -187,6 +207,7 @@ export const useApp = create<AppState>(() => ({
   custom: loadCustom(),
   workout: loadWorkout(),
   restUntil: null,
+  guidedView: null,
   navSeq: 0,
 }));
 
@@ -238,7 +259,8 @@ export const actions = {
       recordedFrames: 0,
       source,
       error: null,
-      stage: liveMode === "analysis" ? "analysis" : "calibrating",
+      stage: liveMode === "analysis" ? "analysis" : liveMode === "guided" ? "guided" : "calibrating",
+      guidedView: null,
       calibration: null,
       calibrationProgress: null,
       hud: initialHud,
@@ -252,7 +274,7 @@ export const actions = {
     // Ansichtswechsel berührt nur die Darstellung – Session bleibt unverändert.
     useApp.setState({ viewMode });
     const s = useApp.getState();
-    if (s.source === "camera" && s.liveMode === "squat") actions.updateSettings({ defaultView: viewMode });
+    if (s.source === "camera" && s.liveMode !== "analysis") actions.updateSettings({ defaultView: viewMode });
   },
   /** Nach Kalibrierung/Countdown: neue Session starten oder pausierte fortsetzen. */
   startTraining(now: number) {
@@ -271,6 +293,11 @@ export const actions = {
     if (useApp.getState().liveMode === "analysis") {
       // Analyse hat kein Ergebnis/Punkte – zurück zur Startseite.
       useApp.setState({ screen: "home", engineStatus: "idle", error: null });
+      return;
+    }
+    if (useApp.getState().liveMode === "guided") {
+      // Geführte Übung verlassen: zurück zur Trainingsübersicht, der Satz zählt nicht
+      useApp.setState({ screen: "workout", engineStatus: "idle", error: null, guidedView: null, restUntil: null });
       return;
     }
     useApp.setState((s) => {
@@ -409,12 +436,29 @@ export const actions = {
       return { ...advance({ ...run, steps }, s.program), restUntil: null };
     });
   },
-  /** Kamera-Übung des aktuellen Schritts live starten (Kniebeugen). */
+  /** Aktuellen Schritt live im Raum starten: Kniebeugen mit Zählung, alle anderen Übungen geführt (Timer/Takt). */
   workoutLive(source: Source) {
     const run = useApp.getState().workout;
     const step = run?.steps[run.index];
-    if (!step || !exerciseById(step.exerciseId)?.tracked) return;
-    actions.openLive(source, step.reps ?? 10);
+    const e = step && exerciseById(step.exerciseId);
+    if (!step || !e) return;
+    actions.openLive(source, step.reps ?? 10, e.tracked ? "squat" : "guided");
+  },
+  /** Geführte Übung im Raum: Satz erledigt – im Raum bleiben, solange es geführt weitergeht. */
+  guidedSetDone() {
+    actions.workoutSetDone();
+    actions.guidedContinue();
+  },
+  guidedSkip() {
+    actions.workoutSkip();
+    actions.guidedContinue();
+  },
+  /** Nach einem Satz: weiter im Raum, außer das Training ist zu Ende oder als Nächstes kommt eine Kamera-Übung. */
+  guidedContinue() {
+    const s = useApp.getState();
+    const run = s.workout;
+    const next = run && run.index < run.steps.length ? exerciseById(run.steps[run.index]!.exerciseId) : undefined;
+    if (!next || next.tracked) useApp.setState({ screen: "workout", engineStatus: "idle", error: null, guidedView: null });
   },
   /** Vom Ergebnis zurück ins laufende Training; der Satz zählt, wenn mindestens eine Wiederholung erkannt wurde. */
   returnToWorkout(countSet: boolean) {

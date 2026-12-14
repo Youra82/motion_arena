@@ -120,7 +120,7 @@ export class LiveEngine {
           if (s.viewMode !== prev.viewMode) void this.detector?.setMask(needsMask(s.viewMode));
         });
       } else {
-        this.demo = new DemoSource(performance.now(), useApp.getState().liveMode);
+        this.demo = new DemoSource(performance.now(), useApp.getState().liveMode === "squat" ? "squat" : "analysis");
       }
       if (this.stopped) throw CANCELLED;
       useApp.setState({ engineStatus: "running" });
@@ -291,8 +291,8 @@ export class LiveEngine {
       this.lastBodyLoad = null;
     }
 
-    if (state.stage === "analysis") {
-      // Kein Zählen, keine Kalibrierung – nur Analyse und Darstellung.
+    if (state.stage === "analysis" || state.stage === "guided") {
+      // Kein Zählen, keine Kalibrierung – nur Analyse bzw. geführte Übung und Darstellung.
     } else if (state.stage === "calibrating") {
       if (state.calibrationProgress === null && this.calibrator.calibration) this.calibrator.reset();
       const p = this.calibrator.update(features);
@@ -394,7 +394,8 @@ export class LiveEngine {
           v, room: state.settings.arenaRoom, studioRoom: roomById(state.settings.room), avatar: state.settings.avatar, trainer: state.settings.trainer, mode: state.viewMode,
           pose, worldPose, bodyLoad: this.lastBodyLoad,
           speeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : undefined, mask: this.mask, kneeAngle: features.kneeAngle,
-          demo: this.source === "demo", squat: state.liveMode === "squat", now, activeMs: activeTimeMs(session, now),
+          demo: this.source === "demo", squat: state.liveMode !== "analysis", trainerStill: state.liveMode === "guided",
+          now, activeMs: activeTimeMs(session, now),
           running: session.status === "running", precision: session.reps.at(-1)?.score.total ?? null,
           capture: usePhoneLink.getState().streaming,
         })) return;
@@ -412,12 +413,13 @@ export class LiveEngine {
         bodyLoad: this.lastBodyLoad,
         jointSpeeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : null,
         ring: { depth, goodDepth: DEFAULT_SQUAT_OPTIONS.goodDepth, repFlashAt: this.repFlashAt, now },
-        besideTrainer: state.liveMode === "squat",
+        besideTrainer: state.liveMode !== "analysis",
       });
       // Training: Trainer steht auch in den Kamera-Ansichten neben dir und macht im Takt der Anleitung vor
-      if (state.liveMode === "squat") {
+      // (geführte Übungen: ruhig daneben – vorgerenderte Bewegung gibt es bisher nur für die Kniebeuge)
+      if (state.liveMode !== "analysis") {
         const session = useApp.getState().session;
-        const guide = session.status === "running" ? squatFlex((activeTimeMs(session, now) % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94) : 0;
+        const guide = state.liveMode === "squat" && session.status === "running" ? squatFlex((activeTimeMs(session, now) % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94) : 0;
         const real = this.source === "camera" && (state.viewMode === "echtbild" || state.viewMode === "hybrid");
         // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
         try {

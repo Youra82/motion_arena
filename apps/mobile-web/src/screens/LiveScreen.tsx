@@ -12,6 +12,8 @@ import { usePhoneLink } from "../tv/phone-link";
 import { arenaDpr } from "../arena/arena-renderer";
 import { SHOW_DEMO } from "../demo-mode";
 import { hasLiveStage } from "../view-modes";
+import { GuidedRunner } from "../components/GuidedRunner";
+import { exerciseById } from "../program/catalog";
 
 export function LiveScreen() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -34,7 +36,8 @@ export function LiveScreen() {
   const recordedFrames = useApp((s) => s.recordedFrames);
   const liveMode = useApp((s) => s.liveMode);
   const avatar = useApp((s) => s.settings.avatar);
-  const arena = viewMode === "arena" && liveMode === "squat";
+  const arena = viewMode === "arena" && liveMode !== "analysis";
+  const guidedName = useApp((s) => (s.workout && s.workout.index < s.workout.steps.length ? exerciseById(s.workout.steps[s.workout.index]!.exerciseId)?.name : undefined));
   const [viewOpen, setViewOpen] = useState(false);
 
   useEffect(() => {
@@ -95,7 +98,9 @@ export function LiveScreen() {
       <video ref={videoRef} playsInline muted />
       <canvas ref={canvasRef} aria-label="Live-Ansicht mit Körpererkennung" />
 
-      <h1 className="sr-only">{liveMode === "analysis" ? "Live-Körperanalyse" : "Live-Training Kniebeugen"}</h1>
+      <h1 className="sr-only">
+        {liveMode === "analysis" ? "Live-Körperanalyse" : liveMode === "guided" ? `Live-Training ${guidedName ?? ""}`.trim() : "Live-Training Kniebeugen"}
+      </h1>
       <div className="topbar">
         <button className="icon-btn" aria-label={liveMode === "analysis" ? "Analyse beenden" : "Training beenden"} onClick={() => actions.finish(now())}>
           ✕
@@ -192,7 +197,7 @@ export function LiveScreen() {
               setViewOpen(false);
             }}
             available={(v) => ({
-              hidden: liveMode !== "squat" && v === "arena",
+              hidden: liveMode === "analysis" && v === "arena",
               disabled: VIEW_MODES.find((m) => m.id === v)!.needsCamera && source === "demo" ? "Im Demo-Modus nicht verfügbar" : undefined,
             })}
           />
@@ -215,6 +220,7 @@ export function LiveScreen() {
       )}
 
       <div className="bottombar">
+        {stage === "guided" && <GuidedRunner />}
         <div className="controls">
           <button className="btn view-btn" aria-haspopup="dialog" onClick={() => setViewOpen(true)}>
             <small>Ansicht</small> {viewLabel(viewMode)}

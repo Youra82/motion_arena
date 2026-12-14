@@ -169,8 +169,9 @@ function isHud(v: unknown): boolean {
   const fb = v.feedback;
   const calib = v.calib;
   const arena = v.arena;
+  const guided = v.guided;
   return (
-    oneOf(v.stage, ["calibrating", "countdown", "training", "analysis"] as const) &&
+    oneOf(v.stage, ["calibrating", "countdown", "training", "analysis", "guided"] as const) &&
     bool(v.engineRunning) &&
     bool(v.running) &&
     bool(v.demo) &&
@@ -192,6 +193,11 @@ function isHud(v: unknown): boolean {
     (arena === undefined || (
       isObj(arena) && int(arena.activeMs, 0, 1e9) && num(arena.kcal, 0, 1e6) &&
       isArenaChecks(arena.checks)
+    )) &&
+    (guided === undefined || (
+      isObj(guided) && str(guided.name, 80) && str(guided.set, 40) && str(guided.big, 12) && str(guided.unit, 40) &&
+      str(guided.caption, 200) && oneOf(guided.phase, ["ready", "work", "rest", "manual", "paused"] as const) &&
+      Array.isArray(guided.cues) && guided.cues.length <= 6 && guided.cues.every((c) => str(c, 200))
     ))
   );
 }

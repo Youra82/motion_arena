@@ -24,8 +24,10 @@ export interface ArenaFrame {
   kneeAngle?: number | null;
   mask: HTMLCanvasElement | null;
   demo: boolean;
-  /** Kniebeugen-Training: der Trainer steht in jeder Ansicht neben dir und macht vor. */
+  /** Training: der Trainer steht in jeder Ansicht neben dir und macht vor. */
   squat?: boolean;
+  /** Geführte Übung ohne vorgerenderte Bewegung: der Trainer steht ruhig neben dir (macht keine Kniebeuge vor). */
+  trainerStill?: boolean;
   now: number;
   activeMs: number;
   running: boolean;
@@ -143,7 +145,7 @@ export class ArenaScene {
       const angle = frame.kneeAngle ?? angleDeg(point(LM.LEFT_HIP), point(LM.LEFT_KNEE), point(LM.LEFT_ANKLE), true);
       if (angle !== null) this.demoFlex = clamp(180 - angle, 0, 110);
     }
-    const flex = demo ? this.demoFlex : squatFlex((activeMs % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94);
+    const flex = frame.trainerStill ? 0 : demo ? this.demoFlex : squatFlex((activeMs % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94);
     const trainer = trainerPose(flex);
     const trainerFit = { ox: trainerX - height / 2, oy: trainerY - height, dw: height, dh: height };
     const trainerView = { ...v, mirror: false };
