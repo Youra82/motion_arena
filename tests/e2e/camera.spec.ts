@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseView } from "./stage-colors";
+import { chooseView, openExercises } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -24,7 +24,7 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
   });
 
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await openExercises(page);
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByText("Keine Person")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText(/Stell dich vor die Kamera/)).toBeVisible();
@@ -60,7 +60,7 @@ test("Laden abbrechen führt zurück zum Start", async ({ page }) => {
     await route.continue().catch(() => {});
   });
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await openExercises(page);
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByText("Körpererkennung wird geladen")).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "Abbrechen" }).click();

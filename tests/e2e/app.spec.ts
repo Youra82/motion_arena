@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseView, openProfileGroup, viewButton } from "./stage-colors";
+import { chooseView, openExercises, openProfileGroup, viewButton } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -12,7 +12,7 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
   await page.screenshot({ path: `${shots}/01-start.png` });
 
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await openExercises(page);
   await page.getByRole("button", { name: "Demo ohne Kamera ansehen" }).click();
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
   await expect(page.getByText("Kalibrierung")).toBeVisible();
@@ -53,7 +53,7 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
 
 test("Kamera verweigert → verständlicher Fehlerzustand mit Ausweg", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await openExercises(page);
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByRole("alert")).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: `${shots}/08-kamera-fehler.png` });
@@ -95,6 +95,11 @@ test("Navigation: Fortschritt und Profil; Einstellungen bleiben nach Neuladen er
   await nav.getByRole("button", { name: "Fortschritt" }).click();
   await expect(page.getByRole("heading", { name: "Fortschritt" })).toBeVisible();
   await expect(page.getByText("Noch keine Trainings gespeichert")).toBeVisible();
+  // Verlauf ist ein Untermenü; die Leiste führt zurück zum Menü
+  await page.getByRole("button", { name: /^Alle Trainings/ }).click();
+  await expect(page.getByRole("heading", { name: "Alle Trainings", level: 1 })).toBeFocused();
+  await nav.getByRole("button", { name: "Fortschritt" }).click();
+  await expect(page.getByRole("heading", { name: "Fortschritt", level: 1 })).toBeVisible();
   await openProfileGroup(page, "Kamera & Erkennung");
   await page.getByRole("button", { name: "Genauer (full)" }).click();
   await page.reload();
@@ -103,8 +108,12 @@ test("Navigation: Fortschritt und Profil; Einstellungen bleiben nach Neuladen er
   // Profil in der unteren Leiste führt von der Unterseite zurück zur Übersicht der Gruppen
   await nav.getByRole("button", { name: "Profil" }).click();
   await expect(page.getByRole("list", { name: "Einstellungen" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Training", level: 1 })).toBeVisible();
+  await openExercises(page);
+  await expect(page.getByRole("heading", { name: "Übungen", level: 1 })).toBeVisible();
+  // Übungen gehören zu Programme: der Reiter ist markiert, „Zurück“ führt zum Menü Programme
+  await expect(nav.getByRole("button", { name: "Programme" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Zurück zu Programme" }).click();
+  await expect(page.getByRole("heading", { name: "Programme", level: 1 })).toBeVisible();
 });
 
 test("Analyse-Demo erkennt Stehen, Kniebeuge und Einbeinstand nacheinander; Beenden führt zur Startseite", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openExercises } from "./stage-colors";
 
 const ANDROID =
   "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
@@ -33,7 +34,7 @@ test("Service Worker speichert die App – Start und Demo funktionieren danach o
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await openExercises(page);
   await page.getByRole("button", { name: "Demo ohne Kamera ansehen" }).click();
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
   await expect(page.getByText("Kalibrierung")).toBeVisible();

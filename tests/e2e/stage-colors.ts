@@ -46,6 +46,12 @@ export async function openProfileGroup(page: Page, title: string): Promise<void>
   await page.getByRole("list", { name: "Einstellungen" }).getByRole("button", { name: new RegExp(`^${title.replace(/[&]/g, "\\&")}`) }).click();
 }
 
+/** Einzelne Übungen: kein eigener Reiter mehr – Programme › „Einzelne Übungen“. */
+export async function openExercises(page: Page): Promise<void> {
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
+  await page.getByRole("button", { name: /^Einzelne Übungen/ }).click();
+}
+
 /** Hauptmenü: Fernseher-Kopplung über die Kachel „Fernseher“ öffnen (falls die Code-Eingabe nicht schon offen ist). */
 export async function openTvPanel(page: Page): Promise<void> {
   if (await page.getByRole("textbox", { name: "Code vom Fernseher" }).isVisible()) return;

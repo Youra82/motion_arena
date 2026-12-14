@@ -41,16 +41,16 @@ export function App() {
     case "result":
       return <ResultScreen />;
     case "training":
-      return <TrainingScreen />;
+      return <TrainingScreen key={navSeq} />;
     case "progress":
-      return <ProgressScreen />;
+      return <ProgressScreen key={navSeq} />;
     case "profile":
-      // neuer Schlüssel bei jedem Antippen von „Profil“ → zurück zur Übersicht der Gruppen
+      // neuer Schlüssel bei jedem Antippen der Leiste → Untermenüs gehen zurück zum Hauptmenü des Bereichs
       return <ProfileScreen key={navSeq} />;
     case "studio":
       return <StudioScreen />;
     case "programs":
-      return <ProgramsScreen />;
+      return <ProgramsScreen key={navSeq} />;
     case "planner":
       return <PlannerScreen />;
     case "program":

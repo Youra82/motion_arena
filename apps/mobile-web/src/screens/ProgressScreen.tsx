@@ -1,5 +1,7 @@
 import { challenge30, progressStats, weekPlan } from "@motion-arena/motion-scoring";
-import { MainLayout } from "../components/common";
+import { useState } from "react";
+import { ICONS, MainLayout } from "../components/common";
+import { MenuList, MenuRow, SubHead } from "../components/Menu";
 import { actions, useApp } from "../store";
 
 const fmtDate = (iso: string) =>
@@ -7,7 +9,7 @@ const fmtDate = (iso: string) =>
   " · " +
   new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 
-/** Fortschritt: Trainingsplan (Woche), 30-Tage-Challenge, Kennzahlen, Verlauf. */
+/** Fortschritt: Trainingsplan (Woche), 30-Tage-Challenge, Kennzahlen; der Verlauf ist ein Untermenü. */
 const DAY_NAMES: Record<string, string> = {
   Mo: "Montag", Di: "Dienstag", Mi: "Mittwoch", Do: "Donnerstag", Fr: "Freitag", Sa: "Samstag", So: "Sonntag",
 };
@@ -20,7 +22,18 @@ export function ProgressScreen() {
   const plan = weekPlan(history, now, goal);
   const ch = challenge30(history, now);
   const maxReps = Math.max(1, ...stats.recentDays.map((d) => d.reps));
+  const [all, setAll] = useState(false);
 
+  if (all) {
+    return (
+      <MainLayout className="progress">
+        <SubHead title="Alle Trainings" onBack={() => setAll(false)} backLabel="Zurück zu Fortschritt" />
+        <History />
+      </MainLayout>
+    );
+  }
+
+  const last = history[history.length - 1];
   return (
     <MainLayout className="progress">
       <h1 className="page-title">Fortschritt</h1>
@@ -119,31 +132,44 @@ export function ProgressScreen() {
         </table>
       </section>
 
-      <section aria-label="Verlauf">
-        <p className="eyebrow">Verlauf</p>
-        {history.length === 0 ? (
-          <p className="muted">Noch keine Trainings gespeichert. Demo-Durchläufe zählen nicht.</p>
-        ) : (
-          <ul className="rep-list">
-            {[...history]
-              .reverse()
-              .slice(0, 30)
-              .map((e) => (
-                <li key={e.id}>
-                  <span className="rep-score" style={{ color: (e.averageScore ?? 0) >= 70 ? "var(--motion)" : "var(--warning)" }}>
-                    {e.averageScore ?? "–"}
-                  </span>
-                  <span style={{ flex: 1 }}>
-                    {e.reps}/{e.targetReps} Kniebeugen
-                    <br />
-                    <span className="muted small">{fmtDate(e.date)}</span>
-                  </span>
-                  <span className="muted">+{e.points}</span>
-                </li>
-              ))}
-          </ul>
-        )}
-      </section>
+      <MenuList label="Verlauf">
+        <MenuRow
+          icon={ICONS.list}
+          title="Alle Trainings"
+          value={last ? `${history.length} gespeichert · zuletzt ${fmtDate(last.date)}` : "Noch keine Trainings gespeichert"}
+          onClick={() => setAll(true)}
+        />
+      </MenuList>
     </MainLayout>
+  );
+}
+
+/** Untermenü „Alle Trainings“: die gespeicherten Trainings, neueste zuerst. */
+function History() {
+  const history = useApp((s) => s.history);
+  return (
+    <section aria-label="Verlauf">
+      {history.length === 0 ? (
+        <p className="muted">Noch keine Trainings gespeichert. Demo-Durchläufe zählen nicht.</p>
+      ) : (
+        <ul className="rep-list">
+          {[...history]
+            .reverse()
+            .map((e) => (
+              <li key={e.id}>
+                <span className="rep-score" style={{ color: (e.averageScore ?? 0) >= 70 ? "var(--motion)" : "var(--warning)" }}>
+                  {e.averageScore ?? "–"}
+                </span>
+                <span style={{ flex: 1 }}>
+                  {e.reps}/{e.targetReps} Kniebeugen
+                  <br />
+                  <span className="muted small">{fmtDate(e.date)}</span>
+                </span>
+                <span className="muted">+{e.points}</span>
+              </li>
+            ))}
+        </ul>
+      )}
+    </section>
   );
 }

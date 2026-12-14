@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openExercises } from "./stage-colors";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -14,21 +15,25 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
   await expect(page.getByRole("heading", { name: "Kniebeugen" })).toHaveCount(0);
   // Hauptgruppen stehen in der unteren Leiste, das Hauptmenü zeigt nur, was es dort nicht gibt (keine Doppelungen)
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
-  for (const t of ["Heute", "Programme", "Training", "Fortschritt", "Profil"]) {
+  for (const t of ["Heute", "Programme", "Fortschritt", "Profil"]) {
     await expect(nav.getByRole("button", { name: t, exact: true })).toBeVisible();
   }
+  await expect(nav.getByRole("button")).toHaveCount(4); // kein eigener Reiter „Training“ mehr
   const menu = page.getByRole("navigation", { name: "Hauptmenü" });
   for (const t of ["Körperanalyse", "Avatar & Raum", "Fernseher"]) {
     await expect(menu.getByRole("button", { name: new RegExp(`^${t}`) })).toBeVisible();
   }
   await expect(menu.getByRole("button")).toHaveCount(3);
-  // Körperanalyse öffnet den passenden Unterbereich von „Training“
+  // Körperanalyse ist ein Untermenü von „Heute“
   await menu.getByRole("button", { name: /^Körperanalyse/ }).click();
-  await expect(page.getByRole("group", { name: "Bereich" }).getByRole("button", { name: "Körperanalyse" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Körperanalyse", level: 1 })).toBeFocused();
   await expect(page.getByRole("button", { name: "Analyse starten" })).toBeVisible();
-  await nav.getByRole("button", { name: "Heute" }).click();
+  await expect(nav.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Zurück zu Heute" }).click();
+  // „Training wählen“ führt zu Programme – dort liegen auch die einzelnen Übungen
   await page.getByRole("button", { name: "Training wählen" }).click();
-  await expect(page.getByRole("heading", { name: "Training", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Programme", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Einzelne Übungen/ })).toBeVisible();
   await programme(page);
   await expect(page.getByRole("button", { name: /Für mich planen/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Selbst bauen/ })).toBeVisible();
@@ -62,6 +67,7 @@ test("Planer: sechs Fragen → Programm mit Begründung → Startseite zeigt die
 
 test("Programm-Einheit durchklicken zählt eine Einheit", async ({ page }) => {
   await programme(page);
+  await page.getByRole("button", { name: /Fertig wählen/ }).click();
   await page.getByRole("button", { name: /^Rücken entlasten/ }).click();
   await expect(page.getByRole("heading", { name: "Rücken entlasten", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: "Starten", exact: true }).click();
@@ -76,8 +82,12 @@ test("Programm-Einheit durchklicken zählt eine Einheit", async ({ page }) => {
 });
 
 test("Übungen: jede Übung hat einen Startknopf", async ({ page }) => {
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await openExercises(page);
   await expect(page.getByRole("button", { name: "▶ Training starten" })).toBeVisible(); // Kniebeugen (Kamera)
+  // Körperbereiche sind Untermenüs
+  await expect(page.getByRole("list", { name: "Körperbereiche" }).getByRole("button")).toHaveCount(5);
+  await page.getByRole("button", { name: /^Beine & Po/ }).click();
+  await expect(page.getByRole("heading", { name: "Beine & Po", level: 1 })).toBeFocused();
   await page.getByRole("button", { name: /Halbe Kniebeuge/ }).click();
   const start = page.getByRole("button", { name: /Übung starten/ });
   await expect(start).toBeInViewport();
@@ -91,7 +101,12 @@ test("Baukasten rechnet Dauer mit und startet das eigene Training", async ({ pag
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
   const minutes = page.locator(".nx-stats b").first();
   const before = Number(await minutes.textContent());
-  await page.getByRole("button", { name: /Seitheben/ }).click();
+  await expect(page.getByText("Antippen zum Hinzufügen")).toHaveCount(0); // keine lose Knopfwand mehr
+  await page.getByRole("button", { name: "Übung hinzufügen" }).click();
+  const pick = page.getByRole("dialog", { name: "Übung hinzufügen" });
+  await pick.getByRole("group", { name: "Übungen: Oberkörper & Schultern" }).getByRole("button", { name: /Seitheben/ }).click();
+  await pick.getByRole("button", { name: /^Fertig/ }).click();
+  await expect(pick).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Seitheben entfernen" })).toBeVisible();
   expect(Number(await minutes.textContent())).toBeGreaterThan(before);
   await page.getByRole("button", { name: "Jetzt trainieren" }).click();
@@ -114,8 +129,21 @@ test("Baukasten rechnet Dauer mit und startet das eigene Training", async ({ pag
 test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per Wischen löschen", async ({ page }) => {
   await programme(page);
   await page.getByRole("button", { name: /Fertig wählen/ }).click();
-  await expect(page.getByRole("heading", { name: "Fertige Programme" })).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Fertige Programme", level: 1 })).toBeFocused();
+  // Zurück führt ins Menü, die Leiste ebenso
+  await page.getByRole("button", { name: "Zurück zu Programme" }).click();
+  await expect(page.getByRole("button", { name: /Fertig wählen/ })).toBeVisible();
+  await page.getByRole("button", { name: /Fertig wählen/ }).click();
+  await programme(page);
+  await expect(page.getByRole("heading", { name: "Fertige Programme" })).toHaveCount(0);
+  await page.getByRole("button", { name: /Fertig wählen/ }).click();
   await page.getByRole("button", { name: /^Kraft-Start/ }).click();
+  // Dein Programm: Stufe und „Warum so?“ als Untermenüs
+  await page.getByRole("list", { name: "Programm anpassen" }).getByRole("button", { name: /^Stufe/ }).click();
+  await expect(page.getByRole("heading", { name: "Stufe", level: 1 })).toBeFocused();
+  await page.getByRole("button", { name: "Eine Stufe schwerer" }).click();
+  await page.getByRole("button", { name: "Zurück zu Dein Programm" }).click();
+  await expect(page.getByRole("button", { name: /^Stufe Stufe 6/ })).toBeVisible();
   await programme(page);
   const row = page.locator(".swipe-content").first();
   await row.evaluate((e) => e.scrollIntoView({ block: "center" }));

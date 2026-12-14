@@ -103,8 +103,7 @@ export function HeroFigure() {
 type NavId = Exclude<Screen, "live" | "result" | "tv">;
 const NAV: Array<{ id: NavId; label: string; icon: string; also?: NavId[] }> = [
   { id: "home", label: "Heute", icon: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", also: ["workout"] },
-  { id: "programs", label: "Programme", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
-  { id: "training", label: "Training", icon: "M2 12h3M19 12h3M5 8v8M19 8v8M8 6v12M16 6v12M8 12h8" },
+  { id: "programs", label: "Programme", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder", "training"] },
   { id: "progress", label: "Fortschritt", icon: "M5 20V13M10 20V8M15 20v-5M20 20V4" },
   { id: "profile", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", also: ["studio"] },
 ];
@@ -117,9 +116,10 @@ function NavIcon({ d }: { d: string }) {
   );
 }
 
-/** Untere Navigation (die fünf Hauptgruppen): Heute · Programme · Training · Fortschritt · Profil. */
+/** Untere Navigation (die vier Hauptgruppen): Heute · Programme · Fortschritt · Profil. Die Übungen liegen unter Programme. */
 export function BottomNav() {
-  const screen = useApp((s) => s.screen);
+  // Körperanalyse wird von „Heute“ aus geöffnet, die Übungen von „Programme“ aus
+  const screen = useApp((s) => (s.screen === "training" && s.trainingTab === "analyse" ? "home" : s.screen));
   return (
     <nav className="bottom-nav" aria-label="Hauptnavigation">
       {NAV.map((n) => {

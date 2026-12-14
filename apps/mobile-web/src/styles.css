@@ -945,7 +945,7 @@ button:disabled {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: end;
   padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom));
   background: rgba(16, 26, 29, 0.94);

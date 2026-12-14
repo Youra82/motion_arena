@@ -5,6 +5,7 @@ import { explain, phaseOf } from "../program/planner";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
 import { LevelDial } from "../components/LevelDial";
+import { MenuList, MenuRow, SubHead } from "../components/Menu";
 
 /** Kurzer Name je Stufe 1–10. */
 const LEVEL_NAME = ["sehr leicht", "sehr leicht", "leicht", "leicht", "mittel", "mittel", "schwer", "schwer", "sehr schwer", "sehr schwer"];
@@ -25,6 +26,7 @@ export function ProgramScreen() {
   const program = useApp((s) => s.program);
   const { trainer, backdrop } = useStage();
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [sub, setSub] = useState<"stufe" | "warum" | null>(null);
 
   if (!program) {
     return (
@@ -47,6 +49,33 @@ export function ProgramScreen() {
 
   const v = programView(program);
   const why = explain(v.plan);
+  const back = () => setSub(null);
+
+  if (sub === "stufe") {
+    return (
+      <MainLayout className="nx-program">
+        <SubHead title="Stufe" onBack={back} backLabel="Zurück zu Dein Programm" />
+        <p className="muted">Gilt ab der nächsten Einheit. Stufe 5 ist die Vorgabe des Plans.</p>
+        <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} />
+        <p className="nx-note" role="status">
+          {levelNote(program.level)}
+        </p>
+      </MainLayout>
+    );
+  }
+  if (sub === "warum") {
+    return (
+      <MainLayout className="nx-program">
+        <SubHead title="Warum so?" onBack={back} backLabel="Zurück zu Dein Programm" />
+        <ul className="nx-why">
+          {why.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      </MainLayout>
+    );
+  }
+
   return (
     <MainLayout className="nx-program">
       <section className="nx-prog-hero">
@@ -115,31 +144,14 @@ export function ProgramScreen() {
         </ul>
       </section>
 
-      <section aria-labelledby="passt">
-        <h2 id="passt" className="nx-section-title">
-          Stufe
-        </h2>
-        <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} />
-        <p className="nx-note" role="status">
-          {levelNote(program.level)}
-        </p>
-      </section>
+      <h2 className="nx-section-title">Anpassen</h2>
+      <MenuList label="Programm anpassen">
+        <MenuRow icon={ICONS.settings} title="Stufe" value={`Stufe ${program.level} – ${LEVEL_NAME[program.level - 1]}`} onClick={() => setSub("stufe")} />
+        <MenuRow icon={ICONS.list} title="Warum so?" value="So ist dein Plan aufgebaut" onClick={() => setSub("warum")} />
+        <MenuRow icon={ICONS.restart} title="Neu planen" value="Ziel, Zeit und Körper neu wählen" onClick={() => actions.navigate("planner")} />
+      </MenuList>
 
-      <section aria-labelledby="warum">
-        <h2 id="warum" className="nx-section-title">
-          Warum so?
-        </h2>
-        <ul className="nx-why">
-          {why.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
-        </ul>
-      </section>
-
-      <div className="actions">
-        <button className="btn" onClick={() => actions.navigate("planner")}>
-          Neu planen
-        </button>
+      <div className="actions prog-end">
         {confirmEnd ? (
           <button
             className="btn btn-ghost"

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ICONS, Icon, MainLayout } from "../components/common";
 import { actions, useApp } from "../store";
-import { EXERCISES, exerciseById } from "../program/catalog";
+import { exerciseById, type Exercise } from "../program/catalog";
+import { EXERCISE_GROUPS, exercisesIn } from "../program/groups";
+import { Sheet } from "../components/Sheet";
 import { sessionMinutes, type Step } from "../program/planner";
 import type { CustomWorkout } from "../persist";
 import { StageCard } from "../components/StagePicker";
@@ -17,20 +19,23 @@ const DEFAULT: CustomWorkout = {
 
 const UPPER = new Set(["Oberkörper", "Schultern"]);
 
-/** Schnell selbst bauen: Übungen antippen, Sätze einstellen – Dauer und Körperbereiche rechnen mit. */
+/** Schnell selbst bauen: Übungen hinzufügen (Auswahl nach Körperbereich), Sätze einstellen – Dauer und Körperbereiche rechnen mit. */
 export function BuilderScreen() {
   const saved = useApp((s) => s.custom);
   const [w, setW] = useState<CustomWorkout>(saved ?? DEFAULT);
   const [savedNote, setSavedNote] = useState(false);
+  const [adding, setAdding] = useState(false);
   const set = (steps: Step[]) => {
     setSavedNote(false);
     setW((x) => ({ ...x, steps }));
   };
   const used = new Set(w.steps.map((s) => s.exerciseId));
+  const full = w.steps.length >= 12;
+  const add = (e: Exercise) => set([...w.steps, e.measure === "reps" ? { exerciseId: e.id, sets: 3, reps: 10 } : { exerciseId: e.id, sets: 2, seconds: 30 }]);
   const areas = new Set(w.steps.map((s) => exerciseById(s.exerciseId)!.area));
   const minutes = w.steps.length ? sessionMinutes(w.steps) : 0;
   const tip = !w.steps.length
-    ? { text: "Tippe unten Übungen an – ich rechne die Zeit mit.", tone: "" }
+    ? { text: "Füge unten Übungen hinzu – ich rechne die Zeit mit.", tone: "" }
     : w.steps.length >= 3 && ![...areas].some((a) => UPPER.has(a))
       ? { text: "Tipp: noch nichts für den Oberkörper – z. B. Liegestütz ergänzen?", tone: "warn" }
       : { text: "Gute Mischung – 2 Minuten Aufwärmen sind schon eingerechnet.", tone: "good" };
@@ -99,25 +104,40 @@ export function BuilderScreen() {
         })}
       </ol>
 
+      <button className="btn add-ex-btn" disabled={full} onClick={() => setAdding(true)}>
+        <span aria-hidden="true">+</span> Übung hinzufügen
+      </button>
+      {full && <p className="muted small">Höchstens 12 Übungen pro Training.</p>}
+
       <StageCard />
 
-      <section aria-labelledby="hinzufuegen">
-        <h2 id="hinzufuegen" className="nx-section-title">
-          Antippen zum Hinzufügen
-        </h2>
-        <div className="nx-addchips">
-          {EXERCISES.filter((e) => !used.has(e.id)).map((e) => (
-            <button
-              key={e.id}
-              disabled={w.steps.length >= 12}
-              onClick={() => set([...w.steps, e.measure === "reps" ? { exerciseId: e.id, sets: 3, reps: 10 } : { exerciseId: e.id, sets: 2, seconds: 30 }])}
-            >
-              <span aria-hidden="true">+</span>
-              {e.name}
-            </button>
-          ))}
-        </div>
-      </section>
+      {adding && (
+        <Sheet title="Übung hinzufügen" onClose={() => setAdding(false)}>
+          {EXERCISE_GROUPS.map((g) => {
+            const free = exercisesIn(g.title).filter((e) => !used.has(e.id));
+            return (
+              <section key={g.title} className="add-group">
+                <h3>{g.title}</h3>
+                {free.length === 0 ? (
+                  <p className="muted small">Alle schon im Training.</p>
+                ) : (
+                  <div className="nx-addchips" role="group" aria-label={`Übungen: ${g.title}`}>
+                    {free.map((e) => (
+                      <button key={e.id} disabled={full} onClick={() => add(e)}>
+                        <span aria-hidden="true">+</span>
+                        {e.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+          <button className="btn btn-primary nx-wide" onClick={() => setAdding(false)}>
+            Fertig · {w.steps.length} {w.steps.length === 1 ? "Übung" : "Übungen"}
+          </button>
+        </Sheet>
+      )}
 
       <div className="nx-sticky-actions">
         <button className="btn btn-primary nx-wide" disabled={!w.steps.length} onClick={() => actions.startCustom({ ...w, name: w.name.trim() || "Mein Training" })}>
