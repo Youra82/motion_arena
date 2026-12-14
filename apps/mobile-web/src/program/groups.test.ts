@@ -1,10 +1,19 @@
 import { expect, it } from "vitest";
 import { EXERCISES } from "./catalog";
 import { EXERCISE_GROUPS, exercisesIn } from "./groups";
+import { sessionMinutes } from "./planner";
 
 it("jede Übung steht in genau einer Gruppe", () => {
   for (const e of EXERCISES) {
     expect(EXERCISE_GROUPS.filter((g) => g.areas.includes(e.area)).length, e.id).toBe(1);
   }
   expect(EXERCISE_GROUPS.reduce((n, g) => n + exercisesIn(g.title).length, 0)).toBe(EXERCISES.length);
+});
+
+it("„Aufwärmen“ steht zuerst; eigene Aufwärm-Übungen ersetzen die pauschalen 2 Minuten", () => {
+  expect(EXERCISE_GROUPS[0]!.title).toBe("Aufwärmen");
+  expect(exercisesIn("Kondition").length).toBeGreaterThanOrEqual(5);
+  const main = [{ exerciseId: "squat", sets: 3, reps: 10 }];
+  expect(sessionMinutes(main)).toBe(5); // 2 min pauschal + 3 × (30 s + 30 s Pause)
+  expect(sessionMinutes([{ exerciseId: "march", sets: 1, seconds: 45 }, ...main])).toBe(4); // 75 s + 180 s
 });

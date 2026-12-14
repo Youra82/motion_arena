@@ -6,7 +6,7 @@
  * was die Erkennung noch nicht kann.
  */
 
-export type Area = "Beine" | "Po" | "Rumpf" | "Oberkörper" | "Schultern" | "Ausdauer" | "Mobilität";
+export type Area = "Aufwärmen" | "Beine" | "Po" | "Rumpf" | "Oberkörper" | "Schultern" | "Kondition" | "Mobilität";
 
 /** Was eine Übung belastet – danach tauscht der Planer bei Beschwerden aus. */
 export interface Strain {
@@ -35,6 +35,14 @@ export interface Exercise {
 const ex = (e: Exercise) => e;
 
 export const EXERCISES: Exercise[] = [
+  ex({ id: "march", name: "Marschieren auf der Stelle", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
+    cues: ["Aufrecht stehen, locker auf der Stelle gehen", "Knie etwas anheben, Arme schwingen mit", "Langsam beginnen, dann etwas schneller"] }),
+  ex({ id: "arm-circles", name: "Armkreisen", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
+    cues: ["Arme seitlich auf Schulterhöhe ausstrecken", "Erst kleine, dann große Kreise", "Nach der Hälfte die Richtung wechseln"] }),
+  ex({ id: "torso-twist", name: "Rumpfdrehen im Stand", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
+    cues: ["Füße hüftbreit, Knie leicht gebeugt", "Oberkörper locker nach links und rechts drehen", "Arme schwingen entspannt mit"] }),
+  ex({ id: "leg-swings", name: "Beinpendeln", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
+    cues: ["An Wand oder Stuhllehne festhalten", "Ein Bein locker vor und zurück schwingen", "Nach der Hälfte das Bein wechseln"] }),
   ex({ id: "squat", name: "Kniebeugen", area: "Beine", measure: "reps", tracked: true, quiet: true, strain: { knee: true },
     cues: ["Füße schulterbreit, Zehen leicht nach außen", "Hüfte nach hinten, Brust bleibt oben", "Bis die Oberschenkel waagrecht sind, über die Fersen hoch"] }),
   ex({ id: "half-squat", name: "Halbe Kniebeuge", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: {},
@@ -61,14 +69,20 @@ export const EXERCISES: Exercise[] = [
     cues: ["Aufrecht stehen, Arme seitlich hängen", "Arme bis Schulterhöhe heben", "Langsam wieder senken"] }),
   ex({ id: "scap-squeeze", name: "Schulterblätter zusammenziehen", area: "Schultern", measure: "reps", tracked: false, quiet: true, strain: {},
     cues: ["Arme angewinkelt vor dem Körper", "Ellbogen nach hinten ziehen", "Schulterblätter 2 Sekunden zusammendrücken"] }),
-  ex({ id: "jumping-jack", name: "Hampelmann", area: "Ausdauer", measure: "time", tracked: false, quiet: false, strain: { knee: true, jump: true },
+  ex({ id: "jumping-jack", name: "Hampelmann", area: "Kondition", measure: "time", tracked: false, quiet: false, strain: { knee: true, jump: true },
     cues: ["Beine auseinander springen, Arme über den Kopf", "Zurück in die Ausgangsstellung", "Locker auf den Fußballen landen"] }),
-  ex({ id: "step-jack", name: "Hampelmann ohne Sprung", area: "Ausdauer", measure: "time", tracked: false, quiet: true, strain: {},
+  ex({ id: "step-jack", name: "Hampelmann ohne Sprung", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: {},
     cues: ["Abwechselnd ein Bein zur Seite setzen", "Arme dabei über den Kopf führen", "Zügiges Tempo, kein Sprung"] }),
-  ex({ id: "high-knees", name: "Knieheben im Stand", area: "Ausdauer", measure: "time", tracked: false, quiet: true, strain: {},
+  ex({ id: "high-knees", name: "Knieheben im Stand", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: {},
     cues: ["Aufrecht stehen", "Knie abwechselnd bis Hüfthöhe", "Arme schwingen mit"] }),
-  ex({ id: "burpee-light", name: "Burpee ohne Sprung", area: "Ausdauer", measure: "time", tracked: false, quiet: true, strain: { knee: true, back: true, shoulder: true },
+  ex({ id: "burpee-light", name: "Burpee ohne Sprung", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { knee: true, back: true, shoulder: true },
     cues: ["In die Hocke, Hände auf den Boden", "Beine nach hinten in den Stütz setzen", "Zurück und aufrichten"] }),
+  ex({ id: "mountain-climber", name: "Bergsteiger", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { shoulder: true },
+    cues: ["Hoher Stütz, Hände unter den Schultern", "Knie abwechselnd zügig zur Brust ziehen", "Hüfte bleibt tief, Rücken gerade"] }),
+  ex({ id: "shadow-boxing", name: "Schattenboxen", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: {},
+    cues: ["Leichte Schrittstellung, Fäuste vor dem Kinn", "Abwechselnd locker nach vorn schlagen", "Leicht federn, ruhig weiteratmen"] }),
+  ex({ id: "skater-step", name: "Eisschnellläufer-Schritt", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { knee: true },
+    cues: ["Großer Seitschritt nach rechts, linkes Bein kreuzt hinten", "Dann zur anderen Seite", "Ohne Sprung, Oberkörper leicht nach vorn"] }),
   ex({ id: "cat-cow", name: "Katze-Kuh", area: "Mobilität", measure: "reps", tracked: false, quiet: true, strain: {},
     cues: ["Vierfüßlerstand", "Rücken rund machen, Kinn zur Brust", "Rücken sanft durchhängen lassen, Blick nach vorn"] }),
   ex({ id: "hip-circles", name: "Hüftkreisen", area: "Mobilität", measure: "time", tracked: false, quiet: true, strain: {},

@@ -183,8 +183,10 @@ export function stepSeconds(s: Step): number {
 
 const WARMUP_SECONDS = 120;
 
+/** Geschätzte Minuten einer Einheit; ohne eigene Aufwärm-Übungen kommen 2 Minuten Aufwärmen dazu. */
 export function sessionMinutes(steps: Step[]): number {
-  return Math.max(1, Math.round((WARMUP_SECONDS + steps.reduce((t, s) => t + stepSeconds(s), 0)) / 60));
+  const ownWarmup = steps.some((s) => exerciseById(s.exerciseId)?.area === "Aufwärmen");
+  return Math.max(1, Math.round(((ownWarmup ? 0 : WARMUP_SECONDS) + steps.reduce((t, s) => t + stepSeconds(s), 0)) / 60));
 }
 
 /** Anzahl Einheiten im ganzen Programm. */

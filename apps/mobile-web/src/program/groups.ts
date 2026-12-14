@@ -2,10 +2,11 @@ import { EXERCISES, type Area, type Exercise } from "./catalog";
 
 /** Körperbereiche als Gruppen der Übungsauswahl beim Selbstbauen. */
 export const EXERCISE_GROUPS: Array<{ title: string; areas: Area[]; icon: Area }> = [
+  { title: "Aufwärmen", areas: ["Aufwärmen"], icon: "Aufwärmen" },
   { title: "Beine & Po", areas: ["Beine", "Po"], icon: "Beine" },
   { title: "Rumpf", areas: ["Rumpf"], icon: "Rumpf" },
   { title: "Oberkörper & Schultern", areas: ["Oberkörper", "Schultern"], icon: "Oberkörper" },
-  { title: "Ausdauer", areas: ["Ausdauer"], icon: "Ausdauer" },
+  { title: "Kondition", areas: ["Kondition"], icon: "Kondition" },
   { title: "Mobilität", areas: ["Mobilität"], icon: "Mobilität" },
 ];
 

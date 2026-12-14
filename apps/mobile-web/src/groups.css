@@ -277,3 +277,16 @@
 .prog-end {
   justify-content: center;
 }
+
+/* Gewählte Übung im Auswahlfenster: bleibt stehen, deutlich markiert */
+.add-group .nx-addchips button[aria-pressed="true"] {
+  background: var(--motion);
+  border-color: var(--motion);
+  color: #062a29;
+}
+.add-group .nx-addchips button[aria-pressed="true"] span {
+  color: #062a29;
+}
+.add-group .nx-addchips button:disabled {
+  opacity: 0.45;
+}

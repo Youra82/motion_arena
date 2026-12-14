@@ -88,8 +88,20 @@ test("Baukasten rechnet Dauer mit und startet das eigene Training", async ({ pag
   await expect(page.getByText("Antippen zum Hinzufügen")).toHaveCount(0); // keine lose Knopfwand mehr
   await page.getByRole("button", { name: "Übung hinzufügen" }).click();
   const pick = page.getByRole("dialog", { name: "Übung hinzufügen" });
-  await pick.getByRole("group", { name: "Übungen: Oberkörper & Schultern" }).getByRole("button", { name: /Seitheben/ }).click();
+  // Gewählte Übungen bleiben stehen und sind markiert; nochmal antippen nimmt sie heraus
+  await expect(pick.getByRole("button", { name: /Kniebeugen/ })).toHaveAttribute("aria-pressed", "true");
+  const lift = pick.getByRole("group", { name: "Übungen: Oberkörper & Schultern" }).getByRole("button", { name: /Seitheben/ });
+  await lift.click();
+  await expect(lift).toHaveAttribute("aria-pressed", "true");
+  await lift.click();
+  await expect(lift).toHaveAttribute("aria-pressed", "false");
+  await lift.click();
+  // Aufwärmen kommt an den Anfang
+  await pick.getByRole("group", { name: "Übungen: Aufwärmen" }).getByRole("button", { name: /Armkreisen/ }).click();
+  await expect(pick.getByRole("group", { name: "Übungen: Kondition" })).toBeVisible();
   await pick.getByRole("button", { name: /^Fertig/ }).click();
+  await expect(page.locator(".nx-build-name b").first()).toHaveText("Armkreisen");
+  await page.getByRole("button", { name: "Armkreisen entfernen" }).click(); // weiter mit Kniebeugen als erster Übung
   await expect(pick).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Seitheben entfernen" })).toBeVisible();
   expect(Number(await minutes.textContent())).toBeGreaterThan(before);

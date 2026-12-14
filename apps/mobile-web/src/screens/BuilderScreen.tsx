@@ -31,14 +31,27 @@ export function BuilderScreen() {
   };
   const used = new Set(w.steps.map((s) => s.exerciseId));
   const full = w.steps.length >= 12;
-  const add = (e: Exercise) => set([...w.steps, e.measure === "reps" ? { exerciseId: e.id, sets: 3, reps: 10 } : { exerciseId: e.id, sets: 2, seconds: 30 }]);
-  const areas = new Set(w.steps.map((s) => exerciseById(s.exerciseId)!.area));
+  const isWarmup = (id: string) => exerciseById(id)?.area === "Aufwärmen";
+  // Aufwärm-Übungen kommen an den Anfang (hinter die schon gewählten), alles andere ans Ende
+  const add = (e: Exercise) => {
+    const step: Step =
+      e.area === "Aufwärmen" ? { exerciseId: e.id, sets: 1, seconds: 45 } : e.measure === "reps" ? { exerciseId: e.id, sets: 3, reps: 10 } : { exerciseId: e.id, sets: 2, seconds: 30 };
+    if (e.area !== "Aufwärmen") return set([...w.steps, step]);
+    const at = w.steps.filter((x) => isWarmup(x.exerciseId)).length;
+    set([...w.steps.slice(0, at), step, ...w.steps.slice(at)]);
+  };
+  const toggle = (e: Exercise) => (used.has(e.id) ? set(w.steps.filter((x) => x.exerciseId !== e.id)) : add(e));
+  const warm = w.steps.some((x) => isWarmup(x.exerciseId));
+  // Körperbereiche ohne „Aufwärmen“ – das ist kein Bereich, der trainiert wird
+  const areas = new Set(w.steps.map((s) => exerciseById(s.exerciseId)!.area).filter((a) => a !== "Aufwärmen"));
   const minutes = w.steps.length ? sessionMinutes(w.steps) : 0;
   const tip = !w.steps.length
     ? { text: "Füge unten Übungen hinzu – ich rechne die Zeit mit.", tone: "" }
     : w.steps.length >= 3 && ![...areas].some((a) => UPPER.has(a))
       ? { text: "Tipp: noch nichts für den Oberkörper – z. B. Liegestütz ergänzen?", tone: "warn" }
-      : { text: "Gute Mischung – 2 Minuten Aufwärmen sind schon eingerechnet.", tone: "good" };
+      : warm
+        ? { text: "Gute Mischung – mit Aufwärmen zum Start.", tone: "good" }
+        : { text: "Gute Mischung. Tipp: unter „Aufwärmen“ etwas für den Start wählen.", tone: "good" };
 
   return (
     <MainLayout className="nx-builder">
@@ -113,26 +126,23 @@ export function BuilderScreen() {
 
       {adding && (
         <Sheet title="Übung hinzufügen" onClose={() => setAdding(false)}>
-          {EXERCISE_GROUPS.map((g) => {
-            const free = exercisesIn(g.title).filter((e) => !used.has(e.id));
-            return (
-              <section key={g.title} className="add-group">
-                <h3>{g.title}</h3>
-                {free.length === 0 ? (
-                  <p className="muted small">Alle schon im Training.</p>
-                ) : (
-                  <div className="nx-addchips" role="group" aria-label={`Übungen: ${g.title}`}>
-                    {free.map((e) => (
-                      <button key={e.id} disabled={full} onClick={() => add(e)}>
-                        <span aria-hidden="true">+</span>
-                        {e.name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+          <p className="muted small">Antippen wählt eine Übung, nochmal antippen nimmt sie wieder heraus.</p>
+          {EXERCISE_GROUPS.map((g) => (
+            <section key={g.title} className="add-group">
+              <h3>{g.title}</h3>
+              <div className="nx-addchips" role="group" aria-label={`Übungen: ${g.title}`}>
+                {exercisesIn(g.title).map((e) => {
+                  const on = used.has(e.id);
+                  return (
+                    <button key={e.id} aria-pressed={on} disabled={full && !on} onClick={() => toggle(e)}>
+                      <span aria-hidden="true">{on ? "✓" : "+"}</span>
+                      {e.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           <button className="btn btn-primary nx-wide" onClick={() => setAdding(false)}>
             Fertig · {w.steps.length} {w.steps.length === 1 ? "Übung" : "Übungen"}
           </button>
