@@ -143,7 +143,13 @@ export interface AppState {
   workout: WorkoutRun | null;
   /** Automatischer Ablauf: Ende der Pause nach dem letzten Satz (Date.now()-Zeit), sonst null. */
   restUntil: number | null;
+  /** Unterbereich der Seite „Training“: Übungen oder Körperanalyse. */
+  trainingTab: TrainingTab;
+  /** Zählt jedes Antippen in der Navigation – Seiten mit Unterseiten springen damit zurück zur Übersicht. */
+  navSeq: number;
 }
+
+export type TrainingTab = "uebungen" | "analyse";
 
 const initialHud: Hud = {
   depth: null,
@@ -185,6 +191,8 @@ export const useApp = create<AppState>(() => ({
   custom: loadCustom(),
   workout: loadWorkout(),
   restUntil: null,
+  trainingTab: "uebungen",
+  navSeq: 0,
 }));
 
 // Training (Stand je Schritt) laufend sichern – „Fortsetzen“ klappt auch nach dem Schließen der App
@@ -298,7 +306,18 @@ export const actions = {
     useApp.setState({ screen: "tv", error: null, engineStatus: "idle" });
   },
   navigate(screen: Exclude<Screen, "live" | "result" | "tv">) {
-    useApp.setState({ screen, error: null, engineStatus: "idle" });
+    // „Training“ aus der unteren Leiste beginnt immer bei den Übungen
+    useApp.setState((s) => ({
+      screen,
+      error: null,
+      engineStatus: "idle",
+      navSeq: s.navSeq + 1,
+      ...(screen === "training" ? { trainingTab: "uebungen" as const } : {}),
+    }));
+  },
+  /** Seite „Training“ direkt in einem Unterbereich öffnen (z. B. Körperanalyse von der Startseite). */
+  openTraining(trainingTab: TrainingTab) {
+    useApp.setState({ screen: "training", trainingTab, error: null, engineStatus: "idle" });
   },
   setTarget(targetReps: number) {
     useApp.setState({ targetReps });

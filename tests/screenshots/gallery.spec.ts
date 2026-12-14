@@ -9,7 +9,11 @@ const dir = "docs/screenshots";
 const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: `${dir}/${name}.png`, fullPage });
 /** Toasts blenden 220 ms ein – kurz warten, damit sie voll sichtbar sind. */
 const settle = (page: Page, ms = 350) => page.waitForTimeout(ms);
-const view = (page: Page, name: string | RegExp) => page.locator(".modes").getByRole("button", { name }).click();
+/** Ansicht im Live-Training wechseln: Knopf „Ansicht“ → Auswahlfenster mit den Gruppen. */
+const view = async (page: Page, name: string | RegExp) => {
+  await page.locator(".live .view-btn").click();
+  await page.getByRole("dialog", { name: "Ansicht wählen" }).getByRole("button", { name }).click();
+};
 
 /** Beispielverlauf: 9 Trainings in den letzten 14 Tagen. */
 async function seedHistory(ctx: BrowserContext) {
@@ -173,7 +177,7 @@ test.describe("TV-Modus (lokaler Kanal, ohne Netzwerk)", () => {
     await phone.setViewportSize({ width: 844, height: 390 }); // Handy quer – füllt den Fernseher
     await phone.getByRole("button", { name: "Demo ohne Kamera ansehen" }).first().click();
     await expect(tv.locator(".tv-stage .hud-reps")).toContainText(/^[1-9]/, { timeout: 25_000 });
-    await phone.locator(".modes").getByRole("button", { name: /^Avatar/ }).click();
+    await view(phone, /^Avatar/);
     await tv.waitForTimeout(1500);
     await shot(tv, "42-tv-spiegelung");
     await phone.screenshot({ path: `${dir}/43-tv-handy-sendet.png` });

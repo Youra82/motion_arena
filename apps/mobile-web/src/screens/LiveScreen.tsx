@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LiveEngine } from "../engine/LiveEngine";
 import { VIEW_MODES, actions, useApp } from "../store";
+import { Sheet } from "../components/Sheet";
+import { ViewGroups } from "../components/ViewGroups";
+import { viewLabel } from "../view-modes";
 import { LiveHud, QualityChip } from "../components/LiveHud";
 import { hudViewFrom } from "../components/hud-view";
 import { TvVideoConsent } from "../components/TvLink";
@@ -32,6 +35,7 @@ export function LiveScreen() {
   const liveMode = useApp((s) => s.liveMode);
   const avatar = useApp((s) => s.settings.avatar);
   const arena = viewMode === "arena" && liveMode === "squat";
+  const [viewOpen, setViewOpen] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -179,24 +183,42 @@ export function LiveScreen() {
         </div>
       )}
 
+      {viewOpen && (
+        <Sheet title="Ansicht wählen" className="view-sheet" onClose={() => setViewOpen(false)}>
+          <ViewGroups
+            value={viewMode}
+            onPick={(v) => {
+              actions.setViewMode(v);
+              setViewOpen(false);
+            }}
+            available={(v) => ({
+              hidden: liveMode !== "squat" && v === "arena",
+              disabled: VIEW_MODES.find((m) => m.id === v)!.needsCamera && source === "demo" ? "Im Demo-Modus nicht verfügbar" : undefined,
+            })}
+          />
+          <section className="view-group" aria-label="Werkzeuge">
+            <h3>
+              Werkzeuge
+              <small>Nur Körperpunkte mit Zeitstempel, kein Kamerabild – Download als Datei beim Stoppen</small>
+            </h3>
+            <button
+              className="btn btn-ghost"
+              onClick={() => {
+                toggleRecording();
+                setViewOpen(false);
+              }}
+            >
+              ● Posen aufnehmen
+            </button>
+          </section>
+        </Sheet>
+      )}
+
       <div className="bottombar">
-        <div className="modes" role="group" aria-label="Darstellung">
-          {VIEW_MODES.filter((m) => liveMode === "squat" || m.id !== "arena").map((m) => {
-            const unavailable = m.needsCamera && source === "demo";
-            return (
-              <button
-                key={m.id}
-                aria-pressed={viewMode === m.id}
-                disabled={unavailable}
-                title={unavailable ? "Im Demo-Modus nicht verfügbar" : m.note}
-                onClick={() => actions.setViewMode(m.id)}
-              >
-                {m.label}
-              </button>
-            );
-          })}
-        </div>
         <div className="controls">
+          <button className="btn view-btn" aria-haspopup="dialog" onClick={() => setViewOpen(true)}>
+            <small>Ansicht</small> {viewLabel(viewMode)}
+          </button>
           {stage === "training" && running && (
             <button className="btn" onClick={() => actions.pause(now())}>
               ❚❚ Pause
@@ -212,18 +234,13 @@ export function LiveScreen() {
               Analyse beenden
             </button>
           )}
-          <button
-            className="btn btn-ghost"
-            onClick={toggleRecording}
-            aria-pressed={recording}
-            title="Zeichnet nur Körperpunkte mit Zeitstempel auf (kein Kamerabild) und lädt sie beim Stoppen als JSON-Datei auf dieses Gerät herunter."
-          >
-            {recording ? `■ Aufnahme stoppen & speichern (${recordedFrames})` : "● Posen aufnehmen"}
-          </button>
           {recording && (
-            <p className="small muted rec-note">Nur Körperpunkte, kein Kamerabild – Download als Datei beim Stoppen.</p>
+            <button className="btn btn-ghost" onClick={toggleRecording} aria-pressed={true}>
+              ■ Aufnahme stoppen &amp; speichern ({recordedFrames})
+            </button>
           )}
         </div>
+        {recording && <p className="small muted rec-note">Nur Körperpunkte, kein Kamerabild – Download als Datei beim Stoppen.</p>}
       </div>
     </div>
   );

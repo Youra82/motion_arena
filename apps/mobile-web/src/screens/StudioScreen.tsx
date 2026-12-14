@@ -187,9 +187,9 @@ export function StudioScreen() {
   const settings = useApp((s) => s.settings);
   const target = useApp((s) => s.targetReps);
   const [cat, setCat] = useState<AvatarCategory | "alle">("alle");
-  // Wofür wird gewählt: Trainer (macht vor) oder der eigene Avatar (Ansicht „Avatar“)
-  const [role, setRole] = useState<"trainer" | "avatar">("trainer");
-  const avatar = avatarById(role === "trainer" ? settings.trainer : settings.avatar);
+  // Unterbereich: Trainer (macht vor), der eigene Avatar (Ansicht „Avatar“) oder der Raum – immer nur eine Auswahl sichtbar
+  const [role, setRole] = useState<"trainer" | "avatar" | "room">("trainer");
+  const avatar = avatarById(role === "avatar" ? settings.avatar : settings.trainer);
   const room = roomById(settings.room);
   const shown = cat === "alle" ? AVATARS : AVATARS.filter((a) => a.category === cat);
 
@@ -197,12 +197,15 @@ export function StudioScreen() {
     <MainLayout className="studio">
       <h1 className="page-title">Avatar &amp; Raum</h1>
 
-      <div className="segmented" role="group" aria-label="Figur wählen für">
+      <div className="segmented sub-tabs" role="group" aria-label="Auswählen">
         <button aria-pressed={role === "trainer"} onClick={() => setRole("trainer")}>
           Trainer
         </button>
         <button aria-pressed={role === "avatar"} onClick={() => setRole("avatar")}>
           Mein Avatar
+        </button>
+        <button aria-pressed={role === "room"} onClick={() => setRole("room")}>
+          Raum
         </button>
       </div>
 
@@ -210,12 +213,14 @@ export function StudioScreen() {
         <Preview avatar={avatar} room={room} />
         <div className="studio-hero-text">
           <p className="eyebrow">
-            {role === "trainer" ? "Trainer" : "Mein Avatar"} · {avatar.name} · {room.name}
+            {role === "avatar" ? "Mein Avatar" : "Trainer"} · {avatar.name} · {room.name}
           </p>
           <p className="muted small">
             {role === "trainer"
               ? `${avatar.name} macht dir jede Übung in diesem Raum vor – genau so wie hier zu sehen.`
-              : `${avatar.name} ist deine Figur in der Ansicht „Avatar“ und bewegt sich wie du. Mit Kamera in der Arena erscheinst du als Hologramm.`}
+              : role === "avatar"
+                ? `${avatar.name} ist deine Figur in der Ansicht „Avatar“ und bewegt sich wie du. Mit Kamera in der Arena erscheinst du als Hologramm.`
+                : `${room.name} ist der Hintergrund aller Ansichten ohne Kamerabild.`}
           </p>
           {SHOW_DEMO && (
             <button className="btn btn-primary" onClick={() => actions.openLive("demo", target, "squat", "avatar")}>
@@ -225,6 +230,7 @@ export function StudioScreen() {
         </div>
       </section>
 
+      {role !== "room" ? (
       <section aria-labelledby="studio-avatar-title">
         <h2 className="section-title" id="studio-avatar-title">
           {role === "trainer" ? "Trainer wählen" : "Avatar wählen"}
@@ -259,7 +265,7 @@ export function StudioScreen() {
           ))}
         </div>
       </section>
-
+      ) : (
       <section aria-labelledby="studio-room-title">
         <h2 className="section-title" id="studio-room-title">
           Trainingsraum wählen
@@ -282,6 +288,7 @@ export function StudioScreen() {
           ))}
         </div>
       </section>
+      )}
     </MainLayout>
   );
 }

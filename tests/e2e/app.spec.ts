@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseView, openProfileGroup, viewButton } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -11,7 +12,7 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
   await page.screenshot({ path: `${shots}/01-start.png` });
 
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await page.getByRole("button", { name: "Demo ohne Kamera ansehen" }).click();
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
   await expect(page.getByText("Kalibrierung")).toBeVisible();
@@ -28,7 +29,8 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
   const before = await page.locator(".hud-points").textContent();
   const repsBefore = await reps.textContent();
   for (const mode of ["Bewegungsspur", "Avatar", "Skelett"]) {
-    await page.locator(".modes").getByRole("button", { name: mode, exact: true }).click();
+    await chooseView(page, mode);
+    await expect(viewButton(page)).toContainText(mode);
     await page.waitForTimeout(400);
     if (mode !== "Skelett") await page.screenshot({ path: `${shots}/04-ansicht-${mode.split(" ")[0]}.png` });
   }
@@ -51,7 +53,7 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
 
 test("Kamera verweigert → verständlicher Fehlerzustand mit Ausweg", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByRole("alert")).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: `${shots}/08-kamera-fehler.png` });
@@ -93,13 +95,16 @@ test("Navigation: Fortschritt und Profil; Einstellungen bleiben nach Neuladen er
   await nav.getByRole("button", { name: "Fortschritt" }).click();
   await expect(page.getByRole("heading", { name: "Fortschritt" })).toBeVisible();
   await expect(page.getByText("Noch keine Trainings gespeichert")).toBeVisible();
-  await nav.getByRole("button", { name: "Profil" }).click();
+  await openProfileGroup(page, "Kamera & Erkennung");
   await page.getByRole("button", { name: "Genauer (full)" }).click();
   await page.reload();
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await openProfileGroup(page, "Kamera & Erkennung");
   await expect(page.getByRole("button", { name: "Genauer (full)" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Übungen", level: 1 })).toBeVisible();
+  // Profil in der unteren Leiste führt von der Unterseite zurück zur Übersicht der Gruppen
+  await nav.getByRole("button", { name: "Profil" }).click();
+  await expect(page.getByRole("list", { name: "Einstellungen" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Training", level: 1 })).toBeVisible();
 });
 
 test("Analyse-Demo erkennt Stehen, Kniebeuge und Einbeinstand nacheinander; Beenden führt zur Startseite", async ({ page }) => {

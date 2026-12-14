@@ -33,10 +33,7 @@ export function useStage() {
 }
 
 const TILE_ICONS = {
-  training: "M2 12h3M19 12h3M5 8v8M19 8v8M8 6v12M16 6v12M8 12h8",
-  programs: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4",
   analysis: ICONS.analysis,
-  progress: "M5 20V13M10 20V8M15 20v-5M20 20V4",
   studio: ICONS.studio,
   tv: ICONS.tv,
 };
@@ -87,14 +84,6 @@ export function HomeScreen() {
           <span className="app-version" title="Installierte Version">
             {VERSION_LABEL}
           </span>
-          <div className="nx-top-actions">
-            <button className="nx-round" aria-label={tvStatus === "connected" ? "Fernseher verbunden" : "Auf dem Fernseher zeigen"} onClick={() => setTvOpen(true)}>
-              <Icon d={ICONS.tv} size={20} />
-            </button>
-            <button className="nx-round" aria-label="Profil und Einstellungen" onClick={() => actions.navigate("profile")}>
-              <Icon d={ICONS.studio} size={20} />
-            </button>
-          </div>
         </header>
         <p className="nx-coach">{coach}</p>
 
@@ -141,24 +130,20 @@ export function HomeScreen() {
         </button>
       )}
 
-      <nav className="nx-hub" aria-label="Hauptmenü">
-        <HubTile icon={TILE_ICONS.training} title="Training" text="Übungen wählen – Kniebeugen zählt die Kamera" onClick={() => actions.navigate("training")} hot />
-        <HubTile
-          icon={TILE_ICONS.programs}
-          title="Programme"
-          text={view ? `${view.name} · ${view.finished ? "geschafft" : `Woche ${view.week}`}` : "Planen lassen oder selbst bauen"}
-          onClick={() => actions.navigate("programs")}
-        />
-        <HubTile icon={TILE_ICONS.analysis} title="Körperanalyse" text="Haltung und Bewegung live (geschätzt)" onClick={() => actions.navigate("training")} />
-        <HubTile
-          icon={TILE_ICONS.progress}
-          title="Fortschritt"
-          text={history.length ? `${history.length} Trainings · ${totalReps} Wiederholungen` : "Noch keine Trainings"}
-          onClick={() => actions.navigate("progress")}
-        />
-        <HubTile icon={TILE_ICONS.studio} title="Avatar & Raum" text={`${trainer.name} · ${roomName}`} onClick={() => actions.navigate("studio")} />
-        <HubTile icon={TILE_ICONS.tv} title="Fernseher" text={tvStatus === "connected" ? "verbunden" : "Groß auf dem TV zeigen"} onClick={() => setTvOpen(true)} />
+      {/* Training, Programme, Fortschritt und Profil stehen in der unteren Leiste – hier nur, was es dort nicht gibt */}
+      <h2 className="nx-section-title nx-hub-title">Mehr entdecken</h2>
+      <nav aria-label="Hauptmenü">
+        <ul className="group-list">
+          <HubRow icon={TILE_ICONS.analysis} title="Körperanalyse" text="Haltung und Bewegung live (geschätzt)" onClick={() => actions.openTraining("analyse")} />
+          <HubRow icon={TILE_ICONS.studio} title="Avatar & Raum" text={`${trainer.name} · ${roomName}`} onClick={() => actions.navigate("studio")} />
+          <HubRow icon={TILE_ICONS.tv} title="Fernseher" text={tvStatus === "connected" ? "Verbunden" : "Groß auf dem TV zeigen"} onClick={() => setTvOpen(true)} />
+        </ul>
       </nav>
+      {history.length > 0 && (
+        <p className="nx-hub-stats muted small">
+          Bisher {history.length} {history.length === 1 ? "Training" : "Trainings"} · {totalReps} Wiederholungen
+        </p>
+      )}
 
       <InstallCard />
       <TvVideoConsent />
@@ -177,15 +162,21 @@ export function HomeScreen() {
   );
 }
 
-function HubTile({ icon, title, text, onClick, hot = false }: { icon: string; title: string; text: string; onClick: () => void; hot?: boolean }) {
+/** Zeile im Menü „Mehr entdecken“ – gleiche Bauart wie die Gruppen im Profil. */
+function HubRow({ icon, title, text, onClick }: { icon: string; title: string; text: string; onClick: () => void }) {
   return (
-    <button className={`nx-tile${hot ? " hot" : ""}`} onClick={onClick}>
-      <span className="nx-tile-icon">
-        <Icon d={icon} size={24} />
-      </span>
-      <b>{title}</b>
-      <span>{text}</span>
-    </button>
+    <li>
+      <button className="group-row" onClick={onClick}>
+        <span className="group-icon">
+          <Icon d={icon} size={20} />
+        </span>
+        <span className="group-text">
+          <b>{title}</b>
+          <small>{text}</small>
+        </span>
+        <Icon d={ICONS.next} size={18} className="group-go" />
+      </button>
+    </li>
   );
 }
 

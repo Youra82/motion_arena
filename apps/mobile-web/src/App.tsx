@@ -18,6 +18,7 @@ const TvScreen = lazy(() => import("./screens/TvScreen").then((m) => ({ default:
 
 export function App() {
   const screen = useApp((s) => s.screen);
+  const navSeq = useApp((s) => s.navSeq);
   // Nach einem Seitenwechsel die neue Überschrift fokussieren (Tastatur/Screenreader verlieren sonst die Orientierung).
   const first = useRef(true);
   useEffect(() => {
@@ -44,7 +45,8 @@ export function App() {
     case "progress":
       return <ProgressScreen />;
     case "profile":
-      return <ProfileScreen />;
+      // neuer Schlüssel bei jedem Antippen von „Profil“ → zurück zur Übersicht der Gruppen
+      return <ProfileScreen key={navSeq} />;
     case "studio":
       return <StudioScreen />;
     case "programs":

@@ -104,7 +104,7 @@ type NavId = Exclude<Screen, "live" | "result" | "tv">;
 const NAV: Array<{ id: NavId; label: string; icon: string; also?: NavId[] }> = [
   { id: "home", label: "Heute", icon: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", also: ["workout"] },
   { id: "programs", label: "Programme", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
-  { id: "training", label: "Übungen", icon: "M2 12h3M19 12h3M5 8v8M19 8v8M8 6v12M16 6v12M8 12h8" },
+  { id: "training", label: "Training", icon: "M2 12h3M19 12h3M5 8v8M19 8v8M8 6v12M16 6v12M8 12h8" },
   { id: "progress", label: "Fortschritt", icon: "M5 20V13M10 20V8M15 20v-5M20 20V4" },
   { id: "profile", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", also: ["studio"] },
 ];
@@ -117,7 +117,7 @@ function NavIcon({ d }: { d: string }) {
   );
 }
 
-/** Untere Navigation: Heute · Programme · Übungen · Fortschritt · Profil. */
+/** Untere Navigation (die fünf Hauptgruppen): Heute · Programme · Training · Fortschritt · Profil. */
 export function BottomNav() {
   const screen = useApp((s) => s.screen);
   return (
@@ -163,6 +163,12 @@ export const ICONS = {
   timer: "M12 8v5l3 2M9 2h6M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   restart: "M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5",
+  /** Schieberegler – Einstellungen */
+  settings: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
+  /** Kamera-Linse für „Kamera & Erkennung“ */
+  lens: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  /** Schloss – Daten & Datenschutz */
+  lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3",
 };
 
 /** Rahmen für die Hauptbereiche: Inhalt + untere Navigation. */

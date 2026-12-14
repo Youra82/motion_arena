@@ -6,6 +6,7 @@ import { useApp } from "./store";
 import { connectToTv } from "./tv/phone-link";
 import "./styles.css";
 import "./nx.css";
+import "./groups.css";
 
 initPwa();
 

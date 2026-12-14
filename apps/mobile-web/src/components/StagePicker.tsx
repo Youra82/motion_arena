@@ -78,7 +78,7 @@ export function StageCard() {
   );
 }
 
-function PickerDialog({ kind, onClose }: { kind: Kind; onClose: () => void }) {
+export function PickerDialog({ kind, onClose }: { kind: Kind; onClose: () => void }) {
   const settings = useApp((s) => s.settings);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseView, studioTab } from "./stage-colors";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
@@ -6,8 +7,9 @@ test("Konzept-Katalog und gewählter Raum sind mit dem Live-Renderer verbunden",
   await page.goto("/");
   const asset = page.waitForResponse((response) => response.url().endsWith("/concepts/rooms/07.webp"));
   await page.getByRole("button", { name: "Avatar & Raum" }).click();
-  await expect(page.locator(".studio-grid.rooms .studio-card")).toHaveCount(20);
   await expect(page.locator(".studio-grid:not(.rooms) .studio-card")).toHaveCount(15);
+  await studioTab(page, "Raum");
+  await expect(page.locator(".studio-grid.rooms .studio-card")).toHaveCount(20);
   const liveArt = page.waitForResponse((response) => response.url().endsWith("/concepts/live/07.webp"));
   await page.getByRole("button", { name: /^Ice Lab,/ }).click();
   await page.getByRole("button", { name: "Demo als Avatar ansehen" }).click();
@@ -29,7 +31,7 @@ test("Muskelansicht und Bewegungszonen rendern dieselbe laufende 3D-Pose", async
   const canvas = page.getByLabel("Live-Ansicht mit Körpererkennung");
   await expect(canvas).toHaveAttribute("data-live-visual", "muskel", { timeout: 25_000 });
   await expect(page.getByText("Einbeinstand", { exact: true })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Bewegungszonen", exact: true }).click();
+  await chooseView(page, "Bewegungszonen");
   await expect(canvas).toHaveAttribute("data-live-visual", "zonen");
   await expect(page.getByText("Hampelmann", { exact: true })).toBeVisible({ timeout: 18_000 });
   expect(errors).toEqual([]);

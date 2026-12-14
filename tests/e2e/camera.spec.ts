@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseView } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -23,7 +24,7 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
   });
 
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByText("Keine Person")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText(/Stell dich vor die Kamera/)).toBeVisible();
@@ -34,9 +35,9 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
   expect(fps).toBeGreaterThan(0);
 
   // Silhouette: Maske per setOptions zu- und wieder abschalten, Erkennung läuft weiter.
-  await page.getByRole("button", { name: "Silhouette" }).click();
-  await page.getByRole("button", { name: "Hybrid" }).click();
-  await page.getByRole("button", { name: "Silhouette" }).click();
+  await chooseView(page, "Silhouette");
+  await chooseView(page, "Hybrid");
+  await chooseView(page, "Silhouette");
   await page.waitForTimeout(1500);
   await expect(page.getByText("Keine Person")).toBeVisible();
   await page.screenshot({ path: `${shots}/08-kamera-silhouette.png` });
@@ -59,7 +60,7 @@ test("Laden abbrechen führt zurück zum Start", async ({ page }) => {
     await route.continue().catch(() => {});
   });
   await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByText("Körpererkennung wird geladen")).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "Abbrechen" }).click();

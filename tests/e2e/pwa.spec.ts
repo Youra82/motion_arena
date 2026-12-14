@@ -33,7 +33,7 @@ test("Service Worker speichert die App – Start und Demo funktionieren danach o
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await page.getByRole("button", { name: "Demo ohne Kamera ansehen" }).click();
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
   await expect(page.getByText("Kalibrierung")).toBeVisible();

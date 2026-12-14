@@ -6,7 +6,8 @@ import { programView } from "../program/view";
 import { avatarById } from "../render/avatars";
 import { SHOW_DEMO } from "../demo-mode";
 import { PACE_SECONDS } from "../program/planner";
-import { RestDial } from "../components/RestDial";
+import { Sheet } from "../components/Sheet";
+import { TrainingSettings } from "../components/TrainingSettings";
 import { say, stopVoice } from "../voice";
 
 /**
@@ -17,6 +18,7 @@ export function WorkoutScreen() {
   const run = useApp((s) => s.workout);
   const program = useApp((s) => s.program);
   const trainer = avatarById(useApp((s) => s.settings.trainer));
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   if (!run) {
     return (
@@ -42,7 +44,13 @@ export function WorkoutScreen() {
         <span className="nx-planner-count">
           {finished ? "Fertig" : `Übung ${run.index + 1} von ${total}`}
         </span>
-        <span style={{ width: 44 }} />
+        {finished ? (
+          <span style={{ width: 44 }} />
+        ) : (
+          <button className="nx-icon-btn" aria-label="Trainingseinstellungen" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+            <Icon d={ICONS.settings} />
+          </button>
+        )}
       </div>
       <div className="nx-progressbar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneSteps} aria-label="Fortschritt im Training">
         <span style={{ width: `${(doneSteps / total) * 100}%` }} />
@@ -51,7 +59,7 @@ export function WorkoutScreen() {
       {finished ? (
         <Finished title={run.title} origin={run.origin} counted={run.counted} programDone={program ? programView(program) : null} didSomething={run.steps.some((s) => s.setsDone > 0)} />
       ) : (
-        <Current trainerId={trainer.id} />
+        <Current trainerId={trainer.id} settingsOpen={settingsOpen} closeSettings={() => setSettingsOpen(false)} />
       )}
 
       <section aria-labelledby="ablauf">
@@ -92,10 +100,9 @@ const doseText = (st: { reps?: number; seconds?: number }) => (st.reps ? `${st.r
  * Aktuelle Übung. Automatischer Ablauf (Standard): Countdown → Übung startet von selbst (Kamera, Timer oder Takt mit
  * Mitzählen) → Pause → nächster Satz. So muss man im Training nicht zum Handy laufen. „Anhalten“ schaltet auf Hand-Betrieb.
  */
-function Current({ trainerId }: { trainerId: string }) {
+function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string; settingsOpen: boolean; closeSettings: () => void }) {
   const run = useApp((s) => s.workout)!;
   const auto = useApp((s) => s.settings.autoFlow);
-  const voiceOn = useApp((s) => s.settings.voice);
   const restSeconds = useApp((s) => s.settings.restSeconds);
   const step = run.steps[run.index]!;
   const e = exerciseById(step.exerciseId)!;
@@ -255,93 +262,73 @@ function Current({ trainerId }: { trainerId: string }) {
           <li key={c}>{c}</li>
         ))}
       </ol>
-      {e.tracked ? (
-        <div className="nx-current-actions">
-          <button className="btn btn-primary nx-wide" onClick={() => actions.workoutLive("camera")}>
-            <Icon d={ICONS.camera} size={18} /> Mit Kamera zählen
-          </button>
-          <div className="actions">
+      {/* Hauptknopf je Übungsart – während des Countdowns übernimmt „Jetzt starten“ diese Rolle (kein doppelter Start) */}
+      {phase !== "wait" &&
+        (e.tracked ? (
+          <div className="nx-current-actions">
+            <button className="btn btn-primary nx-wide" onClick={() => actions.workoutLive("camera")}>
+              <Icon d={ICONS.camera} size={18} /> Mit Kamera zählen
+            </button>
             {SHOW_DEMO && (
               <button className="btn btn-ghost" onClick={() => actions.workoutLive("demo")}>
                 Demo
               </button>
             )}
-            <button className="btn btn-ghost" onClick={() => actions.workoutSetDone()}>
-              Ohne Kamera abhaken
+          </div>
+        ) : step.seconds ? (
+          <div className="nx-current-actions">
+            <div className="nx-timer" role="timer" aria-live="off" aria-label={`${left ?? step.seconds} Sekunden übrig`}>
+              {left ?? step.seconds}
+              <small>s</small>
+            </div>
+            <button className="btn btn-primary nx-wide" onClick={() => setRunningTimer((r) => !r)}>
+              <Icon d={runningTimer ? "M7 5v14M17 5v14" : ICONS.play} size={18} /> {runningTimer ? "Pause" : left !== step.seconds ? "Weiter" : "Timer starten"}
             </button>
           </div>
-        </div>
-      ) : step.seconds ? (
-        <div className="nx-current-actions">
-          <div className="nx-timer" role="timer" aria-live="off" aria-label={`${left ?? step.seconds} Sekunden übrig`}>
-            {left ?? step.seconds}
-            <small>s</small>
+        ) : (
+          <div className="nx-current-actions">
+            <button className="btn btn-primary nx-wide" onClick={() => actions.workoutSetDone()}>
+              <Icon d={ICONS.check} size={18} /> Satz erledigt
+            </button>
           </div>
-          <button
-            className="btn btn-primary nx-wide"
-            onClick={() => {
-              if (phase === "wait") setPhase("work");
-              setRunningTimer((r) => !r);
-            }}
-          >
-            <Icon d={runningTimer ? "M7 5v14M17 5v14" : ICONS.play} size={18} /> {runningTimer ? "Pause" : left !== step.seconds ? "Weiter" : "Timer starten"}
-          </button>
-          <button className="btn btn-ghost" onClick={() => actions.workoutSetDone()}>
-            Satz erledigt
-          </button>
-        </div>
-      ) : (
-        <div className="nx-current-actions">
-          <button className="btn btn-primary nx-wide" onClick={() => actions.workoutSetDone()}>
-            <Icon d={ICONS.check} size={18} /> Satz erledigt
-          </button>
-        </div>
-      )}
-      <button className="link-btn" onClick={() => actions.workoutSkip()}>
-        Übung überspringen
-      </button>
+        ))}
 
-      <div className="nx-auto-switches">
-        <label className="nx-switch">
-          <input type="checkbox" checked={auto} onChange={(ev) => actions.updateSettings({ autoFlow: ev.target.checked })} />
-          <span>Automatisch weiter</span>
-        </label>
-        <label className="nx-switch">
-          <input
-            type="checkbox"
-            checked={voiceOn}
-            onChange={(ev) => {
-              actions.updateSettings({ voice: ev.target.checked });
-              if (ev.target.checked) say("Sprachansage an.");
-              else stopVoice();
-            }}
-          />
-          <span>Sprachansage</span>
-        </label>
-      </div>
-      <RestDial
-        value={restSeconds}
-        onChange={(r) => {
-          actions.updateSettings({ restSeconds: r });
-          // läuft gerade eine Pause: mit der neuen Länge neu beginnen (ohne erneute Ansage beim Drehen)
-          if (phase === "wait" && resting) {
-            setDeadline(Date.now() + r * 1000);
-            useApp.setState({ restUntil: Date.now() + r * 1000 });
-          }
-        }}
-      />
-      {voiceOn && (
-        <div className="nx-voice-test">
-          <button className="link-btn" onClick={() => say("Hallo! So klingt die Sprachansage im Training.")}>
-            Stimme testen
+      {/* Nebenwege, klein in einer Zeile */}
+      <div className="nx-current-links">
+        {e.tracked ? (
+          <button className="link-btn" onClick={() => actions.workoutSetDone()}>
+            Ohne Kamera abhaken
           </button>
-          <span>Nichts zu hören? Lautlos-Schalter am iPhone ausschalten und lauter stellen.</span>
-        </div>
-      )}
+        ) : (
+          (step.seconds || phase === "wait") && (
+            <button className="link-btn" onClick={() => actions.workoutSetDone()}>
+              Satz erledigt
+            </button>
+          )
+        )}
+        <button className="link-btn" onClick={() => actions.workoutSkip()}>
+          Übung überspringen
+        </button>
+      </div>
+
       {auto && phase === "manual" && (
         <button className="btn btn-ghost nx-wide" onClick={arm}>
           Automatisch weiter ab hier
         </button>
+      )}
+
+      {settingsOpen && (
+        <Sheet title="Trainingseinstellungen" onClose={closeSettings}>
+          <TrainingSettings
+            onRestChange={(r) => {
+              // läuft gerade eine Pause: mit der neuen Länge neu beginnen (ohne erneute Ansage beim Drehen)
+              if (phase === "wait" && resting) {
+                setDeadline(Date.now() + r * 1000);
+                useApp.setState({ restUntil: Date.now() + r * 1000 });
+              }
+            }}
+          />
+        </Sheet>
       )}
     </section>
   );

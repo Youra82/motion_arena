@@ -12,12 +12,23 @@ const programme = (page: import("@playwright/test").Page) =>
 test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen Bereich", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kniebeugen" })).toHaveCount(0);
+  // Hauptgruppen stehen in der unteren Leiste, das Hauptmenü zeigt nur, was es dort nicht gibt (keine Doppelungen)
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  for (const t of ["Heute", "Programme", "Training", "Fortschritt", "Profil"]) {
+    await expect(nav.getByRole("button", { name: t, exact: true })).toBeVisible();
+  }
   const menu = page.getByRole("navigation", { name: "Hauptmenü" });
-  for (const t of ["Training", "Programme", "Körperanalyse", "Fortschritt", "Avatar & Raum", "Fernseher"]) {
+  for (const t of ["Körperanalyse", "Avatar & Raum", "Fernseher"]) {
     await expect(menu.getByRole("button", { name: new RegExp(`^${t}`) })).toBeVisible();
   }
+  await expect(menu.getByRole("button")).toHaveCount(3);
+  // Körperanalyse öffnet den passenden Unterbereich von „Training“
+  await menu.getByRole("button", { name: /^Körperanalyse/ }).click();
+  await expect(page.getByRole("group", { name: "Bereich" }).getByRole("button", { name: "Körperanalyse" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Analyse starten" })).toBeVisible();
+  await nav.getByRole("button", { name: "Heute" }).click();
   await page.getByRole("button", { name: "Training wählen" }).click();
-  await expect(page.getByRole("heading", { name: "Übungen", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Training", level: 1 })).toBeVisible();
   await programme(page);
   await expect(page.getByRole("button", { name: /Für mich planen/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Selbst bauen/ })).toBeVisible();
@@ -65,7 +76,7 @@ test("Programm-Einheit durchklicken zählt eine Einheit", async ({ page }) => {
 });
 
 test("Übungen: jede Übung hat einen Startknopf", async ({ page }) => {
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await expect(page.getByRole("button", { name: "▶ Training starten" })).toBeVisible(); // Kniebeugen (Kamera)
   await page.getByRole("button", { name: /Halbe Kniebeuge/ }).click();
   const start = page.getByRole("button", { name: /Übung starten/ });
@@ -85,6 +96,18 @@ test("Baukasten rechnet Dauer mit und startet das eigene Training", async ({ pag
   expect(Number(await minutes.textContent())).toBeGreaterThan(before);
   await page.getByRole("button", { name: "Jetzt trainieren" }).click();
   await expect(page.getByText("Übung 1 von 4")).toBeVisible();
+  // Countdown läuft: genau ein Startknopf (kein doppeltes „Mit Kamera zählen“), Einstellungen hinter dem Regler-Symbol
+  await expect(page.getByText("Dann startet die Kamera")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Jetzt starten" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Mit Kamera zählen/ })).toHaveCount(0);
+  await expect(page.getByText("Automatisch weiter")).toHaveCount(0);
+  await page.getByRole("button", { name: "Trainingseinstellungen" }).click();
+  const sheet = page.getByRole("dialog", { name: "Trainingseinstellungen" });
+  await expect(sheet.getByText("Automatisch weiter")).toBeVisible();
+  await expect(sheet.getByText("Pause zwischen den Sätzen")).toBeVisible();
+  await sheet.getByRole("button", { name: "Schließen" }).click();
+  // Von Hand: dann erscheint der Kamera-Knopf
+  await page.getByRole("button", { name: "Anhalten" }).click();
   await expect(page.getByRole("button", { name: /Mit Kamera zählen/ })).toBeVisible();
 });
 

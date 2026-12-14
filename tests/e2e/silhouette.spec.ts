@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, test } from "@playwright/test";
+import { chooseView } from "./stage-colors";
 
 /**
  * Silhouette mit einer Testkamera, die eine echte Person zeigt.
@@ -56,10 +57,10 @@ test("Silhouette zeigt die Person (GPU-Maske), ohne WebGL-Lesefehler", async ({ 
   page.on("console", (m) => { if (/glReadPixels|GL_INVALID/.test(m.text())) glErrors.push(m.text()); });
 
   await page.goto(baseURL!);
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Übungen" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training", exact: true }).click();
   await page.getByRole("button", { name: "▶ Training starten" }).click();
   await expect(page.getByText("Erkennung gut")).toBeVisible({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Silhouette" }).click();
+  await chooseView(page, "Silhouette");
 
   const limePixels = () =>
     page.evaluate(() => {

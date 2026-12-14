@@ -26,6 +26,26 @@ export async function stageColors(page: Page, stage: Locator): Promise<{ magenta
   }, png);
 }
 
+/** Live-Training: Ansicht über den Knopf „Ansicht“ und das Auswahlfenster wechseln (Fenster schließt danach). */
+export async function chooseView(page: Page, name: string | RegExp): Promise<void> {
+  await page.locator(".live .view-btn").click();
+  await page.getByRole("dialog", { name: "Ansicht wählen" }).getByRole("button", { name, exact: typeof name === "string" }).click();
+}
+
+/** Knopf „Ansicht“ in der Live-Leiste – sein Name enthält die aktive Ansicht, z. B. „Ansicht Arena“. */
+export const viewButton = (page: Page): Locator => page.locator(".live .view-btn");
+
+/** Studio „Avatar & Raum“: Unterbereich Trainer / Mein Avatar / Raum öffnen. */
+export async function studioTab(page: Page, name: "Trainer" | "Mein Avatar" | "Raum"): Promise<void> {
+  await page.getByRole("group", { name: "Auswählen" }).getByRole("button", { name, exact: true }).click();
+}
+
+/** Profil: eine Gruppe (z. B. „Kamera & Erkennung“) öffnen. */
+export async function openProfileGroup(page: Page, title: string): Promise<void> {
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await page.getByRole("list", { name: "Einstellungen" }).getByRole("button", { name: new RegExp(`^${title.replace(/[&]/g, "\\&")}`) }).click();
+}
+
 /** Hauptmenü: Fernseher-Kopplung über die Kachel „Fernseher“ öffnen (falls die Code-Eingabe nicht schon offen ist). */
 export async function openTvPanel(page: Page): Promise<void> {
   if (await page.getByRole("textbox", { name: "Code vom Fernseher" }).isVisible()) return;
