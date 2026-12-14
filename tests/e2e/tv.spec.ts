@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openExercises, openTvPanel } from "./stage-colors";
+import { openTvPanel, startSquat } from "./stage-colors";
 
 /**
  * TV-Modus mit lokalem Kanal (BroadcastChannel, ohne Netzwerk): zwei Seiten im selben Browser.
@@ -29,8 +29,7 @@ test("TV zeigt dasselbe wie das Handy: koppeln, Zustimmung, Training, Ergebnis",
   await expect(phone.getByText(/Bild freigegeben – wird gesendet, sobald ein Training läuft/)).toBeVisible();
 
   // Training (Demo) am Handy → TV zeigt dieselbe Live-Anzeige
-  await openExercises(phone);
-  await phone.getByRole("button", { name: "Demo ohne Kamera ansehen" }).first().click();
+  await startSquat(phone, "demo");
   const phoneReps = phone.locator(".hud-reps");
   const tvReps = tv.locator(".tv-stage .hud-reps");
   await expect(phoneReps).toContainText(/^1/, { timeout: 20_000 });

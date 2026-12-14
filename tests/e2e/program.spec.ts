@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { openExercises } from "./stage-colors";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
@@ -30,10 +29,10 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
   await expect(page.getByRole("button", { name: "Analyse starten" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Zurück zu Heute" }).click();
-  // „Training wählen“ führt zu Programme – dort liegen auch die einzelnen Übungen
+  // „Training wählen“ führt zu Programme; einzelne Übungen stellt man sich über „Selbst bauen“ zusammen
   await page.getByRole("button", { name: "Training wählen" }).click();
   await expect(page.getByRole("heading", { name: "Programme", level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Einzelne Übungen/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Einzelne Übungen/ })).toHaveCount(0);
   await programme(page);
   await expect(page.getByRole("button", { name: /Für mich planen/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Selbst bauen/ })).toBeVisible();
@@ -79,21 +78,6 @@ test("Programm-Einheit durchklicken zählt eine Einheit", async ({ page }) => {
   await expect(page.getByText(/Einheit 1 von 24 erledigt/)).toBeVisible();
   await page.getByRole("button", { name: "Fertig" }).click();
   await expect(page.getByText(/Woche 1 · Tag 2/)).toBeVisible();
-});
-
-test("Übungen: jede Übung hat einen Startknopf", async ({ page }) => {
-  await openExercises(page);
-  await expect(page.getByRole("button", { name: "▶ Training starten" })).toBeVisible(); // Kniebeugen (Kamera)
-  // Körperbereiche sind Untermenüs
-  await expect(page.getByRole("list", { name: "Körperbereiche" }).getByRole("button")).toHaveCount(5);
-  await page.getByRole("button", { name: /^Beine & Po/ }).click();
-  await expect(page.getByRole("heading", { name: "Beine & Po", level: 1 })).toBeFocused();
-  await page.getByRole("button", { name: /Halbe Kniebeuge/ }).click();
-  const start = page.getByRole("button", { name: /Übung starten/ });
-  await expect(start).toBeInViewport();
-  await start.click();
-  await expect(page.getByRole("heading", { name: "Halbe Kniebeuge", level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Satz erledigt/ })).toBeVisible();
 });
 
 test("Baukasten rechnet Dauer mit und startet das eigene Training", async ({ page }) => {

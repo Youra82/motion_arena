@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, test } from "@playwright/test";
-import { chooseView, openExercises } from "./stage-colors";
+import { chooseView, startSquat } from "./stage-colors";
 
 /**
  * Silhouette mit einer Testkamera, die eine echte Person zeigt.
@@ -57,8 +57,7 @@ test("Silhouette zeigt die Person (GPU-Maske), ohne WebGL-Lesefehler", async ({ 
   page.on("console", (m) => { if (/glReadPixels|GL_INVALID/.test(m.text())) glErrors.push(m.text()); });
 
   await page.goto(baseURL!);
-  await openExercises(page);
-  await page.getByRole("button", { name: "▶ Training starten" }).click();
+  await startSquat(page, "camera");
   await expect(page.getByText("Erkennung gut")).toBeVisible({ timeout: 60_000 });
   await chooseView(page, "Silhouette");
 

@@ -46,10 +46,16 @@ export async function openProfileGroup(page: Page, title: string): Promise<void>
   await page.getByRole("list", { name: "Einstellungen" }).getByRole("button", { name: new RegExp(`^${title.replace(/[&]/g, "\\&")}`) }).click();
 }
 
-/** Einzelne Übungen: kein eigener Reiter mehr – Programme › „Einzelne Übungen“. */
-export async function openExercises(page: Page): Promise<void> {
+/**
+ * Kniebeugen live starten wie ein Nutzer: Programme › Selbst bauen (beginnt mit Kniebeugen) › Jetzt trainieren,
+ * Countdown anhalten, dann „Mit Kamera zählen“ oder (nur im Test sichtbar) „Demo“.
+ */
+export async function startSquat(page: Page, source: "camera" | "demo"): Promise<void> {
   await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
-  await page.getByRole("button", { name: /^Einzelne Übungen/ }).click();
+  await page.getByRole("button", { name: /^Selbst bauen/ }).click();
+  await page.getByRole("button", { name: "Jetzt trainieren" }).click();
+  await page.getByRole("button", { name: "Anhalten" }).click();
+  await page.getByRole("button", source === "camera" ? { name: /Mit Kamera zählen/ } : { name: "Demo", exact: true }).click();
 }
 
 /** Hauptmenü: Fernseher-Kopplung über die Kachel „Fernseher“ öffnen (falls die Code-Eingabe nicht schon offen ist). */

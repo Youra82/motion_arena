@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseView, openExercises } from "./stage-colors";
+import { chooseView, startSquat } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -24,8 +24,7 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
   });
 
   await page.goto("/");
-  await openExercises(page);
-  await page.getByRole("button", { name: "▶ Training starten" }).click();
+  await startSquat(page, "camera");
   await expect(page.getByText("Keine Person")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText(/Stell dich vor die Kamera/)).toBeVisible();
   await page.waitForTimeout(1500);
@@ -54,15 +53,19 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
   expect(errors).toEqual([]);
 });
 
-test("Laden abbrechen führt zurück zum Start", async ({ page }) => {
-  await page.route("**/models/*.task", async (route) => {
-    await new Promise((r) => setTimeout(r, 4000));
-    await route.continue().catch(() => {});
+test.describe("ohne Service Worker", () => {
+  // Der Service Worker legt das Modell im Hintergrund in den Offline-Speicher; seine Abrufe sieht page.route nicht.
+  test.use({ serviceWorkers: "block" });
+
+  test("Laden abbrechen führt zurück zum Start", async ({ page }) => {
+    await page.route("**/models/*.task", async (route) => {
+      await new Promise((r) => setTimeout(r, 25_000));
+      await route.continue().catch(() => {});
+    });
+    await page.goto("/");
+    await startSquat(page, "camera");
+    await expect(page.getByText("Körpererkennung wird geladen")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
   });
-  await page.goto("/");
-  await openExercises(page);
-  await page.getByRole("button", { name: "▶ Training starten" }).click();
-  await expect(page.getByText("Körpererkennung wird geladen")).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Abbrechen" }).click();
-  await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
 });

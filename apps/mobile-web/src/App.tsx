@@ -1,6 +1,6 @@
 import { useApp } from "./store";
 import { HomeScreen } from "./screens/HomeScreen";
-import { TrainingScreen } from "./screens/TrainingScreen";
+import { AnalysisScreen } from "./screens/AnalysisScreen";
 import { ProgressScreen } from "./screens/ProgressScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { LiveScreen } from "./screens/LiveScreen";
@@ -40,8 +40,8 @@ export function App() {
       return <LiveScreen />;
     case "result":
       return <ResultScreen />;
-    case "training":
-      return <TrainingScreen key={navSeq} />;
+    case "analysis":
+      return <AnalysisScreen />;
     case "progress":
       return <ProgressScreen key={navSeq} />;
     case "profile":

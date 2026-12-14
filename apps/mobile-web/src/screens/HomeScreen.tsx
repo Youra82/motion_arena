@@ -99,7 +99,7 @@ export function HomeScreen() {
             if (running) options.push({ title: "Training fortsetzen", sub: running.steps.length === 1 ? `${running.title} · Satz ${running.steps[0]!.setsDone + 1} von ${running.steps[0]!.sets}` : `${running.title} · Übung ${running.index + 1} von ${running.steps.length}`, icon: ICONS.play, run: () => actions.openWorkout() });
             else if (view && !view.finished) options.push({ title: `Weiter: ${view.next.title}`, sub: `${view.name} · Woche ${view.week} · Tag ${view.dayInWeek} · ${view.next.minutes} Min`, icon: ICONS.play, run: () => actions.startProgramSession() });
             if (restart) options.push({ title: restart.label, icon: ICONS.restart, run: restart.run });
-            options.push({ title: running || (view && !view.finished) ? "Anderes Training" : "Training wählen", sub: "Programme und einzelne Übungen", icon: ICONS.next, run: () => actions.navigate("programs") });
+            options.push({ title: running || (view && !view.finished) ? "Anderes Training" : "Training wählen", sub: "Programm, fertig oder selbst gebaut", icon: ICONS.next, run: () => actions.navigate("programs") });
             return <CardDeck options={options} />;
           })()}
         </div>
@@ -130,11 +130,11 @@ export function HomeScreen() {
         </button>
       )}
 
-      {/* Programme (mit den Übungen), Fortschritt und Profil stehen in der unteren Leiste – hier nur, was es dort nicht gibt */}
+      {/* Programme, Fortschritt und Profil stehen in der unteren Leiste – hier nur, was es dort nicht gibt */}
       <h2 className="nx-section-title nx-hub-title">Mehr entdecken</h2>
       <nav aria-label="Hauptmenü">
         <ul className="group-list">
-          <HubRow icon={TILE_ICONS.analysis} title="Körperanalyse" text="Haltung und Bewegung live (geschätzt)" onClick={() => actions.openTraining("analyse")} />
+          <HubRow icon={TILE_ICONS.analysis} title="Körperanalyse" text="Haltung und Bewegung live (geschätzt)" onClick={() => actions.navigate("analysis")} />
           <HubRow icon={TILE_ICONS.studio} title="Avatar & Raum" text={`${trainer.name} · ${roomName}`} onClick={() => actions.navigate("studio")} />
           <HubRow icon={TILE_ICONS.tv} title="Fernseher" text={tvStatus === "connected" ? "Verbunden" : "Groß auf dem TV zeigen"} onClick={() => setTvOpen(true)} />
         </ul>

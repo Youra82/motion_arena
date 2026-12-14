@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { ICONS, Icon, MainLayout, trainerPhoto } from "../components/common";
 import { SwipeToDelete } from "../components/SwipeToDelete";
-import { MenuList, MenuRow, SubHead } from "../components/Menu";
-import { EXERCISES } from "../program/catalog";
-
-/** Hantel – Einzelne Übungen */
-const EX_ICON = "M2 12h3M19 12h3M5 8v8M19 8v8M8 6v12M16 6v12M8 12h8";
+import { SubHead } from "../components/Menu";
 import { actions, useApp } from "../store";
 import { createPlan, sessionAt, type Answers } from "../program/planner";
 import { programView } from "../program/view";
@@ -85,11 +81,6 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
           <span>{PRESETS.length} bewährte Programme für typische Ziele</span>
         </button>
       </div>
-
-      <h2 className="nx-section-title ex-menu-title">Ohne Programm</h2>
-      <MenuList label="Einzeln trainieren">
-        <MenuRow icon={EX_ICON} title="Einzelne Übungen" value={`${EXERCISES.length} Übungen · Kniebeugen mit Kamera-Zählung`} onClick={() => actions.navigate("training")} />
-      </MenuList>
     </MainLayout>
   );
 }

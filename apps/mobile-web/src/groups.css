@@ -90,58 +90,7 @@
 .sub-tabs button {
   min-height: 40px;
 }
-
-/* ---------- Training: Trainer-Knopf, Gruppen, Tipps ---------- */
-.lib-bar {
-  display: flex;
-  margin: var(--s3) 0;
-}
-.trainer-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 12px 4px 4px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid rgba(244, 242, 236, 0.08);
-  text-align: left;
-}
-.trainer-chip img {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-  object-position: top;
-  background: var(--surface-raised);
-}
-.trainer-chip span {
-  display: flex;
-  flex-direction: column;
-  font-weight: 700;
-  font-size: 15px;
-}
-.trainer-chip small {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-.ex-group {
-  margin-top: var(--s5);
-}
-.ex-count {
-  display: inline-block;
-  min-width: 22px;
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 11px;
-  background: var(--surface-raised);
-  color: var(--text);
-  font-size: 11px;
-  letter-spacing: 0;
-  text-align: center;
-}
+/* ---------- Tipps ---------- */
 .tips-card {
   margin-top: var(--s5);
 }
@@ -294,57 +243,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-
-/* ---------- Training: Hauptübung + Körperbereiche ---------- */
-.lib-bar {
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-}
-.lib-bar .nx-section-title {
-  margin: 0;
-}
-.ex-menu-title {
-  margin-top: var(--s5);
-}
-.featured-ex {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-  padding: var(--s3);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  border: 1px solid rgba(255, 107, 74, 0.45);
-}
-.featured-ex-top {
-  display: flex;
-  gap: var(--s3);
-  align-items: center;
-}
-.featured-ex-top img {
-  flex: 0 0 84px;
-  width: 84px;
-  height: 96px;
-  object-fit: cover;
-  object-position: top;
-  border-radius: 12px;
-  background: var(--surface-raised);
-}
-.featured-ex-top .nx-ex-tag {
-  position: static;
-  display: inline-block;
-}
-.featured-ex h3 {
-  margin: 4px 0 2px;
-  font-size: 20px;
-}
-.featured-ex p {
-  margin: 0;
-}
-.featured-ex .btn-ghost {
-  margin-top: calc(var(--s2) * -1);
-}
-
 /* ---------- Selbst bauen: „+ Übung hinzufügen“ und Auswahl nach Körperbereich ---------- */
 .add-ex-btn {
   width: 100%;
@@ -378,11 +276,4 @@
 }
 .prog-end {
   justify-content: center;
-}
-
-/* Aufgeklappte Übungskarte: „Kamera zählt“ neben dem Namen statt über dem Trainerbild */
-.nx-ex-tag.in-title {
-  position: static;
-  align-self: flex-start;
-  margin-bottom: 4px;
 }

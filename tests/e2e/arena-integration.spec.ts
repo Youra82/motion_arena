@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openExercises } from "./stage-colors";
+import { startSquat } from "./stage-colors";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
@@ -22,8 +22,7 @@ test("Arena lädt lokal bei Bedarf, rendert in 3D und zählt im Demo-Training", 
   expect((await cachedFiles()).some((url) => url.startsWith("/arena/"))).toBe(false);
   expect(requests.some((url) => /arena-three-|\.glb$/.test(url))).toBe(false); // keine Figur vor dem Training
 
-  await openExercises(page);
-  await page.getByRole("button", { name: "Demo ohne Kamera ansehen" }).click();
+  await startSquat(page, "demo");
   await expect(page.locator(".live .view-btn")).toHaveText(/Ansicht\s*Arena/);
   const canvas = page.getByLabel("Live-Ansicht mit Körpererkennung");
   await expect(canvas).toHaveAttribute("data-arena-renderer", "3d", { timeout: 30_000 });
@@ -54,8 +53,7 @@ test("TV rendert die Arena und dasselbe HUD ohne Bildfreigabe", async ({ context
   const phone = await context.newPage();
   await phone.goto((await qr.getAttribute("data-pair-url"))!);
   await phone.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
-  await openExercises(phone);
-  await phone.getByRole("button", { name: "Demo ohne Kamera ansehen" }).click();
+  await startSquat(phone, "demo");
   const stage = tv.locator(".tv-stage");
   await expect(stage.locator("canvas.tv-video")).toHaveAttribute("data-arena-renderer", "3d", { timeout: 30_000 });
   await expect(stage.getByText(/Darstellung aus Gelenkpunkten/)).toBeVisible();
