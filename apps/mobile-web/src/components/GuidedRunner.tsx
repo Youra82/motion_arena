@@ -104,6 +104,9 @@ export function GuidedRunner() {
 
   const remain = Math.max(0, Math.ceil((deadline - now) / 1000));
   const count = !timed && step ? Math.min(step.reps ?? 0, Math.floor((now - startAt) / (PACE_SECONDS * 1000))) : 0;
+  // Wiederholungen im Takt: Satzdauer = Wiederholungen × Takt – angezeigt wird nur der Countdown in Sekunden
+  const repsMs = !timed && step ? (step.reps ?? 0) * PACE_SECONDS * 1000 : 0;
+  const repsRemain = (elapsedMs: number) => String(Math.max(0, Math.ceil((repsMs - elapsedMs) / 1000)));
 
   // Ansagen und Übergänge
   useEffect(() => {
@@ -178,16 +181,11 @@ export function GuidedRunner() {
             case "work":
               return timed
                 ? { ...base, big: String(remain), unit: "s", caption: "Durchhalten – sauber bleiben" }
-                : { ...base, big: String(count), unit: `von ${step.reps}`, caption: pace };
+                : { ...base, big: repsRemain(now - startAt), unit: "s", caption: pace };
             case "paused":
               return timed
                 ? { ...base, big: String(Math.ceil(frozen / 1000)), unit: "s", caption: "Pausiert" }
-                : {
-                    ...base,
-                    big: String(Math.min(step.reps ?? 0, Math.floor(frozen / (PACE_SECONDS * 1000)))),
-                    unit: `von ${step.reps}`,
-                    caption: "Pausiert",
-                  };
+                : { ...base, big: repsRemain(frozen), unit: "s", caption: "Pausiert" };
             default:
               return { ...base, big: "", unit: "", caption: `Bereit, wenn du es bist – ${doseText(step)}` };
           }

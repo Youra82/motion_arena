@@ -1078,6 +1078,45 @@ button:disabled {
     bottom: calc(110px + env(safe-area-inset-bottom));
   }
 }
+/* Handy während des Satzes: nur die Zahl oben unter Trainer/Avatar/Arena – der Trainer zeigt, was zu tun ist */
+.guided-hud.compact {
+  top: 114px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  display: block;
+}
+@media (min-width: 721px) {
+  .guided-hud.compact {
+    top: 76px;
+  }
+}
+.guided-hud.compact .guided-big {
+  min-width: 72px;
+  height: 72px;
+  padding: 0 14px;
+  justify-content: center;
+  align-items: center;
+  border: 3px solid var(--motion);
+  border-radius: 999px;
+  background: #0b151bd9;
+  box-shadow: 0 8px 20px #0006;
+}
+.guided-hud.compact .guided-big b {
+  font-size: 32px;
+}
+.guided-hud.compact.rest .guided-big,
+.guided-hud.compact.paused .guided-big {
+  border-color: var(--warning);
+}
+.guided-hud.compact .guided-big small {
+  font-size: 14px;
+}
 /* Fernseher: keine Bedienleiste – unten links in der Bühne */
 .tv-stage .guided-hud {
   right: auto;

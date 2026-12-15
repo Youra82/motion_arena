@@ -65,7 +65,7 @@ function ProgressRing({ value }: { value: number }) {
  * Wird am Handy UND am Fernseher mit denselben Daten gerendert – deshalb sieht beides gleich aus.
  * Bedienelemente (Knöpfe) liegen außerhalb, nur am Handy.
  */
-export function LiveHud({ view, bannerAction, arena = false }: { view: HudView; bannerAction?: React.ReactNode; arena?: boolean }) {
+export function LiveHud({ view, bannerAction, arena = false, collapsible = false }: { view: HudView; bannerAction?: React.ReactNode; arena?: boolean; collapsible?: boolean }) {
   const depthPct = view.depth === null ? 0 : Math.min(100, Math.max(0, (view.depth / 1.2) * 100));
   const goodPct = (DEFAULT_SQUAT_OPTIONS.goodDepth / 1.2) * 100;
   const countPct = (DEFAULT_SQUAT_OPTIONS.minCountDepth / 1.2) * 100;
@@ -73,7 +73,7 @@ export function LiveHud({ view, bannerAction, arena = false }: { view: HudView; 
   return (
     <>
       {arena && view.stage !== "guided" && <ArenaHud view={view} />}
-      {view.stage === "guided" && view.guided && <GuidedPanel g={view.guided} />}
+      {view.stage === "guided" && view.guided && <GuidedPanel g={view.guided} collapsible={collapsible} />}
       {!arena && view.stage === "training" && (
         <>
           <div className="hud" aria-live="polite">
@@ -156,8 +156,23 @@ export function LiveHud({ view, bannerAction, arena = false }: { view: HudView; 
   );
 }
 
-/** Geführte Übung im Raum: Name, Satz, große Zahl (Sekunden bzw. Wiederholung im Takt) und die drei Hinweise. */
-function GuidedPanel({ g }: { g: NonNullable<HudView["guided"]> }) {
+/**
+ * Geführte Übung im Raum: Name, Satz, große Zahl (Sekunden bzw. Wiederholung im Takt) und die drei Hinweise.
+ * Am Handy (`collapsible`) in jeder Phase nur der Countdown oben – was zu tun ist, zeigt der Trainer; die Karte würde
+ * ihn verdecken. Ohne laufenden Countdown (Warten auf „Jetzt starten“) nichts. Der Fernseher zeigt die volle Karte.
+ */
+function GuidedPanel({ g, collapsible }: { g: NonNullable<HudView["guided"]>; collapsible: boolean }) {
+  if (collapsible) {
+    if (g.big === "") return null;
+    return (
+      <div className={`guided-hud ${g.phase} compact`} aria-label={`${g.name}, ${g.set}`}>
+        <div className="guided-big" role="timer" aria-live="off">
+          <b>{g.big}</b>
+          {g.unit && <small>{g.unit}</small>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`guided-hud ${g.phase}`}>
       <div className="guided-head">

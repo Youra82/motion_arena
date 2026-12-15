@@ -125,6 +125,7 @@ export function LiveScreen() {
       <LiveHud
         view={view}
         arena={arena}
+        collapsible
         bannerAction={
           <button className="btn btn-ghost" style={{ marginTop: 8, minHeight: 40 }} onClick={() => actions.recalibrate(now())}>
             Neu kalibrieren
