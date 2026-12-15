@@ -1202,6 +1202,24 @@
   color: var(--muted);
   font-size: 12px;
 }
+/* Zeit je Satz: antippen öffnet den Zeit-Regler */
+.nx-time-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  margin: -4px 0;
+  padding: 2px 10px;
+  border: 1px solid #3a5a61;
+  border-radius: 14px;
+  background: rgba(71, 212, 208, 0.08);
+  color: #47d4d0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nx-dial-done {
+  margin-top: 18px;
+}
 .nx-step-btn {
   width: 36px;
   height: 36px;
@@ -1682,6 +1700,37 @@
 /* Im Baukasten die Beschriftung (Trainer/Ich/Arena) immer zeigen */
 .stage-card .stage-chip small {
   display: block;
+}
+/* Handy: Trainer, Ich und Arena nebeneinander in einer Zeile (gleich breit, lange Namen umbrechen) */
+@media (max-width: 520px) {
+  .stage-card .stage-picker {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .stage-card .stage-chip {
+    min-width: 0;
+    gap: 6px;
+    padding: 4px 8px 4px 4px;
+  }
+  .stage-card .stage-chip img,
+  .stage-card .stage-chip img.wide {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-position: center;
+  }
+  .stage-card .stage-chip span {
+    min-width: 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .stage-card .stage-chip small {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
 }
 
 

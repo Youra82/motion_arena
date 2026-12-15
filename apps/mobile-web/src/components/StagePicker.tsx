@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AVATARS, avatarById } from "../render/avatars";
 import { ROOMS, isRoomId, roomById } from "../render/rooms";
 import { conceptArt, roomBackdrop } from "../render/concept-art";
@@ -45,12 +46,13 @@ export function StagePicker() {
 
 /**
  * Vorschau-Karte vor dem Training (z. B. im Baukasten): gewählter Trainer im gewählten Raum, darunter dieselben drei
- * Auswahl-Knöpfe wie im Live-Training. Die Wahl gilt sofort für das nächste Training.
+ * Auswahl-Knöpfe wie im Live-Training (Trainer, dein Avatar, Arena). Die Wahl gilt sofort für das nächste Training.
  */
 export function StageCard() {
   const settings = useApp((s) => s.settings);
   const [open, setOpen] = useState<Kind | null>(null);
   const trainer = avatarById(settings.trainer);
+  const me = avatarById(settings.avatar);
   const lebombo = settings.arenaRoom === "lebombo";
   const room = roomById(settings.room);
   const roomLabel = lebombo ? ARENA_ROOMS.find((r) => r.id === "lebombo")?.label ?? "Lebombo" : room.name;
@@ -63,10 +65,14 @@ export function StageCard() {
         <small>Trainer &amp; Arena</small>
         {trainer.name} · {roomLabel}
       </p>
-      <div className="stage-picker" role="group" aria-label="Trainer und Arena wählen">
+      <div className="stage-picker" role="group" aria-label="Trainer, Avatar und Arena wählen">
         <button className="stage-chip" onClick={() => setOpen("trainer")} aria-label={`Trainer: ${trainer.name} – ändern`}>
           <img src={conceptArt("avatars", trainer.nr)} alt="" />
           <span><small>Trainer</small>{trainer.name}</span>
+        </button>
+        <button className="stage-chip" onClick={() => setOpen("avatar")} aria-label={`Dein Avatar: ${me.name} – ändern`}>
+          <img src={conceptArt("avatars", me.nr)} alt="" />
+          <span><small>Ich</small>{me.name}</span>
         </button>
         <button className="stage-chip" onClick={() => setOpen("room")} aria-label={`Arena: ${roomLabel} – ändern`}>
           {!lebombo && <img src={conceptArt("rooms", room.nr)} alt="" className="wide" />}
@@ -95,7 +101,9 @@ export function PickerDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
     actions.updateSettings(patch);
     onClose();
   };
-  return (
+  // Direkt an <body> hängen: die Vorschau-Karte bildet eine eigene Ebene – das Fenster läge sonst unter der Leiste
+  // „Jetzt trainieren / Speichern“
+  return createPortal(
     <div className="picker-backdrop" onClick={onClose}>
       <div className="picker-dialog" role="dialog" aria-modal="true" aria-label={TITLE[kind]} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="picker-head">
@@ -138,6 +146,7 @@ export function PickerDialog({ kind, onClose }: { kind: Kind; onClose: () => voi
               ]}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

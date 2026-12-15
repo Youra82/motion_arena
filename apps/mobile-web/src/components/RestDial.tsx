@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useEased } from "./use-eased";
 
 export const REST_MIN = 5;
 export const REST_MAX = 120;
-const MAX = REST_MAX; // eine volle Umdrehung = 2 Minuten
-const MIN = REST_MIN;
+/** Eine volle Umdrehung = 2 Minuten (Pause wie Übungszeit). */
+const MAX = 120;
 const MAJOR = 15; // lange Striche alle 15 s
 const R = 74; // Radius der Skala
 const C = 100; // Mitte (viewBox 200×200)
@@ -18,12 +18,19 @@ function point(deg: number, r: number): [number, number] {
   return [C + r * Math.cos(a), C + r * Math.sin(a)];
 }
 
+/** Pausenlänge zwischen den Sätzen: 5 s bis 2 min. */
+export function RestDial({ value, onChange }: { value: number; onChange: (sec: number) => void }) {
+  return <TimeDial value={value} onChange={onChange} min={REST_MIN} label="Pause zwischen den Sätzen" what="Pause" />;
+}
+
 /**
- * Pausenlänge als analoger Drehregler (wie eine Küchenuhr): Der Knopf folgt dem Finger stufenlos, beim Loslassen
- * gleitet er auf die volle Sekunde. Jede Sekunde von 5 s bis 2 min; „−1 s“/„+1 s“ zum Feinstellen.
+ * Zeit als analoger Drehregler (wie eine Küchenuhr): Der Knopf folgt dem Finger stufenlos, beim Loslassen gleitet er
+ * auf die volle Sekunde. Jede Sekunde von `min` bis 2 min; „−1 s“/„+1 s“ zum Feinstellen.
  * Per Tastatur: Pfeile ±1 s, Bild auf/ab ±10 s.
  */
-export function RestDial({ value, onChange }: { value: number; onChange: (sec: number) => void }) {
+export function TimeDial({ value: raw, onChange, min: MIN, label, what }: { value: number; onChange: (sec: number) => void; min: number; label: string; what: string }) {
+  const value = Math.max(MIN, Math.min(MAX, raw));
+  const uid = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
   const last = useRef(value);
   last.current = value;
@@ -69,7 +76,7 @@ export function RestDial({ value, onChange }: { value: number; onChange: (sec: n
         viewBox="0 0 200 200"
         role="slider"
         tabIndex={0}
-        aria-label="Pause zwischen den Sätzen"
+        aria-label={label}
         aria-valuemin={MIN}
         aria-valuemax={MAX}
         aria-valuenow={value}
@@ -92,17 +99,17 @@ export function RestDial({ value, onChange }: { value: number; onChange: (sec: n
         }}
       >
         <defs>
-          <linearGradient id="nx-dial-arc" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`${uid}-arc`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#47d4d0" />
             <stop offset="1" stopColor="#2fa8c8" />
           </linearGradient>
-          <radialGradient id="nx-dial-face" cx="50%" cy="40%" r="60%">
+          <radialGradient id={`${uid}-face`} cx="50%" cy="40%" r="60%">
             <stop offset="0" stopColor="#24393f" />
             <stop offset="1" stopColor="#14232a" />
           </radialGradient>
         </defs>
         {/* Zifferblatt */}
-        <circle cx={C} cy={C} r={96} fill="url(#nx-dial-face)" stroke="rgba(244,242,236,0.12)" />
+        <circle cx={C} cy={C} r={96} fill={`url(#${uid}-face)`} stroke="rgba(244,242,236,0.12)" />
         {/* Striche alle 5 s, längere alle 15 s – leuchten, sobald der Bogen sie erreicht */}
         {Array.from({ length: MAX / 5 }, (_, i) => {
           const s = i * 5;
@@ -123,7 +130,7 @@ export function RestDial({ value, onChange }: { value: number; onChange: (sec: n
         })}
         {/* Spur und gefüllter Bogen */}
         <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(244,242,236,0.1)" strokeWidth={12} />
-        <path d={arc} fill="none" stroke="url(#nx-dial-arc)" strokeWidth={12} strokeLinecap="round" />
+        <path d={arc} fill="none" stroke={`url(#${uid}-arc)`} strokeWidth={12} strokeLinecap="round" />
         {/* Drehknopf */}
         <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke="#47d4d0" strokeWidth={3} className="nx-dial-knob" />
         {/* Wert in der Mitte */}
@@ -135,11 +142,11 @@ export function RestDial({ value, onChange }: { value: number; onChange: (sec: n
         </text>
       </svg>
       <div className="nx-dial-fine">
-        <button type="button" aria-label="Pause 1 Sekunde kürzer" disabled={value <= MIN} onClick={() => onChange(Math.max(MIN, value - 1))}>
+        <button type="button" aria-label={`${what} 1 Sekunde kürzer`} disabled={value <= MIN} onClick={() => onChange(Math.max(MIN, value - 1))}>
           −1 s
         </button>
-        <span className="nx-dial-caption">Pause zwischen den Sätzen</span>
-        <button type="button" aria-label="Pause 1 Sekunde länger" disabled={value >= MAX} onClick={() => onChange(Math.min(MAX, value + 1))}>
+        <span className="nx-dial-caption">{label}</span>
+        <button type="button" aria-label={`${what} 1 Sekunde länger`} disabled={value >= MAX} onClick={() => onChange(Math.min(MAX, value + 1))}>
           +1 s
         </button>
       </div>
