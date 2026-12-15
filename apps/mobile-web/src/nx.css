@@ -1190,6 +1190,10 @@
   flex-direction: column;
 }
 .nx-build-name b {
+  /* lange Namen (z. B. „Schulterblätter zusammenziehen“) mit Trennstrich umbrechen statt in die Knöpfe zu laufen */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1199,6 +1203,11 @@
   margin-left: 0;
 }
 .nx-build-name small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 2px;
   color: var(--muted);
   font-size: 12px;
 }
@@ -1206,8 +1215,8 @@
 .nx-time-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
-  margin: -4px 0;
+  min-height: 26px;
+  margin: 2px 0 0;
   padding: 2px 10px;
   border: 1px solid #3a5a61;
   border-radius: 14px;
@@ -1215,7 +1224,29 @@
   color: #47d4d0;
   font: inherit;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
+}
+/* schmale Handys: Knöpfe etwas kleiner, damit der Übungsname Platz hat */
+@media (max-width: 380px) {
+  .nx-build-list li {
+    gap: 5px;
+    padding: 8px 4px 8px 10px;
+  }
+  .nx-build-pos {
+    width: 20px;
+  }
+  .nx-build-list .nx-step-btn {
+    width: 32px;
+    height: 32px;
+  }
+  .nx-build-list .nx-icon-btn.small {
+    width: 30px;
+    height: 30px;
+  }
+  .nx-build-name b {
+    font-size: 15px;
+  }
 }
 .nx-dial-done {
   margin-top: 18px;

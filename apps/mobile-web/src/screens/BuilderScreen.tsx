@@ -7,10 +7,13 @@ import { Sheet } from "../components/Sheet";
 import { sessionMinutes, type Step } from "../program/planner";
 import type { CustomWorkout } from "../persist";
 import { StageCard } from "../components/StagePicker";
-import { TimeDial } from "../components/RestDial";
+import { RepsDial, TimeDial } from "../components/RestDial";
+import { hyphenate } from "../program/hyphen";
 
 /** Dauer je Satz im Zeit-Regler: ab 10 s (eine Umdrehung = 2 min). */
 const STEP_SECONDS_MIN = 10;
+/** Wiederholungen je Satz im Regler: ab 1 (eine Umdrehung = 40). */
+const STEP_REPS_MIN = 1;
 
 const DEFAULT: CustomWorkout = {
   name: "Mein Training",
@@ -29,7 +32,7 @@ export function BuilderScreen() {
   const [w, setW] = useState<CustomWorkout>(saved ?? DEFAULT);
   const [savedNote, setSavedNote] = useState(false);
   const [adding, setAdding] = useState(false);
-  // Übung, deren Dauer gerade im Zeit-Regler eingestellt wird
+  // Übung, deren Dauer bzw. Wiederholungen gerade im Regler eingestellt werden
   const [timing, setTiming] = useState<string | null>(null);
   const set = (steps: Step[]) => {
     setSavedNote(false);
@@ -99,21 +102,19 @@ export function BuilderScreen() {
               <span className="nx-build-pos">{String(i + 1).padStart(2, "0")}</span>
               <span className="nx-build-name">
                 <b>
-                  {e.name}
+                  {hyphenate(e.name)}
                   {e.tracked && <em className="nx-cam">Kamera</em>}
                 </b>
-                {s.reps ? (
-                  <small>
-                    {e.area} · {s.sets} × {s.reps}
-                  </small>
-                ) : (
-                  <small>
-                    {e.area} ·{" "}
-                    <button className="nx-time-btn" aria-label={`${e.name}: Dauer ${s.seconds} Sekunden je Satz – ändern`} onClick={() => setTiming(s.exerciseId)}>
-                      {s.sets} × {s.seconds} s
-                    </button>
-                  </small>
-                )}
+                <small>
+                  <span>{e.area}</span>
+                  <button
+                    className="nx-time-btn"
+                    aria-label={s.reps ? `${e.name}: ${s.reps} Wiederholungen je Satz – ändern` : `${e.name}: Dauer ${s.seconds} Sekunden je Satz – ändern`}
+                    onClick={() => setTiming(s.exerciseId)}
+                  >
+                    {s.sets} × {s.reps ? s.reps : `${s.seconds} s`}
+                  </button>
+                </small>
               </span>
               <button className="nx-step-btn" aria-label={`${e.name}: ein Satz weniger`} onClick={() => upd({ sets: Math.max(1, s.sets - 1) })}>
                 −
@@ -142,19 +143,18 @@ export function BuilderScreen() {
       {(() => {
         const i = w.steps.findIndex((x) => x.exerciseId === timing);
         const s = w.steps[i];
-        if (!s?.seconds) return null;
+        if (!s || !(s.reps || s.seconds)) return null;
         const e = exerciseById(s.exerciseId)!;
+        const upd = (patch: Partial<Step>) => set(w.steps.map((x, k) => (k === i ? { ...x, ...patch } : x)));
         return (
           <Sheet title={e.name} onClose={() => setTiming(null)}>
-            <TimeDial
-              value={s.seconds}
-              min={STEP_SECONDS_MIN}
-              label="Dauer pro Satz"
-              what="Dauer"
-              onChange={(sec) => set(w.steps.map((x, k) => (k === i ? { ...x, seconds: sec } : x)))}
-            />
+            {s.reps ? (
+              <RepsDial value={s.reps} min={STEP_REPS_MIN} label="Wiederholungen pro Satz" what="Wiederholungen" onChange={(reps) => upd({ reps })} />
+            ) : (
+              <TimeDial value={s.seconds!} min={STEP_SECONDS_MIN} label="Dauer pro Satz" what="Dauer" onChange={(seconds) => upd({ seconds })} />
+            )}
             <button className="btn btn-primary nx-wide nx-dial-done" onClick={() => setTiming(null)}>
-              Fertig · {s.sets} × {s.seconds} s
+              Fertig · {s.sets} × {s.reps ? s.reps : `${s.seconds} s`}
             </button>
           </Sheet>
         );

@@ -1,0 +1,28 @@
+/**
+ * Feste Trennstellen (weiches Trennzeichen) für die langen Wörter der Übungsnamen: Auf schmalen Handys bricht
+ * „Vierfüßlerstand“ dann als „Vierfüßler-stand“ um statt mitten im Wort – unabhängig davon, ob der Browser ein
+ * deutsches Trennwörterbuch hat. Nur für die Anzeige; Suche und Vergleiche nutzen weiter den Namen ohne Trennzeichen.
+ */
+const SPLITS = [
+  "Aus|fall|schritt",
+  "Bein|pendeln",
+  "Berg|steiger",
+  "Brust|presse",
+  "Eis|schnell|läufer",
+  "Hüft|kreisen",
+  "Liege|stütz",
+  "Mar|schie|ren",
+  "Rumpf|drehen",
+  "Schatten|boxen",
+  "Schulter|blätter",
+  "Schulter|kreisen",
+  "Unter|arm|stütz",
+  "Vier|füßler|stand",
+  "zusammen|ziehen",
+];
+const SHY = "­";
+const BY_WORD = new Map(SPLITS.map((s) => [s.replace(/\|/g, ""), s.replace(/\|/g, SHY)]));
+
+export function hyphenate(text: string): string {
+  return text.replace(/[\p{L}]+/gu, (w) => BY_WORD.get(w) ?? w);
+}
