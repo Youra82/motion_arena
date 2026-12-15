@@ -25,6 +25,12 @@ describe("Trainer-Bildschleifen", () => {
 
   it("Halbe Kniebeuge nutzt die Kniebeuge-Bilder bis 50 %", () => {
     expect(clipView({ id: "half-squat", ms: 0 })).toEqual({ kind: "squat", depth: 0 });
+    // Kniebeuge im Takt: oben – nach 1,5 s ganz unten – nach 3 s wieder oben
+    expect(clipView({ id: "squat", ms: 0 })).toEqual({ kind: "squat", depth: 0 });
+    const unten = clipView({ id: "squat", ms: 1500 });
+    expect(unten.kind === "squat" && unten.depth).toBeCloseTo(100);
+    const oben = clipView({ id: "squat", ms: 3000 });
+    expect(oben.kind === "squat" && oben.depth).toBeCloseTo(0);
     const tief = clipView({ id: "half-squat", ms: 1500 });
     expect(tief.kind).toBe("squat");
     expect(tief.kind === "squat" && tief.depth).toBeCloseTo(50);

@@ -1,9 +1,9 @@
 /**
  * Übungskatalog für Programme und den Baukasten.
  *
- * Nur Übungen mit `tracked: true` zählt und bewertet die Kamera (derzeit die Kniebeuge). Alle anderen laufen als
- * geführter Schritt: Anleitung, Satz- bzw. Zeitvorgabe, Timer – abgehakt wird von Hand. So verspricht die App nichts,
- * was die Erkennung noch nicht kann.
+ * Alle Übungen laufen als geführter Schritt: Der Trainer macht vor, Satz- bzw. Zeitvorgabe mit Countdown – abgehakt
+ * wird von Hand. Gezählt wird nicht (auch die Kniebeuge nicht mehr): `tracked: true` würde die Kamera-Zählung wieder
+ * einschalten, die der Nutzer nicht braucht.
  */
 
 export type Area = "Aufwärmen" | "Beine" | "Po" | "Rumpf" | "Oberkörper" | "Schultern" | "Kondition" | "Mobilität";
@@ -43,7 +43,7 @@ export const EXERCISES: Exercise[] = [
     cues: ["Füße hüftbreit, Knie leicht gebeugt", "Oberkörper locker nach links und rechts drehen", "Arme schwingen entspannt mit"] }),
   ex({ id: "leg-swings", name: "Beinpendeln", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
     cues: ["Aufrecht stehen, Hände in die Hüfte", "Ein Bein locker seitlich vor dem Körper hin und her schwingen", "Nach der Hälfte das Bein wechseln"] }),
-  ex({ id: "squat", name: "Kniebeugen", area: "Beine", measure: "reps", tracked: true, quiet: true, strain: { knee: true },
+  ex({ id: "squat", name: "Kniebeugen", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: { knee: true },
     cues: ["Füße schulterbreit, Zehen leicht nach außen", "Hüfte nach hinten, Brust bleibt oben", "Bis die Oberschenkel waagrecht sind, über die Fersen hoch"] }),
   ex({ id: "half-squat", name: "Halbe Kniebeuge", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: {},
     cues: ["Wie eine Kniebeuge, aber nur halb so tief", "Knie zeigen in Richtung der Zehen", "Langsam runter, zügig hoch"] }),

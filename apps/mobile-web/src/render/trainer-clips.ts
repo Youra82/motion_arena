@@ -28,8 +28,8 @@ export interface TrainerClip {
 
 export const SQUAT_CLIP = "squat";
 
-/** Halbe Kniebeuge: dieselben Bilder wie die Kniebeuge, bis 50 % Tiefe, eine Wiederholung je 3 s. */
-const HALF_SQUAT_MS = 3000;
+/** Kniebeuge im Takt: eine Wiederholung je 3 s (wie der Countdown, PACE_SECONDS); halbe Kniebeuge nur bis 50 % Tiefe. */
+const SQUAT_MS = 3000;
 
 export function clipFolder(trainer: string, clip: string): string {
   return clip === SQUAT_CLIP ? `arena/renders/${trainer}/` : `arena/renders/${trainer}/${clip}/`;
@@ -53,14 +53,14 @@ export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle">, ms:
 }
 
 /**
- * Übung → Darstellung: die Kniebeuge-Bilder (nach Tiefe) oder eine eigene Bildschleife. Halbe Kniebeuge nutzt die
- * Kniebeuge bis 50 % Tiefe – dafür gibt es keine eigenen Bilder.
+ * Übung → Darstellung: die Kniebeuge-Bilder (nach Tiefe) oder eine eigene Bildschleife. Kniebeuge und halbe Kniebeuge
+ * gehen im Takt hinunter und wieder hoch (die halbe bis 50 % Tiefe – dafür gibt es keine eigenen Bilder).
  */
 export function clipView(clip: TrainerClip): { kind: "squat"; depth: number } | { kind: "clip"; id: string; ms: number } {
-  if (clip.id === SQUAT_CLIP) return { kind: "squat", depth: 0 };
-  if (clip.id === "half-squat") {
-    const p = (((clip.ms % HALF_SQUAT_MS) + HALF_SQUAT_MS) % HALF_SQUAT_MS) / HALF_SQUAT_MS;
-    return { kind: "squat", depth: 25 * (1 - Math.cos(2 * Math.PI * p)) };
+  if (clip.id === SQUAT_CLIP || clip.id === "half-squat") {
+    const p = (((clip.ms % SQUAT_MS) + SQUAT_MS) % SQUAT_MS) / SQUAT_MS;
+    const full = clip.id === SQUAT_CLIP ? 100 : 50;
+    return { kind: "squat", depth: (full / 2) * (1 - Math.cos(2 * Math.PI * p)) };
   }
   return { kind: "clip", id: clip.id, ms: clip.ms };
 }

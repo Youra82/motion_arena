@@ -127,15 +127,6 @@ function TrainingSection() {
       <Block title="Ablauf" note="Gilt für alle Trainings – auch im Training über das Regler-Symbol oben rechts erreichbar.">
         <TrainingSettings />
       </Block>
-      <Block title="Standard-Ziel" note="Wiederholungen pro Satz bei Kniebeugen mit Kamera.">
-        <div className="segmented" role="group" aria-label="Standard-Ziel">
-          {[5, 10, 15, 20].map((t) => (
-            <button key={t} aria-pressed={settings.defaultTarget === t} onClick={() => actions.updateSettings({ defaultTarget: t })}>
-              {t}
-            </button>
-          ))}
-        </div>
-      </Block>
       <Block title="Standard-Ansicht" note="So startet das Kamera-Training. Im Training jederzeit über „Ansicht“ wechselbar.">
         <ViewGroups
           value={settings.defaultView}

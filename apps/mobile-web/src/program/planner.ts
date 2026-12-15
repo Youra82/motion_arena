@@ -255,11 +255,11 @@ export function explain(plan: Plan): string[] {
   } else {
     out.push("Keine Beschwerden angegeben – volle Übungsauswahl.");
   }
-  if (sessionHasTracked(plan)) {
-    out.push("Kniebeugen zählt und bewertet die Kamera; die anderen Übungen führst du mit Anleitung und Timer aus.");
-  } else {
-    out.push("Diese Übungen führst du mit Anleitung und Timer aus – Kamera-Zählung gibt es bisher für Kniebeugen.");
-  }
+  out.push(
+    sessionHasTracked(plan)
+      ? "Kniebeugen zählt und bewertet die Kamera; die anderen Übungen führst du mit Anleitung und Timer aus."
+      : "Der Trainer macht jede Übung vor – du machst mit, im Takt und mit Countdown.",
+  );
   return out;
 }
 

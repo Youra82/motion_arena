@@ -1,22 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applySquatEvents, type RepRecord } from "@motion-arena/motion-scoring";
 import { actions, useApp } from "../store";
 import { exerciseById } from "./catalog";
 import type { Answers } from "./planner";
 
 const answers: Answers = { goal: "kraft", level: "neu", days: 3, minutes: 10, focus: ["beine"], pain: "keine" };
-
-const rep = (i: number): RepRecord => ({
-  index: i,
-  startT: 0,
-  bottomT: 1000,
-  endT: 2000,
-  maxDepth: 1,
-  minKneeAngle: 90,
-  symmetryDiffDeg: 3,
-  maxTorsoLeanDeg: null,
-  view: "front",
-});
 
 /** Alle Sätze aller Schritte abhaken (ohne Kamera). */
 function finishAllByHand() {
@@ -63,23 +50,15 @@ describe("Programm-Training", () => {
     expect(useApp.getState().program?.done).toBe(0);
   });
 
-  it("Kniebeugen-Satz mit Kamera zählt nach dem Ergebnis, Demo nicht", () => {
+  it("Kniebeugen laufen wie alle Übungen geführt mit dem Trainer – ohne Kamera-Zählung", () => {
     actions.createProgram(answers);
     actions.startProgramSession();
     const w = useApp.getState().workout!;
-    const squatAt = w.steps.findIndex((s) => exerciseById(s.exerciseId)?.tracked);
-    expect(squatAt).toBe(0);
+    expect(w.steps.findIndex((s) => s.exerciseId === "squat")).toBe(0);
+    expect(exerciseById("squat")?.tracked).toBe(false);
     actions.workoutLive("camera");
     expect(useApp.getState().screen).toBe("live");
-    expect(useApp.getState().session.targetReps).toBe(w.steps[0]!.reps);
-    actions.startTraining(1000);
-    useApp.setState((s) => ({ session: applySquatEvents(s.session, [{ type: "rep", t: 2000, rep: rep(1) }]) }));
-    actions.finish(5000);
-    actions.returnToWorkout(true);
-    expect(useApp.getState().screen).toBe("workout");
-    expect(useApp.getState().workout!.steps[0]!.setsDone).toBe(1);
-    actions.returnToWorkout(false);
-    expect(useApp.getState().workout!.steps[0]!.setsDone).toBe(1);
+    expect(useApp.getState().liveMode).toBe("guided");
   });
 
   it("jede einzelne Übung lässt sich direkt starten und dem eigenen Training hinzufügen", () => {

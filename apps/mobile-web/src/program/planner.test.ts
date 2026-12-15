@@ -87,15 +87,16 @@ describe("Programm-Planer", () => {
     expect(positionOf(p, 4)).toEqual({ week: 2, slot: 1, weekday: "Mi" });
   });
 
-  it("erklärt den Plan mit den Antworten und ehrlich zur Kamera-Zählung", () => {
+  it("erklärt den Plan mit den Antworten und dem geführten Ablauf", () => {
     const why = explain(createPlan({ ...base, pain: "knie" }));
     expect(why.join(" ")).toMatch(/Knie/);
-    expect(why.join(" ")).toMatch(/Kamera/);
+    expect(why.join(" ")).toMatch(/Trainer macht jede Übung vor/);
+    expect(why.join(" ")).not.toMatch(/Kamera/);
     expect(why.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("nur die Kniebeuge ist als Kamera-Übung markiert", () => {
-    expect(EXERCISES.filter((e) => e.tracked).map((e) => e.id)).toEqual(["squat"]);
+  it("keine Übung wird mit der Kamera gezählt – auch die Kniebeuge läuft geführt", () => {
+    expect(EXERCISES.filter((e) => e.tracked).map((e) => e.id)).toEqual([]);
   });
 
   it("prüft gespeicherte Antworten streng", () => {
