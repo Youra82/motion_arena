@@ -46,7 +46,7 @@ describe("Avatare", () => {
     expect(AVATARS).toHaveLength(15);
     expect(AVATARS.map((a) => a.nr)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
     expect(AVATARS.map((a) => a.name)).toEqual([
-      "Lukas", "Elena", "Ken", "Mia", "David", "Aiko", "Viktor", "Nova", "Matteo", "Raven", "Finn", "Sara", "Leo", "Zara", "Echo",
+      "Max", "Elena", "Ken", "Mia", "David", "Aiko", "Viktor", "Nova", "Matteo", "Raven", "Finn", "Sara", "Leo", "Zara", "Echo",
     ]);
     expect(new Set(AVATARS.map((a) => a.id)).size).toBe(15);
   });
@@ -65,7 +65,7 @@ describe("Avatare", () => {
     for (const c of AVATAR_CATEGORIES) if (c.id !== "alle") expect(AVATARS.some((a) => a.category === c.id)).toBe(true);
   });
 
-  it("fällt bei unbekannter ID auf Lukas zurück", () => {
+  it("fällt bei unbekannter ID auf Max (id lukas) zurück", () => {
     expect(isAvatarId("zara")).toBe(true);
     expect(isAvatarId("")).toBe(false);
     expect(avatarById(undefined).id).toBe("lukas");

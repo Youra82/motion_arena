@@ -40,7 +40,7 @@ export const AVATAR_CATEGORIES: Array<{ id: AvatarCategory | "alle"; label: stri
 ];
 
 export const AVATARS: AvatarDef[] = [
-  { id: "lukas", nr: 1, name: "Lukas", focus: "Kraft & Aufbau", category: "trainer", level: 3, skin: "#d9a888", hair: "#4a3020", hairStyle: "short", top: "tee", topColor: "#1d2023", accent: "#FF704B", bottomColor: "#16181a", shorts: false, shoeColor: "#2a2d30", build: 1.12 },
+  { id: "lukas", nr: 1, name: "Max", focus: "Kraft & Aufbau", category: "trainer", level: 3, skin: "#d9a888", hair: "#4a3020", hairStyle: "short", top: "tee", topColor: "#1d2023", accent: "#FF704B", bottomColor: "#16181a", shorts: false, shoeColor: "#2a2d30", build: 1.12 },
   { id: "elena", nr: 2, name: "Elena", focus: "Cardio & Ausdauer", category: "energie", level: 4, skin: "#c98e6c", hair: "#2b1a12", hairStyle: "ponytail", top: "bra", topColor: "#1a1b1e", accent: "#FF704B", bottomColor: "#141517", shorts: false, shoeColor: "#e8e8e8", build: 0.95 },
   { id: "ken", nr: 3, name: "Ken", focus: "Kampf & Reaktion", category: "kaempferisch", level: 3, skin: "#e0b48f", hair: "#121212", hairStyle: "headband", top: "sleeveless", topColor: "#1b1c1f", accent: "#F2BC60", bottomColor: "#1b1c1f", shorts: false, shoeColor: "#1b1c1f", build: 1.02 },
   { id: "mia", nr: 4, name: "Mia", focus: "HIIT & Fettverbrennung", category: "energie", level: 3, skin: "#f0c7a8", hair: "#d9b26a", hairStyle: "bun", top: "bra", topColor: "#8e4a6a", accent: "#F2BC60", bottomColor: "#2a2328", shorts: false, shoeColor: "#f1f1f1", build: 0.94 },

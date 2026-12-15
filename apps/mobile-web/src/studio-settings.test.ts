@@ -11,7 +11,7 @@ function stored(value: unknown) {
 }
 
 describe("Avatar & Raum – Einstellungen", () => {
-  it("hat Lukas im Core Studio als Standard", () => {
+  it("hat Max (id lukas) im Core Studio als Standard", () => {
     expect(DEFAULT_SETTINGS.avatar).toBe("lukas");
     expect(DEFAULT_SETTINGS.room).toBe("core-studio");
   });
