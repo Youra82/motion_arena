@@ -45,5 +45,12 @@ describe("Geführte Übung im Raum – Fernseher", () => {
     expect(isTvState({ ...st, hud: { ...st.hud, stage: "unbekannt" } })).toBe(false);
     expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, moveMs: -5 } } })).toBe(false);
     expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, ex: "x".repeat(80) } } })).toBe(false);
+    expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, mirror: "ja" } } })).toBe(false);
+  });
+
+  it("überträgt den Seitenwechsel einseitiger Übungen (Trainer gespiegelt)", () => {
+    const st = liveGuided({ ...guided, mirror: true });
+    expect(isTvState(st)).toBe(true);
+    expect(st.hud.guided.mirror).toBe(true);
   });
 });

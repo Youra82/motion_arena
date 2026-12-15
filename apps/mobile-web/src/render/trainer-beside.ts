@@ -67,8 +67,10 @@ export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | 
   const feetY = Math.min(v.ch * 0.86, f.oy + f.dh * 0.92);
   // Ausdehnung links/rechts der Fußmitte je Standhöhe (Bilder sind nicht mittig zugeschnitten; Ring samt Schein)
   const ring = ringRadius(meta) * 1.1;
-  const left = Math.max(meta.anchorX / meta.standPx, ring);
-  const right = Math.max((meta.size[0] - meta.anchorX) / meta.standPx, ring);
+  // beide Seiten gleich weit (größere Hälfte): bleibt beim Seitenwechsel einseitiger Übungen (gespiegelt) am selben Platz
+  const half = Math.max(meta.anchorX, meta.size[0] - meta.anchorX) / meta.standPx;
+  const left = Math.max(half, ring);
+  const right = left;
   const MARGIN = 0.03;
   const x0 = Math.max(0, f.ox);
   const x1 = Math.min(v.cw, f.ox + f.dw);
@@ -118,8 +120,13 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
   // Licht an das Bild anpassen: Helligkeit und Farbstich der Umgebung (alle ~0,5 s gemessen)
   const look = real ? lightOf(ctx, spot, now) : null;
   const person = prepared(img, dw, dh, look);
-  // nie gespiegelt: der Trainer zeigt die Übung so, wie sie aufgenommen ist
+  // nie nach der Person gespiegelt – nur bei einseitigen Übungen in der zweiten Satzhälfte (andere Seite), um die Fußmitte
   ctx.save();
+  if (clip?.mirror) {
+    ctx.translate(spot.x, 0);
+    ctx.scale(-1, 1);
+    ctx.translate(-spot.x, 0);
+  }
   if (look && "filter" in ctx) ctx.filter = `brightness(${look.brightness.toFixed(2)}) saturate(${look.saturate.toFixed(2)}) blur(${(spot.height / 900).toFixed(2)}px)`;
   ctx.drawImage(person, spot.x - meta.anchorX * scale, spot.feetY - meta.feetY * scale, dw, dh);
   ctx.restore();

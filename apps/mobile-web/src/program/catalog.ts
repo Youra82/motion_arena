@@ -30,6 +30,8 @@ export interface Exercise {
   strain: Strain;
   /** Ohne Geräte und ohne Lärm in der Wohnung machbar. */
   quiet: boolean;
+  /** Einseitig: nach der Hälfte jedes Satzes Seite wechseln (Trainer gespiegelt, Ansage „Seite wechseln“). */
+  sides?: boolean;
 }
 
 const ex = (e: Exercise) => e;
@@ -41,26 +43,26 @@ export const EXERCISES: Exercise[] = [
     cues: ["Arme seitlich auf Schulterhöhe ausstrecken", "Erst kleine, dann große Kreise", "Nach der Hälfte die Richtung wechseln"] }),
   ex({ id: "torso-twist", name: "Rumpfdrehen im Stand", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
     cues: ["Füße hüftbreit, Knie leicht gebeugt", "Oberkörper locker nach links und rechts drehen", "Arme schwingen entspannt mit"] }),
-  ex({ id: "leg-swings", name: "Beinpendeln", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
+  ex({ id: "leg-swings", name: "Beinpendeln", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, sides: true, strain: {},
     cues: ["Aufrecht stehen, Hände in die Hüfte", "Ein Bein locker seitlich vor dem Körper hin und her schwingen", "Nach der Hälfte das Bein wechseln"] }),
   ex({ id: "squat", name: "Kniebeugen", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: { knee: true },
     cues: ["Füße schulterbreit, Zehen leicht nach außen", "Hüfte nach hinten, Brust bleibt oben", "Bis die Oberschenkel waagrecht sind, über die Fersen hoch"] }),
   ex({ id: "half-squat", name: "Halbe Kniebeuge", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: {},
     cues: ["Wie eine Kniebeuge, aber nur halb so tief", "Knie zeigen in Richtung der Zehen", "Langsam runter, zügig hoch"] }),
-  ex({ id: "lunge", name: "Ausfallschritt", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: { knee: true },
-    cues: ["Großer Schritt nach vorn", "Hinteres Knie fast bis zum Boden", "Vorderes Knie bleibt über dem Fuß"] }),
-  ex({ id: "side-leg-raise", name: "Beinheben seitlich", area: "Po", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Aufrecht stehen, Hände in die Hüfte", "Gestrecktes Bein langsam zur Seite heben", "Oberkörper bleibt aufrecht"] }),
+  ex({ id: "lunge", name: "Ausfallschritt", area: "Beine", measure: "reps", tracked: false, quiet: true, sides: true, strain: { knee: true },
+    cues: ["Großer Schritt nach vorn, vorderes Knie bleibt über dem Fuß", "Hinteres Knie fast bis zum Boden", "Nach der Hälfte das Bein wechseln"] }),
+  ex({ id: "side-leg-raise", name: "Beinheben seitlich", area: "Po", measure: "reps", tracked: false, quiet: true, sides: true, strain: {},
+    cues: ["Aufrecht stehen, Hände in die Hüfte", "Gestrecktes Bein langsam zur Seite heben, Oberkörper bleibt aufrecht", "Nach der Hälfte das Bein wechseln"] }),
   ex({ id: "glute-bridge", name: "Glute-Brücke", area: "Po", measure: "reps", tracked: false, quiet: true, strain: {},
     cues: ["Rücken auf dem Boden, Füße aufgestellt", "Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden", "Oben kurz den Po anspannen"] }),
   ex({ id: "plank", name: "Unterarmstütz", area: "Rumpf", measure: "time", tracked: false, quiet: true, strain: { back: true, shoulder: true },
     cues: ["Ellbogen unter den Schultern", "Körper bildet eine gerade Linie", "Bauch fest, ruhig weiteratmen"] }),
   ex({ id: "dead-bug", name: "Toter Käfer", area: "Rumpf", measure: "reps", tracked: false, quiet: true, strain: {},
     cues: ["Rückenlage, Arme und Knie nach oben", "Gegenüberliegenden Arm und Bein langsam strecken", "Unterer Rücken bleibt am Boden"] }),
-  ex({ id: "side-plank", name: "Seitstütz", area: "Rumpf", measure: "time", tracked: false, quiet: true, strain: { shoulder: true, back: true },
+  ex({ id: "side-plank", name: "Seitstütz", area: "Rumpf", measure: "time", tracked: false, quiet: true, sides: true, strain: { shoulder: true, back: true },
     cues: ["Auf einen Unterarm stützen, Ellbogen unter der Schulter", "Becken anheben, Körper gerade", "Halbe Zeit je Seite"] }),
-  ex({ id: "bird-dog", name: "Vierfüßlerstand diagonal", area: "Rumpf", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Hände unter den Schultern, Knie unter der Hüfte", "Arm und Gegenbein lang nach vorn und hinten strecken", "Becken bleibt waagrecht"] }),
+  ex({ id: "bird-dog", name: "Vierfüßlerstand diagonal", area: "Rumpf", measure: "reps", tracked: false, quiet: true, sides: true, strain: {},
+    cues: ["Hände unter den Schultern, Knie unter der Hüfte", "Arm und Gegenbein lang strecken, Becken bleibt waagrecht", "Nach der Hälfte die Seite wechseln"] }),
   ex({ id: "knee-pushup", name: "Liegestütz auf den Knien", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: { shoulder: true, knee: true },
     cues: ["Hände etwas breiter als die Schultern", "Körper von Knie bis Kopf gerade", "Brust kontrolliert Richtung Boden"] }),
   ex({ id: "chest-press", name: "Brustpresse im Stand", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: {},
@@ -79,8 +81,8 @@ export const EXERCISES: Exercise[] = [
     cues: ["In die Hocke, Hände auf den Boden", "Beine nach hinten in den Stütz setzen", "Zurück und aufrichten"] }),
   ex({ id: "mountain-climber", name: "Bergsteiger", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { shoulder: true },
     cues: ["Hoher Stütz, Hände unter den Schultern", "Knie abwechselnd zügig zur Brust ziehen", "Hüfte bleibt tief, Rücken gerade"] }),
-  ex({ id: "shadow-boxing", name: "Schattenboxen", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: {},
-    cues: ["Leichte Schrittstellung, Fäuste vor dem Kinn", "Abwechselnd locker nach vorn schlagen", "Leicht federn, ruhig weiteratmen"] }),
+  ex({ id: "shadow-boxing", name: "Schattenboxen", area: "Kondition", measure: "time", tracked: false, quiet: true, sides: true, strain: {},
+    cues: ["Leichte Schrittstellung, Fäuste vor dem Kinn", "Abwechselnd locker nach vorn schlagen, leicht federn", "Nach der Hälfte die Schrittstellung wechseln"] }),
   ex({ id: "skater-step", name: "Eisschnellläufer-Schritt", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { knee: true },
     cues: ["Großer Seitschritt nach rechts, linkes Bein kreuzt hinten", "Dann zur anderen Seite", "Ohne Sprung, Oberkörper leicht nach vorn"] }),
   ex({ id: "cat-cow", name: "Katze-Kuh", area: "Mobilität", measure: "reps", tracked: false, quiet: true, strain: {},

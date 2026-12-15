@@ -109,6 +109,8 @@ export interface GuidedView {
   moveMs: number;
   /** Satz läuft gerade (Bewegungszeit zählt weiter) */
   moving: boolean;
+  /** Einseitige Übung, zweite Hälfte des Satzes: Trainer zeigt die andere Seite (gespiegelt) */
+  mirror?: boolean;
 }
 
 export interface Hud {

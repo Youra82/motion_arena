@@ -24,6 +24,8 @@ export interface ClipMeta {
 export interface TrainerClip {
   id: string;
   ms: number;
+  /** andere Seite zeigen (einseitige Übung, zweite Satzhälfte) – gespiegelt um die Fußmitte */
+  mirror?: boolean;
 }
 
 export const SQUAT_CLIP = "squat";

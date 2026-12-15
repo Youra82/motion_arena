@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { actions, useApp, type GuidedView } from "../store";
 import { exerciseById } from "../program/catalog";
 import { PACE_SECONDS } from "../program/planner";
+import { sideSwitchMs } from "../program/sides";
 import { say, stopVoice } from "../voice";
 
 /** Im Raum: kurz in Position gehen, bevor der Satz startet. */
@@ -9,7 +10,8 @@ export const GUIDED_READY_SECONDS = 5;
 
 type Phase = GuidedView["phase"];
 
-const doseText = (st: { reps?: number; seconds?: number }) => (st.reps ? `${st.reps} Wiederholungen` : `${st.seconds} Sekunden`);
+const doseText = (st: { reps?: number; seconds?: number }) =>
+  st.reps ? `${st.reps} ${st.reps === 1 ? "Wiederholung" : "Wiederholungen"}` : `${st.seconds} Sekunden`;
 
 /**
  * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Bereitmachen → Timer bzw. Takt mit Stimme
@@ -107,6 +109,8 @@ export function GuidedRunner() {
   // Wiederholungen im Takt: Satzdauer = Wiederholungen × Takt – angezeigt wird nur der Countdown in Sekunden
   const repsMs = !timed && step ? (step.reps ?? 0) * PACE_SECONDS * 1000 : 0;
   const repsRemain = (elapsedMs: number) => String(Math.max(0, Math.ceil((repsMs - elapsedMs) / 1000)));
+  // Einseitige Übung: ab hier (Bewegungszeit im Satz) die andere Seite
+  const switchMs = step && e ? sideSwitchMs(step, e.sides) : null;
 
   // Ansagen und Übergänge
   useEffect(() => {
@@ -117,10 +121,12 @@ export function GuidedRunner() {
       else if (remain <= 3) speakOnce(`${phase}${remain}`, String(remain));
     } else if (phase === "work" && timed) {
       if (remain === 0) actions.guidedSetDone();
+      else if (switchMs !== null && remain === step.seconds! - switchMs / 1000) speakOnce("side", "Seite wechseln.");
       else if (remain === 10 && step.seconds! >= 20) speakOnce("w10", "Noch 10 Sekunden.");
       else if (remain <= 3) speakOnce(`w${remain}`, String(remain));
     } else if (phase === "work") {
       if (count >= (step.reps ?? 0)) actions.guidedSetDone();
+      else if (switchMs !== null && count === switchMs / (PACE_SECONDS * 1000)) speakOnce("side", "Seite wechseln.");
       else if (count > 0) speakOnce(`c${count}`, String(count));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -161,6 +167,7 @@ export function GuidedRunner() {
           const base = {
             name: e.name, set: `Satz ${step.setsDone + 1} von ${step.sets}`, phase, cues: e.cues.slice(0, 3),
             ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
+            ...(switchMs !== null ? { mirror: (phase === "work" || phase === "paused") && moveMs >= switchMs } : {}),
           };
           const pace = `Takt: alle ${PACE_SECONDS} s eine Wiederholung`;
           switch (phase) {

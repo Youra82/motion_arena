@@ -1,0 +1,14 @@
+import { expect, it } from "vitest";
+import { sideSwitchMs } from "./sides";
+import { EXERCISES } from "./catalog";
+
+it("einseitige Übungen wechseln nach der Hälfte des Satzes die Seite", () => {
+  expect(sideSwitchMs({ seconds: 45 }, true)).toBe(23_000);
+  expect(sideSwitchMs({ seconds: 30 }, true)).toBe(15_000);
+  expect(sideSwitchMs({ reps: 10 }, true)).toBe(15_000); // nach 5 Wiederholungen im 3-s-Takt
+  expect(sideSwitchMs({ reps: 11 }, true)).toBe(18_000);
+  expect(sideSwitchMs({ seconds: 30 }, false)).toBeNull();
+  expect(EXERCISES.filter((e) => e.sides).map((e) => e.id).sort()).toEqual(
+    ["bird-dog", "leg-swings", "lunge", "shadow-boxing", "side-leg-raise", "side-plank"],
+  );
+});

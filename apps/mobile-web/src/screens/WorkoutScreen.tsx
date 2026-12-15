@@ -93,7 +93,8 @@ export function WorkoutScreen() {
 const READY_SECONDS = 10;
 
 /** Sprechbare Dosis, z. B. „10 Wiederholungen“ / „30 Sekunden“. */
-const doseText = (st: { reps?: number; seconds?: number }) => (st.reps ? `${st.reps} Wiederholungen` : `${st.seconds} Sekunden`);
+const doseText = (st: { reps?: number; seconds?: number }) =>
+  st.reps ? `${st.reps} ${st.reps === 1 ? "Wiederholung" : "Wiederholungen"}` : `${st.seconds} Sekunden`;
 
 /**
  * Aktuelle Übung. Automatischer Ablauf (Standard): Countdown → die Übung startet von selbst im Raum (Kniebeuge mit

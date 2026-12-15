@@ -155,7 +155,7 @@ export function TvScreen() {
           const running = hud?.stage === "training" && hud.running;
           const onStage = hasLiveStage(mode, s.state.avatar ?? "lukas");
           const g = hud?.stage === "guided" ? hud.guided : undefined;
-          const clip = g?.ex ? { id: g.ex, ms: clipClock.value(g.moveMs, g.moving, now) } : null;
+          const clip = g?.ex ? { id: g.ex, ms: clipClock.value(g.moveMs, g.moving, now), mirror: !!g.mirror } : null;
           const drawn = onStage && arena.draw(ctx, {
             v, room: s.state.arenaRoom ?? ARENA_ROOMS[0].id, studioRoom: roomById(s.state.room), avatar: s.state.avatar, trainer: s.state.trainer, mode,
             pose: shown, mask: null, bodyLoad: hud?.bodyLoad,

@@ -198,7 +198,8 @@ function isHud(v: unknown): boolean {
       isObj(guided) && str(guided.name, 80) && str(guided.set, 40) && str(guided.big, 12) && str(guided.unit, 40) &&
       str(guided.caption, 200) && oneOf(guided.phase, ["ready", "work", "rest", "manual", "paused"] as const) &&
       Array.isArray(guided.cues) && guided.cues.length <= 6 && guided.cues.every((c) => str(c, 200)) &&
-      str(guided.ex, 40) && int(guided.moveMs, 0, 1e8) && bool(guided.moving)
+      str(guided.ex, 40) && int(guided.moveMs, 0, 1e8) && bool(guided.moving) &&
+      (guided.mirror === undefined || bool(guided.mirror))
     ))
   );
 }
