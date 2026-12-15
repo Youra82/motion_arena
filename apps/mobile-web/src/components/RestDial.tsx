@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useEased } from "./use-eased";
 
 export const REST_MIN = 5;
 export const REST_MAX = 120;
@@ -7,47 +8,59 @@ const MIN = REST_MIN;
 const MAJOR = 15; // lange Striche alle 15 s
 const R = 74; // Radius der Skala
 const C = 100; // Mitte (viewBox 200×200)
+const DEG_PER_SEC = 360 / MAX;
 
 const fmt = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s / 60} min`);
 
-/** Punkt auf dem Kreis für einen Sekundenwert (0 s oben, im Uhrzeigersinn). */
-function at(sec: number, r: number): [number, number] {
-  const a = (sec / MAX) * 2 * Math.PI - Math.PI / 2;
+/** Punkt auf dem Kreis für einen Winkel (Grad ab 12 Uhr, im Uhrzeigersinn). */
+function point(deg: number, r: number): [number, number] {
+  const a = ((deg - 90) * Math.PI) / 180;
   return [C + r * Math.cos(a), C + r * Math.sin(a)];
 }
 
 /**
- * Pausenlänge als analoger Drehregler (wie eine Küchenuhr): Knopf im Kreis ziehen oder auf die Skala tippen – jede
- * Sekunde von 5 s bis 2 min; „−1 s“/„+1 s“ zum Feinstellen. Per Tastatur: Pfeile ±1 s, Bild auf/ab ±10 s.
+ * Pausenlänge als analoger Drehregler (wie eine Küchenuhr): Der Knopf folgt dem Finger stufenlos, beim Loslassen
+ * gleitet er auf die volle Sekunde. Jede Sekunde von 5 s bis 2 min; „−1 s“/„+1 s“ zum Feinstellen.
+ * Per Tastatur: Pfeile ±1 s, Bild auf/ab ±10 s.
  */
 export function RestDial({ value, onChange }: { value: number; onChange: (sec: number) => void }) {
   const svg = useRef<SVGSVGElement>(null);
-  const dragging = useRef(false);
   const last = useRef(value);
   last.current = value;
+  // Winkel unter dem Finger während des Drehens (stufenlos), sonst null
+  const [drag, setDrag] = useState<number | null>(null);
+  const dragRef = useRef<number | null>(null);
 
   const pick = (clientX: number, clientY: number) => {
     const r = svg.current?.getBoundingClientRect();
     if (!r) return;
-    const x = clientX - (r.left + r.width / 2);
-    const y = clientY - (r.top + r.height / 2);
-    let deg = (Math.atan2(y, x) * 180) / Math.PI + 90;
+    let deg = (Math.atan2(clientX - (r.left + r.width / 2), -(clientY - (r.top + r.height / 2))) * 180) / Math.PI;
     if (deg < 0) deg += 360;
-    let sec = Math.round((deg / 360) * MAX);
     // über die 12-Uhr-Stelle hinaus nicht springen: oben bleibt es bei 2 min bzw. beim Minimum
-    if (last.current > MAX * 0.75 && sec < MAX * 0.25) sec = MAX;
-    else if (last.current < MAX * 0.25 && sec > MAX * 0.75) sec = MIN;
-    sec = Math.max(MIN, Math.min(MAX, sec));
+    const prev = dragRef.current ?? last.current * DEG_PER_SEC;
+    if (prev > 270 && deg < 90) deg = 360;
+    else if (prev < 90 && deg > 270) deg = 0;
+    deg = Math.max(MIN * DEG_PER_SEC, Math.min(360, deg));
+    dragRef.current = deg;
+    setDrag(deg);
+    const sec = Math.max(MIN, Math.min(MAX, Math.round(deg / DEG_PER_SEC)));
     if (sec !== last.current) {
       last.current = sec;
       onChange(sec);
     }
   };
+  const end = () => {
+    dragRef.current = null;
+    setDrag(null);
+  };
 
-  const [kx, ky] = at(value, R);
-  const large = value > MAX / 2 ? 1 : 0;
-  const [sx, sy] = at(0, R);
-  const arc = value >= MAX ? `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R}` : `M ${sx} ${sy} A ${R} ${R} 0 ${large} 1 ${kx} ${ky}`;
+  // angezeigter Winkel: beim Ziehen direkt am Finger, sonst weich zur eingestellten Sekunde
+  const shown = useEased(drag ?? value * DEG_PER_SEC, drag === null ? 0.16 : 0.6);
+  const [kx, ky] = point(shown, R);
+  const arc =
+    shown >= 359.9
+      ? `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R}`
+      : `M ${C} ${C - R} A ${R} ${R} 0 ${shown > 180 ? 1 : 0} 1 ${kx} ${ky}`;
 
   return (
     <div className="nx-dial">
@@ -63,13 +76,13 @@ export function RestDial({ value, onChange }: { value: number; onChange: (sec: n
         aria-valuetext={fmt(value)}
         onPointerDown={(e) => {
           e.preventDefault(); // kein Fokusrahmen/keine Textauswahl beim Drehen mit dem Finger
-          dragging.current = true;
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          dragRef.current = null;
           pick(e.clientX, e.clientY);
         }}
-        onPointerMove={(e) => dragging.current && pick(e.clientX, e.clientY)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
+        onPointerMove={(e) => dragRef.current !== null && pick(e.clientX, e.clientY)}
+        onPointerUp={end}
+        onPointerCancel={end}
         onKeyDown={(e) => {
           const d =
             e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : e.key === "PageUp" ? 10 : e.key === "PageDown" ? -10 : 0;
@@ -90,17 +103,18 @@ export function RestDial({ value, onChange }: { value: number; onChange: (sec: n
         </defs>
         {/* Zifferblatt */}
         <circle cx={C} cy={C} r={96} fill="url(#nx-dial-face)" stroke="rgba(244,242,236,0.12)" />
-        {/* Striche alle 5 s, längere alle 15 s */}
+        {/* Striche alle 5 s, längere alle 15 s – leuchten, sobald der Bogen sie erreicht */}
         {Array.from({ length: MAX / 5 }, (_, i) => {
           const s = i * 5;
           const major = s % MAJOR === 0;
-          const [x1, y1] = at(s, major ? 88 : 90);
-          const [x2, y2] = at(s, 94);
-          return <line key={s} x1={x1} y1={y1} x2={x2} y2={y2} stroke={s <= value && s > 0 ? "#47d4d0" : "rgba(244,242,236,0.28)"} strokeWidth={major ? 2.2 : 1.2} strokeLinecap="round" />;
+          const [x1, y1] = point(s * DEG_PER_SEC, major ? 88 : 90);
+          const [x2, y2] = point(s * DEG_PER_SEC, 94);
+          const lit = s > 0 && s * DEG_PER_SEC <= shown + 0.5;
+          return <line key={s} x1={x1} y1={y1} x2={x2} y2={y2} stroke={lit ? "#47d4d0" : "rgba(244,242,236,0.28)"} strokeWidth={major ? 2.2 : 1.2} strokeLinecap="round" />;
         })}
         {/* Beschriftung wie auf einer Uhr */}
         {[30, 60, 90].map((s) => {
-          const [x, y] = at(s, 54);
+          const [x, y] = point(s * DEG_PER_SEC, 54);
           return (
             <text key={s} x={x} y={y + 4} textAnchor="middle" className="nx-dial-label">
               {s === 60 ? "1 min" : s === 90 ? "1:30" : "30 s"}

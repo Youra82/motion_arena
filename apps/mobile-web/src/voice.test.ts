@@ -52,3 +52,18 @@ it("nur die letzte von mehreren schnellen Ansagen wird gesprochen", async () => 
   vi.advanceTimersByTime(150);
   expect(spoken).toEqual(["1"]);
 });
+
+it("wählt eine natürliche deutsche Stimme statt Roboter-/Spaßstimmen", async () => {
+  const { voiceScore } = await import("./voice");
+  const voices = [
+    { name: "Grandpa (Deutsch (Deutschland))", lang: "de-DE" },
+    { name: "Rocko (Deutsch (Deutschland))", lang: "de-DE" },
+    { name: "Anna", lang: "de-DE" },
+    { name: "Anna (Premium)", lang: "de-DE" },
+    { name: "Samantha", lang: "en-US" },
+  ];
+  const best = [...voices].sort((a, b) => voiceScore(b) - voiceScore(a))[0];
+  expect(best?.name).toBe("Anna (Premium)");
+  expect(voiceScore(voices[0]!)).toBeLessThan(0);
+  expect(voiceScore(voices[4]!)).toBeLessThan(0);
+});

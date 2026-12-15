@@ -30,3 +30,6 @@ __pycache__/
 /assets-src/mocap/
 /assets-src/gesichter/
 /assets-src/kleidung-test/
+
+# Ausgabe der Browser-Tests (Playwright)
+test-results/

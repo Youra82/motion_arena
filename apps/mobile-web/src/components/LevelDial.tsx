@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useEased } from "./use-eased";
 
 /** Farbe je Stufe: von Türkis (leicht) über Grün und Gelb nach Rot (schwer). */
 export function levelHue(level: number, max: number): number {
@@ -23,37 +24,48 @@ function arcPath(fromDeg: number, toDeg: number, r: number): string {
 }
 
 /**
- * Stufe 1–10 als analoger Drehregler (gleiches Aussehen wie der Pausen-Regler): Knopf im Bogen ziehen oder auf eine Zahl
- * tippen; „−“/„+“ zum Feinstellen; per Tastatur mit den Pfeiltasten.
+ * Stufe 1–10 als analoger Drehregler (gleiches Aussehen wie der Pausen-Regler): Der Knopf folgt dem Finger stufenlos,
+ * beim Loslassen gleitet er weich auf die nächste Stufe; „−“/„+“ gleiten ebenso; per Tastatur mit den Pfeiltasten.
  */
 export function LevelDial({ value, names, onChange }: { value: number; names: string[]; onChange: (level: number) => void }) {
   const max = names.length;
   const svg = useRef<SVGSVGElement>(null);
-  const dragging = useRef(false);
   const last = useRef(value);
   last.current = value;
   const angleOf = (level: number) => START + ((level - 1) / (max - 1)) * SWEEP;
+  // Winkel unter dem Finger während des Drehens (stufenlos), sonst null
+  const [drag, setDrag] = useState<number | null>(null);
+  const dragRef = useRef<number | null>(null);
 
   const pick = (clientX: number, clientY: number) => {
     const r = svg.current?.getBoundingClientRect();
     if (!r) return;
     const x = clientX - (r.left + r.width / 2);
     const y = clientY - (r.top + r.height / 2);
-    const deg = (Math.atan2(x, -y) * 180) / Math.PI; // 0 = oben, positiv im Uhrzeigersinn
-    let level: number;
-    // unten zwischen 1 und 10 liegt kein Wert: dort beim nächstgelegenen Ende bleiben, nicht springen
-    if (Math.abs(deg) > SWEEP / 2) level = last.current > max / 2 ? max : 1;
-    else level = Math.round(((deg - START) / SWEEP) * (max - 1)) + 1;
-    level = Math.max(1, Math.min(max, level));
+    let deg = (Math.atan2(x, -y) * 180) / Math.PI; // 0 = oben, positiv im Uhrzeigersinn
+    // unten zwischen 1 und 10 liegt kein Wert: dort am nächstgelegenen Ende bleiben, nicht springen
+    if (Math.abs(deg) > SWEEP / 2) deg = (dragRef.current ?? angleOf(last.current)) > 0 ? START + SWEEP : START;
+    deg = Math.max(START, Math.min(START + SWEEP, deg));
+    dragRef.current = deg;
+    setDrag(deg);
+    const level = Math.max(1, Math.min(max, Math.round(((deg - START) / SWEEP) * (max - 1)) + 1));
     if (level !== last.current) {
       last.current = level;
       onChange(level);
     }
   };
+  const end = () => {
+    dragRef.current = null;
+    setDrag(null);
+  };
 
+  // angezeigter Winkel: beim Ziehen direkt am Finger, sonst weich zur gewählten Stufe
+  const shown = useEased(drag ?? angleOf(value), drag === null ? 0.16 : 0.6);
+  const shownLevel = 1 + ((shown - START) / SWEEP) * (max - 1); // stufenlos, z. B. 6,4
   const hue = levelHue(value, max);
   const color = `hsl(${hue} 68% 58%)`;
-  const [kx, ky] = point(angleOf(value), R);
+  const knobColor = `hsl(${levelHue(Math.max(1, shownLevel), max)} 68% 58%)`;
+  const [kx, ky] = point(shown, R);
   const name = (names[value - 1] ?? "").replace(/^./, (c) => c.toUpperCase());
 
   return (
@@ -70,13 +82,13 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
         aria-valuetext={`Stufe ${value} – ${names[value - 1] ?? ""}`}
         onPointerDown={(e) => {
           e.preventDefault(); // kein Fokusrahmen/keine Textauswahl beim Drehen mit dem Finger
-          dragging.current = true;
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          dragRef.current = null;
           pick(e.clientX, e.clientY);
         }}
-        onPointerMove={(e) => dragging.current && pick(e.clientX, e.clientY)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
+        onPointerMove={(e) => dragRef.current !== null && pick(e.clientX, e.clientY)}
+        onPointerUp={end}
+        onPointerCancel={end}
         onKeyDown={(e) => {
           const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
           if (!d) return;
@@ -98,7 +110,7 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
           const [x1, y1] = point(deg, 87);
           const [x2, y2] = point(deg, 94);
           const [tx, ty] = point(deg, 55);
-          const on = level <= value;
+          const on = deg <= shown + 0.5;
           const c = `hsl(${levelHue(level, max)} 68% 58%)`;
           return (
             <g key={level}>
@@ -111,18 +123,14 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
         })}
         <path d={arcPath(START, START + SWEEP, R)} fill="none" stroke="rgba(244,242,236,0.1)" strokeWidth={12} strokeLinecap="round" />
         {/* gefüllter Bogen als Farbverlauf: jedes Teilstück in der Farbe seiner Stufe */}
-        {Array.from({ length: value - 1 }, (_, i) => (
-          <path
-            key={i}
-            d={arcPath(angleOf(i + 1), angleOf(i + 2), R)}
-            fill="none"
-            stroke={`hsl(${levelHue(i + 1.5, max)} 68% 58%)`}
-            strokeWidth={12}
-            strokeLinecap="round"
-          />
-        ))}
-        {value === 1 && <circle cx={kx} cy={ky} r={6} fill={color} />}
-        <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke={color} strokeWidth={3} className="nx-dial-knob" />
+        {Array.from({ length: max - 1 }, (_, i) => {
+          const from = angleOf(i + 1);
+          const to = Math.min(angleOf(i + 2), shown);
+          if (to <= from + 0.01) return null;
+          return <path key={i} d={arcPath(from, to, R)} fill="none" stroke={`hsl(${levelHue(i + 1.5, max)} 68% 58%)`} strokeWidth={12} strokeLinecap="round" />;
+        })}
+        {shown <= START + 0.5 && <circle cx={kx} cy={ky} r={6} fill={knobColor} />}
+        <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke={knobColor} strokeWidth={3} className="nx-dial-knob" />
         <text x={C} y={C + 6} textAnchor="middle" className="nx-dial-value" style={{ fill: color }}>
           {value}
         </text>

@@ -9,14 +9,48 @@ function synth(): SpeechSynthesis | null {
   return typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
 }
 
+/** Roboter-/Spaßstimmen (iOS/macOS) – klingen unangenehm, nie automatisch nehmen. */
+const NOVELTY = /eddy|flo|grand(ma|pa)|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|bruce|agnes|victoria/i;
+/** Natürlich klingende deutsche Stimmen, beste zuerst. */
+const PREFERRED = [/anna/i, /helena/i, /petra/i, /markus/i, /yannick/i, /martin/i, /google deutsch/i, /katja|conrad|amala|seraphina|florian/i];
+
+/** Bewertung einer Stimme: Premium/Erweitert > bekannte natürliche Stimme > sonstige deutsche. */
+export function voiceScore(v: { name: string; lang: string; localService?: boolean }): number {
+  if (!v.lang.toLowerCase().startsWith("de")) return -1;
+  if (NOVELTY.test(v.name)) return -1;
+  let score = 1;
+  const rank = PREFERRED.findIndex((re) => re.test(v.name));
+  if (rank >= 0) score += 20 - rank;
+  if (/premium/i.test(v.name)) score += 40;
+  else if (/enhanced|erweitert|verbessert|natural|neural/i.test(v.name)) score += 30;
+  if (v.lang === "de-DE") score += 2;
+  return score;
+}
+
 function germanVoice(s: SpeechSynthesis): SpeechSynthesisVoice | null {
   if (cached) return cached;
-  const voices = s.getVoices();
-  cached =
-    voices.find((v) => v.lang === "de-DE" && v.localService) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith("de")) ??
-    null;
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = 0;
+  for (const v of s.getVoices()) {
+    const sc = voiceScore(v);
+    if (sc > bestScore) {
+      best = v;
+      bestScore = sc;
+    }
+  }
+  cached = best;
   return cached;
+}
+
+// Stimmenliste lädt in manchen Browsern verzögert: dann neu auswählen
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  try {
+    window.speechSynthesis.addEventListener?.("voiceschanged", () => {
+      cached = null;
+    });
+  } catch {
+    // ignorieren
+  }
 }
 
 let pending: ReturnType<typeof setTimeout> | null = null;
