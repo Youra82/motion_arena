@@ -1251,6 +1251,22 @@
 .nx-dial-done {
   margin-top: 18px;
 }
+/* Pause zwischen den Sätzen unter der Übungsliste: antippen öffnet den Pausen-Regler */
+.nx-rest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 12px 8px 42px;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  .nx-rest-row {
+    padding-left: 34px;
+  }
+}
 .nx-step-btn {
   width: 36px;
   height: 36px;

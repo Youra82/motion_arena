@@ -26,6 +26,9 @@ export function GuidedRunner() {
   const e = step ? exerciseById(step.exerciseId) : undefined;
 
   const [phase, setPhase] = useState<Phase>("ready");
+  /** Satz, zu dem `phase` gehört: beim Wechsel zur nächsten Übung gilt die alte Phase nicht mehr (sonst wäre z. B. der
+   *  Takt der neuen Übung mit dem alten Startzeitpunkt sofort „fertig“ und sie würde übersprungen). */
+  const [phaseKey, setPhaseKey] = useState("");
   /** Ende von Bereitmachen/Pause bzw. Ende des Timers; 0 = noch nicht gestellt (Kamera lädt noch). */
   const [deadline, setDeadline] = useState(0);
   /** Start des Takts (Wiederholungen). */
@@ -53,6 +56,7 @@ export function GuidedRunner() {
     const rest = useApp.getState().restUntil;
     const t = Date.now();
     setNow(t);
+    setPhaseKey(setKey);
     spoken.current = "";
     const what = step.setsDone > 0 ? `Satz ${step.setsDone + 1} von ${step.sets}, ${e.name}` : `${e.name}, ${doseText(step)}`;
     if (rest !== null && rest > t + 1000) {
@@ -73,6 +77,7 @@ export function GuidedRunner() {
   useEffect(() => {
     if (!engineReady) {
       setPhase("ready");
+      setPhaseKey(setKey);
       setDeadline(0);
       return;
     }
@@ -114,7 +119,7 @@ export function GuidedRunner() {
 
   // Ansagen und Übergänge
   useEffect(() => {
-    if (!step) return;
+    if (!step || phaseKey !== setKey) return;
     if ((phase === "ready" || phase === "rest") && deadline > 0) {
       if (remain === 0) begin();
       else if (remain === 10 && phase === "rest") speakOnce(`${phase}10`, "Noch 10 Sekunden.");
@@ -130,7 +135,7 @@ export function GuidedRunner() {
       else if (count > 0) speakOnce(`c${count}`, String(count));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remain, count, phase]);
+  }, [remain, count, phase, phaseKey]);
 
   const pause = () => {
     const t = Date.now();

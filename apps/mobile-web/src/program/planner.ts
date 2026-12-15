@@ -175,18 +175,18 @@ export const REST_SECONDS = 30;
 /** Takt für Übungen ohne Kamera: eine Wiederholung alle 3 s. */
 export const PACE_SECONDS = 3;
 
-/** Geschätzte Sekunden eines Schritts: Ausführung (3 s je Wiederholung) plus 30 s Pause je Satz. */
-export function stepSeconds(s: Step): number {
+/** Geschätzte Sekunden eines Schritts: Ausführung (3 s je Wiederholung) plus Pause je Satz (Standard 30 s). */
+export function stepSeconds(s: Step, rest = REST_SECONDS): number {
   const work = s.seconds ?? (s.reps ?? 0) * PACE_SECONDS;
-  return s.sets * (work + REST_SECONDS);
+  return s.sets * (work + rest);
 }
 
 const WARMUP_SECONDS = 120;
 
 /** Geschätzte Minuten einer Einheit; ohne eigene Aufwärm-Übungen kommen 2 Minuten Aufwärmen dazu. */
-export function sessionMinutes(steps: Step[]): number {
+export function sessionMinutes(steps: Step[], rest = REST_SECONDS): number {
   const ownWarmup = steps.some((s) => exerciseById(s.exerciseId)?.area === "Aufwärmen");
-  return Math.max(1, Math.round(((ownWarmup ? 0 : WARMUP_SECONDS) + steps.reduce((t, s) => t + stepSeconds(s), 0)) / 60));
+  return Math.max(1, Math.round(((ownWarmup ? 0 : WARMUP_SECONDS) + steps.reduce((t, s) => t + stepSeconds(s, rest), 0)) / 60));
 }
 
 /** Anzahl Einheiten im ganzen Programm. */

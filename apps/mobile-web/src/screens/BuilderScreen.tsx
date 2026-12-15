@@ -7,7 +7,7 @@ import { Sheet } from "../components/Sheet";
 import { sessionMinutes, type Step } from "../program/planner";
 import type { CustomWorkout } from "../persist";
 import { StageCard } from "../components/StagePicker";
-import { RepsDial, TimeDial } from "../components/RestDial";
+import { RepsDial, RestDial, TimeDial, fmtTime } from "../components/RestDial";
 import { hyphenate } from "../program/hyphen";
 
 /** Dauer je Satz im Zeit-Regler: ab 10 s (eine Umdrehung = 2 min). */
@@ -34,6 +34,9 @@ export function BuilderScreen() {
   const [adding, setAdding] = useState(false);
   // Übung, deren Dauer bzw. Wiederholungen gerade im Regler eingestellt werden
   const [timing, setTiming] = useState<string | null>(null);
+  // Pause zwischen den Sätzen: dieselbe Einstellung wie unter Profil → Training
+  const rest = useApp((s) => s.settings.restSeconds);
+  const [restOpen, setRestOpen] = useState(false);
   const set = (steps: Step[]) => {
     setSavedNote(false);
     setW((x) => ({ ...x, steps }));
@@ -53,7 +56,7 @@ export function BuilderScreen() {
   const warm = w.steps.some((x) => isWarmup(x.exerciseId));
   // Körperbereiche ohne „Aufwärmen“ – das ist kein Bereich, der trainiert wird
   const areas = new Set(w.steps.map((s) => exerciseById(s.exerciseId)!.area).filter((a) => a !== "Aufwärmen"));
-  const minutes = w.steps.length ? sessionMinutes(w.steps) : 0;
+  const minutes = w.steps.length ? sessionMinutes(w.steps, rest) : 0;
   const tip = !w.steps.length
     ? { text: "Füge unten Übungen hinzu – ich rechne die Zeit mit.", tone: "" }
     : w.steps.length >= 3 && ![...areas].some((a) => UPPER.has(a))
@@ -133,6 +136,15 @@ export function BuilderScreen() {
         })}
       </ol>
 
+      {w.steps.length > 0 && (
+        <div className="nx-rest-row">
+          <span>Pause zwischen den Sätzen</span>
+          <button className="nx-time-btn" aria-label={`Pause zwischen den Sätzen: ${fmtTime(rest)} – ändern`} onClick={() => setRestOpen(true)}>
+            {fmtTime(rest)}
+          </button>
+        </div>
+      )}
+
       <button className="btn add-ex-btn" disabled={full} onClick={() => setAdding(true)}>
         <span aria-hidden="true">+</span> Übung hinzufügen
       </button>
@@ -159,6 +171,15 @@ export function BuilderScreen() {
           </Sheet>
         );
       })()}
+
+      {restOpen && (
+        <Sheet title="Pause" onClose={() => setRestOpen(false)}>
+          <RestDial value={rest} onChange={(r) => actions.updateSettings({ restSeconds: r })} />
+          <button className="btn btn-primary nx-wide nx-dial-done" onClick={() => setRestOpen(false)}>
+            Fertig · {fmtTime(rest)} Pause
+          </button>
+        </Sheet>
+      )}
 
       {adding && (
         <Sheet title="Übung hinzufügen" onClose={() => setAdding(false)}>

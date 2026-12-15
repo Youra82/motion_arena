@@ -22,7 +22,8 @@ interface Scale {
   fine: (d: 1 | -1, what: string) => [string, string];
 }
 
-const fmtTime = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s / 60} min`);
+/** Zeit lesbar: „45 s“, „1 min“, „1:30 min“. */
+export const fmtTime = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s / 60} min`);
 
 /** Zeit: eine Umdrehung = 2 Minuten (Pause wie Übungszeit), Striche alle 5 s, lange alle 15 s. */
 const TIME: Scale = {
