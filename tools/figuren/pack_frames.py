@@ -27,13 +27,15 @@ x0, x1 = max(0, xs.min() - pad), min(union.shape[1], xs.max() + pad)
 scale = min(1.0, max_h / (y1 - y0))
 stand = imgs[0][:, :, 3] > 40
 sy, sx = np.nonzero(stand)
-feet_rows = sy >= sy.max() - 12
+# Fußstreifen 4 % der Standhöhe (mind. 12 px), Mitte zwischen äußerstem linken und rechten Fußpixel – der Median kippt
+# zum Fuß, der tiefer im Bild steht
+feet_rows = sy >= sy.max() - max(12.0, 0.04 * (sy.max() - sy.min()))
 meta = {
     "frames": [int(os.path.basename(f)[6:9]) for f in files],
     "size": [round((x1 - x0) * scale), round((y1 - y0) * scale)],
-    "feetY": round((sy.max() - y0) * scale, 1),
-    "standPx": round((sy.max() - sy.min()) * scale, 1),
-    "anchorX": round((float(np.median(sx[feet_rows])) - x0) * scale, 1),
+    "feetY": round(float(sy.max() - y0) * scale, 1),
+    "standPx": round(float(sy.max() - sy.min()) * scale, 1),
+    "anchorX": round(((float(sx[feet_rows].min()) + float(sx[feet_rows].max())) / 2 - x0) * scale, 1),
 }
 os.makedirs(dst, exist_ok=True)
 total = 0

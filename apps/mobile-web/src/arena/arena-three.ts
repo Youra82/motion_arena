@@ -18,6 +18,7 @@ import { trainerFootwear } from "./trainer-footwear";
 import { JumpTracker } from "./jump";
 import { TrainerPhoto } from "./trainer-photo";
 import { trainerFlip } from "../render/facing";
+import { clipView } from "../render/trainer-clips";
 
 /** Trainer mit vorab gerenderter Kniebeuge in Fotoqualität (tools/figuren/render_squat.py + pack_frames.py). */
 const TRAINER_PHOTOS: Record<string, string> = Object.fromEntries(
@@ -439,7 +440,7 @@ export class ArenaThree {
         this.trainerHeight = new THREE.Box3().setFromObject(rig.root).getSize(new THREE.Vector3()).y;
         if (TRAINER_PHOTOS[id]) {
           this.trainerPhoto = new TrainerPhoto(asset(TRAINER_PHOTOS[id]!));
-          this.scene.add(this.trainerPhoto.mesh);
+          this.scene.add(this.trainerPhoto.object);
         }
         this.scene.add(rig.root);
       } else {
@@ -491,7 +492,7 @@ export class ArenaThree {
       this.trainer = null;
       this.trainerMesh = null;
       if (this.trainerPhoto) {
-        this.scene.remove(this.trainerPhoto.mesh);
+        this.scene.remove(this.trainerPhoto.object);
         this.trainerPhoto.dispose();
         this.trainerPhoto = null;
       }
@@ -675,7 +676,8 @@ export class ArenaThree {
     const filmed = !solo && !frame.demo && !!frame.pose && !!frame.mask;
     const calm = reducedMotion();
     this.trainer.root.visible = side;
-    const guideFlex = frame.trainerStill ? 0 : frame.demo ? flex ?? 0 : squatFlex((frame.activeMs % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94);
+    const shown = frame.clip ? clipView(frame.clip) : null;
+    const guideFlex = shown?.kind === "squat" ? shown.depth : frame.trainerStill ? 0 : frame.demo ? flex ?? 0 : squatFlex((frame.activeMs % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94);
     if (side) {
       this.trainer.pose(guideFlex);
       poseTrainerContours(this.trainerMesh, guideFlex, true);
@@ -685,8 +687,23 @@ export class ArenaThree {
     // Foto-Trainer vorhanden, aber noch am Laden: 3D-Figur nicht zeigen (sonst blitzt kurz eine Spielfigur auf)
     const showMesh = !photo && !this.trainerPhoto;
     this.trainer.root.traverse((node) => { if ((node as THREE.Mesh).isMesh) node.visible = showMesh; });
-    if (photo) photo.update(guideFlex, this.trainer.root.position, this.trainerHeight, this.camera, frame.studioRoom?.light ? new THREE.Color(frame.studioRoom.light) : undefined, trainerFlip(frame.pose, frame.v.mirror));
-    else this.trainerPhoto?.hide();
+    if (photo) {
+      const light = frame.studioRoom?.light ? new THREE.Color(frame.studioRoom.light) : undefined;
+      const flip = trainerFlip(frame.pose, frame.v.mirror);
+      // rechte Kante des Spielers (Hüfthöhe, mit etwas Luft) – der Trainer soll nicht in ihn hineinragen
+      const leftBound = new THREE.Vector3(this.player.root.position.x + 0.32, 0.5, this.player.root.position.z).project(this.camera).x;
+      // Übung mit eigener Bildschleife; solange sie lädt (oder fehlt), steht der Trainer ruhig
+      const played = shown?.kind === "clip" && photo.updateClip(shown.id, shown.ms, this.trainer.root.position, this.trainerHeight, this.camera, light, flip, leftBound);
+      if (!played) photo.update(guideFlex, this.trainer.root.position, this.trainerHeight, this.camera, light, flip, leftBound);
+      // Schatten wandert mit, wenn der Foto-Trainer zum Einpassen verschoben wurde (liegende Übungen weiter hinten)
+      this.shadow.position.x = photo.mesh.position.x;
+      this.shadow.position.z = photo.mesh.position.z;
+      // liegende Übungen: Kontaktschatten über die ganze Körperlänge (sonst wirkt der Trainer schwebend)
+      this.shadow.scale.x = Math.max(1.54, photo.span);
+    } else {
+      this.trainerPhoto?.hide();
+      this.shadow.scale.x = 1.54;
+    }
     const analytic = frame.mode === "muskel" || frame.mode === "zonen" || frame.mode === "gitter";
     // Du erscheinst als dein gewählter Avatar – in der Arena (neben dem Trainer) und in der Ansicht „Avatar“
     const kitShown = frame.mode === "avatar" || !frame.mode || frame.mode === "arena";

@@ -42,7 +42,7 @@ export const EXERCISES: Exercise[] = [
   ex({ id: "torso-twist", name: "Rumpfdrehen im Stand", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
     cues: ["Füße hüftbreit, Knie leicht gebeugt", "Oberkörper locker nach links und rechts drehen", "Arme schwingen entspannt mit"] }),
   ex({ id: "leg-swings", name: "Beinpendeln", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
-    cues: ["An Wand oder Stuhllehne festhalten", "Ein Bein locker vor und zurück schwingen", "Nach der Hälfte das Bein wechseln"] }),
+    cues: ["Aufrecht stehen, Hände in die Hüfte", "Ein Bein locker seitlich vor dem Körper hin und her schwingen", "Nach der Hälfte das Bein wechseln"] }),
   ex({ id: "squat", name: "Kniebeugen", area: "Beine", measure: "reps", tracked: true, quiet: true, strain: { knee: true },
     cues: ["Füße schulterbreit, Zehen leicht nach außen", "Hüfte nach hinten, Brust bleibt oben", "Bis die Oberschenkel waagrecht sind, über die Fersen hoch"] }),
   ex({ id: "half-squat", name: "Halbe Kniebeuge", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: {},
@@ -50,9 +50,9 @@ export const EXERCISES: Exercise[] = [
   ex({ id: "lunge", name: "Ausfallschritt", area: "Beine", measure: "reps", tracked: false, quiet: true, strain: { knee: true },
     cues: ["Großer Schritt nach vorn", "Hinteres Knie fast bis zum Boden", "Vorderes Knie bleibt über dem Fuß"] }),
   ex({ id: "side-leg-raise", name: "Beinheben seitlich", area: "Po", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Seitlich an eine Wand oder Stuhllehne stellen", "Gestrecktes Bein langsam zur Seite heben", "Oberkörper bleibt aufrecht"] }),
+    cues: ["Aufrecht stehen, Hände in die Hüfte", "Gestrecktes Bein langsam zur Seite heben", "Oberkörper bleibt aufrecht"] }),
   ex({ id: "glute-bridge", name: "Glute-Brücke", area: "Po", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Rücken auf der Matte, Füße aufgestellt", "Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden", "Oben kurz den Po anspannen"] }),
+    cues: ["Rücken auf dem Boden, Füße aufgestellt", "Becken anheben, bis Knie, Hüfte und Schultern eine Linie bilden", "Oben kurz den Po anspannen"] }),
   ex({ id: "plank", name: "Unterarmstütz", area: "Rumpf", measure: "time", tracked: false, quiet: true, strain: { back: true, shoulder: true },
     cues: ["Ellbogen unter den Schultern", "Körper bildet eine gerade Linie", "Bauch fest, ruhig weiteratmen"] }),
   ex({ id: "dead-bug", name: "Toter Käfer", area: "Rumpf", measure: "reps", tracked: false, quiet: true, strain: {},
@@ -63,8 +63,8 @@ export const EXERCISES: Exercise[] = [
     cues: ["Hände unter den Schultern, Knie unter der Hüfte", "Arm und Gegenbein lang nach vorn und hinten strecken", "Becken bleibt waagrecht"] }),
   ex({ id: "knee-pushup", name: "Liegestütz auf den Knien", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: { shoulder: true, knee: true },
     cues: ["Hände etwas breiter als die Schultern", "Körper von Knie bis Kopf gerade", "Brust kontrolliert Richtung Boden"] }),
-  ex({ id: "wall-pushup", name: "Liegestütz an der Wand", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Eine Armlänge vor der Wand stehen", "Hände auf Schulterhöhe an die Wand", "Brust zur Wand, kräftig wegdrücken"] }),
+  ex({ id: "chest-press", name: "Brustpresse im Stand", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: {},
+    cues: ["Aufrecht stehen, Fäuste vor der Brust fest gegeneinanderdrücken", "Arme unter Druck langsam nach vorn strecken", "Kontrolliert zur Brust zurückführen"] }),
   ex({ id: "lateral-raise", name: "Seitheben", area: "Schultern", measure: "reps", tracked: false, quiet: true, strain: { shoulder: true },
     cues: ["Aufrecht stehen, Arme seitlich hängen", "Arme bis Schulterhöhe heben", "Langsam wieder senken"] }),
   ex({ id: "scap-squeeze", name: "Schulterblätter zusammenziehen", area: "Schultern", measure: "reps", tracked: false, quiet: true, strain: {},
@@ -92,6 +92,9 @@ export const EXERCISES: Exercise[] = [
 ];
 
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
+
+/** Ersetzte Übungen: alte ID → neue, damit gespeicherte Workouts und ein laufendes Training weiter laden. */
+export const REPLACED_IDS: Readonly<Record<string, string>> = { "wall-pushup": "chest-press" };
 
 export function exerciseById(id: string): Exercise | undefined {
   return BY_ID.get(id);

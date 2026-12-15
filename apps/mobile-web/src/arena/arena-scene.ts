@@ -1,3 +1,4 @@
+import type { TrainerClip } from "../render/trainer-clips";
 import { angleDeg, clamp, synthPose, toSquare } from "@motion-arena/pose-engine";
 import { LM, type Landmark } from "@motion-arena/shared";
 import { avatarById, drawAvatar } from "../render/avatars";
@@ -28,6 +29,8 @@ export interface ArenaFrame {
   squat?: boolean;
   /** Geführte Übung ohne vorgerenderte Bewegung: der Trainer steht ruhig neben dir (macht keine Kniebeuge vor). */
   trainerStill?: boolean;
+  /** Geführte Übung: der Foto-Trainer zeigt ihre vorgerenderte Bildschleife (sonst steht er ruhig). */
+  clip?: TrainerClip | null;
   now: number;
   activeMs: number;
   running: boolean;

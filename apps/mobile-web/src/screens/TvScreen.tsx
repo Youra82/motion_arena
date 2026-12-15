@@ -13,6 +13,7 @@ import { VERSION_LABEL } from "../version";
 import { ArenaRenderer, arenaDpr } from "../arena/arena-renderer";
 import { ARENA_ROOMS } from "../arena/rooms";
 import { hasLiveStage } from "../view-modes";
+import { ClipClock } from "../render/trainer-clips";
 import { BodyLoadAnalyzer } from "@motion-arena/motion-scoring";
 
 /** Link im QR-Code: Code + geheimer Schlüssel (wer den QR-Code sieht, koppelt ohne Rückfrage). */
@@ -102,6 +103,7 @@ export function TvScreen() {
     let arenaCanvas: HTMLCanvasElement | null = null;
     let arenaTime = 0;
     let arenaTimeReceived = 0;
+    const clipClock = new ClipClock(); // Trainer-Bildschleife zwischen den Anzeige-Takten weiterzählen
     const loop = () => {
       const c = canvasRef.current;
       const s = useTvHost.getState();
@@ -152,11 +154,13 @@ export function TvScreen() {
           }
           const running = hud?.stage === "training" && hud.running;
           const onStage = hasLiveStage(mode, s.state.avatar ?? "lukas");
+          const g = hud?.stage === "guided" ? hud.guided : undefined;
+          const clip = g?.ex ? { id: g.ex, ms: clipClock.value(g.moveMs, g.moving, now) } : null;
           const drawn = onStage && arena.draw(ctx, {
             v, room: s.state.arenaRoom ?? ARENA_ROOMS[0].id, studioRoom: roomById(s.state.room), avatar: s.state.avatar, trainer: s.state.trainer, mode,
             pose: shown, mask: null, bodyLoad: hud?.bodyLoad,
             speeds: mode === "zonen" ? analysis.jointSpeeds() : undefined,
-            demo: s.state.demo, now, running, precision: hud?.lastScore ?? null, trainerStill: hud?.stage === "guided",
+            demo: s.state.demo, now, running, precision: hud?.lastScore ?? null, trainerStill: hud?.stage === "guided", clip,
             activeMs: arenaTime + (running && received > 0 ? Math.min(150, now - arenaTimeReceived) : 0),
           });
           if (!onStage) arena.leave(c);

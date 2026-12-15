@@ -103,6 +103,12 @@ export interface GuidedView {
   /** kurze Zeile, z. B. „Gleich geht’s los“ oder „Pause – als Nächstes: Seitstütz“ */
   caption: string;
   cues: string[];
+  /** Übung, die der Trainer vormacht (Katalog-id); leer = er steht ruhig (z. B. in der Pause) */
+  ex: string;
+  /** Bewegungszeit im aktuellen Satz (ms) – danach läuft die Bildschleife des Trainers */
+  moveMs: number;
+  /** Satz läuft gerade (Bewegungszeit zählt weiter) */
+  moving: boolean;
 }
 
 export interface Hud {

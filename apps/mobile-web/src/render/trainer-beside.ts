@@ -1,47 +1,63 @@
 import { LM, type Landmark } from "@motion-arena/shared";
 import { toPx, type Fit, type Viewport } from "./draw";
 import { trainerFlip } from "./facing";
+import { SQUAT_CLIP, clipFile, clipFolder, clipIndex, clipView, type ClipMeta, type TrainerClip } from "./trainer-clips";
+import { drawRing, ringRadius } from "./trainer-ring";
 
 /**
  * Kamera-Ansichten (Echtbild, Hybrid, Silhouette): Der Foto-Trainer steht im Bild neben dir – auf deiner Fußhöhe und
- * in deiner Körpergröße – und macht die Kniebeuge vor. Dieselbe Bildfolge wie in der Arena.
+ * in deiner Körpergröße – und macht die Übung vor (Kniebeuge nach Tiefe, andere Übungen als Bildschleife). Dieselben
+ * Bilder wie in der Arena.
  */
 
-interface PhotoMeta {
-  frames: number[];
-  size: [number, number];
-  feetY: number;
-  standPx: number;
-  anchorX: number;
-}
-
 interface FrameSet {
-  meta: PhotoMeta | null;
+  meta: ClipMeta | null;
   images: HTMLImageElement[];
 }
 
 const sets = new Map<string, FrameSet>();
 
-function frameSet(id: string): FrameSet {
-  let set = sets.get(id);
+function frameSet(trainer: string, clip: string = SQUAT_CLIP): FrameSet {
+  const key = `${trainer}/${clip}`;
+  let set = sets.get(key);
   if (set) return set;
   const s: FrameSet = { meta: null, images: [] };
-  sets.set(id, s);
-  const base = `${import.meta.env.BASE_URL}arena/renders/${id}/`;
+  sets.set(key, s);
+  const base = `${import.meta.env.BASE_URL}${clipFolder(trainer, clip)}`;
   void fetch(`${base}meta.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<PhotoMeta>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<ClipMeta>) : null))
     .then((meta) => {
       if (!meta) return;
       s.images = meta.frames.map((f) => {
         const img = new Image();
         img.decoding = "async";
-        img.src = `${base}squat_${String(f).padStart(3, "0")}.webp`;
+        img.src = `${base}${clipFile(clip, f)}`;
         return img;
       });
       s.meta = meta;
     })
     .catch(() => {});
   return s;
+}
+
+const loaded = (img: HTMLImageElement | undefined): img is HTMLImageElement => !!img && img.complete && img.naturalWidth > 0;
+
+/** Bild für den Trainer: Übungsschleife, sobald geladen – sonst die Kniebeuge (Tiefe `flex`, 0 = Stand). */
+function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | undefined): { meta: ClipMeta; img: HTMLImageElement } | null {
+  const view = clip ? clipView(clip) : null;
+  if (view?.kind === "clip") {
+    const c = frameSet(trainer, view.id);
+    // alle Bilder der Schleife geladen, sonst ruckelt sie beim ersten Durchlauf
+    if (c.meta && c.images.length && c.images.every(loaded)) return { meta: c.meta, img: c.images[clipIndex(c.meta, view.ms)]! };
+  }
+  const set = frameSet(trainer);
+  const meta = set.meta;
+  if (!meta || !set.images.length) return null;
+  const depth = view?.kind === "squat" ? view.depth : view ? 0 : flex;
+  let best = 0;
+  for (let i = 1; i < meta.frames.length; i++) if (Math.abs(meta.frames[i]! - depth) < Math.abs(meta.frames[best]! - depth)) best = i;
+  const img = set.images[best];
+  return loaded(img) ? { meta, img } : null;
 }
 
 /** Standhöhe der Person (Kopf–Fuß in Pixeln): Höchstwert der letzten 3 s, damit Kniebeugen den Trainer nicht schrumpfen. */
@@ -53,14 +69,10 @@ let lastSpot: { x: number; feetY: number; height: number } | null = null;
  * `real` = Hintergrund ist dein echtes Kamerabild: dann Licht und Farbe des Trainers an das Bild anpassen, damit er
  * wirkt, als stünde er wirklich mit dir im Raum.
  */
-export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f: Fit, pose: Landmark[] | null, trainerId: string, flex: number, now: number, real = false): void {
-  const set = frameSet(trainerId);
-  const meta = set.meta;
-  if (!meta || !set.images.length) return;
-  let best = 0;
-  for (let i = 1; i < meta.frames.length; i++) if (Math.abs(meta.frames[i]! - flex) < Math.abs(meta.frames[best]! - flex)) best = i;
-  const img = set.images[best];
-  if (!img || !img.complete || !img.naturalWidth) return;
+export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f: Fit, pose: Landmark[] | null, trainerId: string, flex: number, now: number, real = false, clip: TrainerClip | null = null): void {
+  const frame = trainerFrame(trainerId, flex, clip);
+  if (!frame) return;
+  const { meta, img } = frame;
 
   let spot = lastSpot;
   const seen = (i: number) => pose?.[i] && pose[i]!.visibility >= 0.5 ? toPx(pose[i]!, v, f) : null;
@@ -84,8 +96,11 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
     // gespiegelt tauschen die Seiten)
     const s = height / meta.standPx;
     const flipNow = trainerFlip(pose, v.mirror);
-    const leftExt = (flipNow ? meta.size[0] - meta.anchorX : meta.anchorX) * s;
-    const rightExt = meta.size[0] * s - leftExt;
+    // Leuchtring (samt Schein) ragt bei weiten Übungen über das Bild hinaus – er soll ganz im Bild bleiben
+    const ringExt = ringRadius(meta) * height * 1.1;
+    const imgLeft = (flipNow ? meta.size[0] - meta.anchorX : meta.anchorX) * s;
+    const leftExt = Math.max(imgLeft, ringExt);
+    const rightExt = Math.max(meta.size[0] * s - imgLeft, ringExt);
     const margin = height * 0.03;
     const personHalf = height * 0.2; // halbe Körperbreite der Person
     // größtmöglicher Abstand der Fußmitten, ohne über den Bildrand zu ragen
@@ -123,6 +138,9 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+
+  // Leuchtring unter den Füßen (wie in der Arena; Größe je Übung, Füße bleiben darin)
+  drawRing(ctx, spot.x, spot.feetY, ringRadius(meta) * spot.height);
 
   // Licht an das Bild anpassen: Helligkeit und Farbstich der Umgebung (alle ~0,5 s gemessen)
   const look = real ? lightOf(ctx, spot, now) : null;

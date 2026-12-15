@@ -4,7 +4,7 @@ import { DEFAULT_ROOM, isRoomId } from "./render/rooms";
 import { DEFAULT_AVATAR, isAvatarId } from "./render/avatars";
 import { ARENA_ROOMS, isArenaRoom, type ArenaRoom } from "./arena/rooms";
 import { isAnswers, type Answers, type Step } from "./program/planner";
-import { exerciseById } from "./program/catalog";
+import { exerciseById, REPLACED_IDS } from "./program/catalog";
 
 /**
  * Speicherung auf dem Gerät (localStorage). Nichts wird übertragen.
@@ -200,6 +200,13 @@ export function saveProgram(p: StoredProgram | null): boolean {
   }
 }
 
+/** Schritt einer ersetzten Übung auf die neue ID umschreiben (siehe REPLACED_IDS). */
+const upgradeStep = (s: unknown): unknown => {
+  if (!s || typeof s !== "object") return s;
+  const id = (s as Record<string, unknown>).exerciseId;
+  return typeof id === "string" && REPLACED_IDS[id] ? { ...s, exerciseId: REPLACED_IDS[id] } : s;
+};
+
 const isStep = (s: unknown): s is Step => {
   if (!s || typeof s !== "object") return false;
   const x = s as Record<string, unknown>;
@@ -212,7 +219,7 @@ const isStep = (s: unknown): s is Step => {
 export function loadCustom(): CustomWorkout | null {
   const v = read<Record<string, unknown>>(CUSTOM_KEY);
   if (!v || typeof v !== "object" || typeof v.name !== "string" || !Array.isArray(v.steps)) return null;
-  const steps = v.steps.filter(isStep).slice(0, 12);
+  const steps = v.steps.map(upgradeStep).filter(isStep).slice(0, 12);
   return steps.length ? { name: v.name.slice(0, 40) || "Mein Training", steps } : null;
 }
 
@@ -245,7 +252,8 @@ export function loadWorkout(): StoredWorkout | null {
   if (!v || typeof v !== "object" || !Array.isArray(v.steps)) return null;
   if (v.origin !== "program" && v.origin !== "custom" && v.origin !== "single") return null;
   const steps: StoredWorkoutStep[] = [];
-  for (const raw of v.steps) {
+  for (const old of v.steps) {
+    const raw = upgradeStep(old);
     if (!isStep(raw)) return null;
     const x = raw as unknown as Record<string, unknown>;
     const setsDone = Number.isInteger(x.setsDone) ? Math.max(0, Math.min(raw.sets, x.setsDone as number)) : 0;

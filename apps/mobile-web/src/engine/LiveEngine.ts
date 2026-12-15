@@ -13,6 +13,7 @@ import { drawFrame, type Viewport } from "../render/draw";
 import { ArenaRenderer } from "../arena/arena-renderer";
 import { GUIDE_CYCLE_MS, activeTimeMs, squatFlex } from "../arena/metrics";
 import { drawTrainerBeside } from "../render/trainer-beside";
+import { ClipClock, type TrainerClip } from "../render/trainer-clips";
 import { roomById } from "../render/rooms";
 import { hasLiveStage } from "../view-modes";
 import { avatarById } from "../render/avatars";
@@ -38,6 +39,7 @@ const needsMask = (m: ViewMode) => m === "silhouette" || m === "hybrid" || m ===
  */
 export class LiveEngine {
   private besideWarned = false;
+  private clipClock = new ClipClock();
   private stream: MediaStream | null = null;
   private detector: PoseDetector | null = null;
   private demo: DemoSource | null = null;
@@ -388,13 +390,16 @@ export class LiveEngine {
         mirror: this.source === "camera" ? this.mirror : true,
         fit: "contain",
       };
+      // Geführte Übung: Trainer zeigt ihre Bildschleife im Takt des Satzes (zwischen den Anzeige-Takten weitergezählt)
+      const g = state.liveMode === "guided" ? state.guidedView : null;
+      const clip: TrainerClip | null = g?.ex ? { id: g.ex, ms: this.clipClock.value(g.moveMs, g.moving, now) } : null;
       if (hasLiveStage(state.viewMode, state.settings.avatar)) {
         const session = useApp.getState().session;
         if (this.arena.draw(ctx, {
           v, room: state.settings.arenaRoom, studioRoom: roomById(state.settings.room), avatar: state.settings.avatar, trainer: state.settings.trainer, mode: state.viewMode,
           pose, worldPose, bodyLoad: this.lastBodyLoad,
           speeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : undefined, mask: this.mask, kneeAngle: features.kneeAngle,
-          demo: this.source === "demo", squat: state.liveMode !== "analysis", trainerStill: state.liveMode === "guided",
+          demo: this.source === "demo", squat: state.liveMode !== "analysis", trainerStill: state.liveMode === "guided", clip,
           now, activeMs: activeTimeMs(session, now),
           running: session.status === "running", precision: session.reps.at(-1)?.score.total ?? null,
           capture: usePhoneLink.getState().streaming,
@@ -416,14 +421,14 @@ export class LiveEngine {
         besideTrainer: state.liveMode !== "analysis",
       });
       // Training: Trainer steht auch in den Kamera-Ansichten neben dir und macht im Takt der Anleitung vor
-      // (geführte Übungen: ruhig daneben – vorgerenderte Bewegung gibt es bisher nur für die Kniebeuge)
+      // (geführte Übungen: ihre Bildschleife; solange sie lädt, steht er ruhig daneben)
       if (state.liveMode !== "analysis") {
         const session = useApp.getState().session;
         const guide = state.liveMode === "squat" && session.status === "running" ? squatFlex((activeTimeMs(session, now) % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94) : 0;
         const real = this.source === "camera" && (state.viewMode === "echtbild" || state.viewMode === "hybrid");
         // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
         try {
-          drawTrainerBeside(ctx, v, fit, pose, state.settings.trainer, guide, now, real);
+          drawTrainerBeside(ctx, v, fit, pose, state.settings.trainer, guide, now, real, clip);
         } catch (err) {
           if (!this.besideWarned) console.warn("Trainer-Einblendung übersprungen:", err);
           this.besideWarned = true;

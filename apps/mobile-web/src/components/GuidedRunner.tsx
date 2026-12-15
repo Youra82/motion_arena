@@ -149,7 +149,16 @@ export function GuidedRunner() {
   const view: GuidedView | null =
     step && e
       ? (() => {
-          const base = { name: e.name, set: `Satz ${step.setsDone + 1} von ${step.sets}`, phase, cues: e.cues.slice(0, 3) };
+          // Trainer: macht die Übung vor (Bewegungszeit des Satzes), zeigt vorher die Ausgangshaltung, steht in der Pause
+          const total = (step.seconds ?? 0) * 1000;
+          const moveMs = Math.max(0, Math.round(
+            phase === "work" ? (timed ? total - (deadline - now) : now - startAt)
+              : phase === "paused" ? (timed ? total - frozen : frozen) : 0,
+          ));
+          const base = {
+            name: e.name, set: `Satz ${step.setsDone + 1} von ${step.sets}`, phase, cues: e.cues.slice(0, 3),
+            ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
+          };
           const pace = `Takt: alle ${PACE_SECONDS} s eine Wiederholung`;
           switch (phase) {
             case "ready":

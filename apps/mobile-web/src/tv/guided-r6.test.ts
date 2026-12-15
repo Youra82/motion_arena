@@ -12,6 +12,9 @@ const guided: GuidedView = {
   unit: "s",
   caption: "Durchhalten – sauber bleiben",
   cues: ["Locker auf den Fußballen", "Fäuste vor dem Kinn", "Schläge aus der Hüfte"],
+  ex: "shadow-boxing",
+  moveMs: 3200,
+  moving: true,
 };
 
 function liveGuided(view: GuidedView | null) {
@@ -40,5 +43,7 @@ describe("Geführte Übung im Raum – Fernseher", () => {
     expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, cues: Array(7).fill("x") } } })).toBe(false);
     expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, caption: "x".repeat(500) } } })).toBe(false);
     expect(isTvState({ ...st, hud: { ...st.hud, stage: "unbekannt" } })).toBe(false);
+    expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, moveMs: -5 } } })).toBe(false);
+    expect(isTvState({ ...st, hud: { ...st.hud, guided: { ...guided, ex: "x".repeat(80) } } })).toBe(false);
   });
 });
