@@ -1,13 +1,11 @@
-import { LM, type Landmark } from "@motion-arena/shared";
-import { toPx, type Fit, type Viewport } from "./draw";
-import { trainerFlip } from "./facing";
+import type { Fit, Viewport } from "./draw";
 import { SQUAT_CLIP, clipFile, clipFolder, clipIndex, clipView, type ClipMeta, type TrainerClip } from "./trainer-clips";
 import { drawRing, ringRadius } from "./trainer-ring";
 
 /**
- * Kamera-Ansichten (Echtbild, Hybrid, Silhouette): Der Foto-Trainer steht im Bild neben dir – auf deiner Fußhöhe und
- * in deiner Körpergröße – und macht die Übung vor (Kniebeuge nach Tiefe, andere Übungen als Bildschleife). Dieselben
- * Bilder wie in der Arena.
+ * Kamera-Ansichten (Echtbild, Hybrid, Silhouette): Der Foto-Trainer steht an festem Platz rechts im Bild (er richtet
+ * sich nicht nach dir – du stellst dich neben ihn) und macht die Übung vor (Kniebeuge nach Tiefe, andere Übungen als
+ * Bildschleife). Dieselben Bilder wie in der Arena.
  */
 
 interface FrameSet {
@@ -60,64 +58,39 @@ function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | 
   return loaded(img) ? { meta, img } : null;
 }
 
-/** Standhöhe der Person (Kopf–Fuß in Pixeln): Höchstwert der letzten 3 s, damit Kniebeugen den Trainer nicht schrumpfen. */
-let stand: Array<{ at: number; px: number; foot: number }> = [];
-/** Zuletzt bekannte Stelle neben der Person (falls sie kurz nicht erkannt wird). */
-let lastSpot: { x: number; feetY: number; height: number } | null = null;
+/**
+ * Fester Platz des Trainers im Kamerabild: rechts, in üblicher Größe, auf fester Fußhöhe. Er richtet sich nicht nach
+ * der Person (kein Mitwandern, kein Seitenwechsel, keine Größenänderung) – man stellt sich selbst neben ihn. Die Hülle
+ * aller Bilder der Übung (meta.size) und der Leuchtring bleiben ganz im Bild; gleiche Hülle für alle Bilder → er steht still.
+ */
+export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | "oy" | "dw" | "dh">, meta: Pick<ClipMeta, "size" | "standPx" | "anchorX" | "ringPx">): { x: number; feetY: number; height: number } {
+  const feetY = Math.min(v.ch * 0.86, f.oy + f.dh * 0.92);
+  // Ausdehnung links/rechts der Fußmitte je Standhöhe (Bilder sind nicht mittig zugeschnitten; Ring samt Schein)
+  const ring = ringRadius(meta) * 1.1;
+  const left = Math.max(meta.anchorX / meta.standPx, ring);
+  const right = Math.max((meta.size[0] - meta.anchorX) / meta.standPx, ring);
+  const MARGIN = 0.03;
+  const x0 = Math.max(0, f.ox);
+  const x1 = Math.min(v.cw, f.ox + f.dw);
+  // übliche Größe – nur wenn die Übung (z. B. liegend) sonst nicht in die Breite passt, kleiner
+  const height = Math.min(v.ch * 0.5, f.dh * 0.62, (x1 - x0) / (left + right + 2 * MARGIN));
+  const margin = height * MARGIN;
+  const lo = x0 + margin + left * height;
+  const hi = x1 - margin - right * height;
+  const want = f.ox + f.dw * 0.72;
+  const x = hi >= lo ? Math.min(hi, Math.max(lo, want)) : (lo + hi) / 2;
+  return { x, feetY, height };
+}
 
 /**
  * `real` = Hintergrund ist dein echtes Kamerabild: dann Licht und Farbe des Trainers an das Bild anpassen, damit er
  * wirkt, als stünde er wirklich mit dir im Raum.
  */
-export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f: Fit, pose: Landmark[] | null, trainerId: string, flex: number, now: number, real = false, clip: TrainerClip | null = null): void {
+export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f: Fit, trainerId: string, flex: number, now: number, real = false, clip: TrainerClip | null = null): void {
   const frame = trainerFrame(trainerId, flex, clip);
   if (!frame) return;
   const { meta, img } = frame;
-
-  let spot = lastSpot;
-  const seen = (i: number) => pose?.[i] && pose[i]!.visibility >= 0.5 ? toPx(pose[i]!, v, f) : null;
-  const nose = seen(LM.NOSE);
-  const feet = [seen(LM.LEFT_ANKLE), seen(LM.RIGHT_ANKLE)].filter((p): p is [number, number] => !!p);
-  // Sohle: Ferse/Zehen, falls erkannt – sonst Knöchel plus Knöchelhöhe (≈ 4 % der Körperhöhe)
-  const soles = [seen(LM.LEFT_HEEL), seen(LM.RIGHT_HEEL), seen(LM.LEFT_FOOT_INDEX), seen(LM.RIGHT_FOOT_INDEX)].filter((p): p is [number, number] => !!p);
-  const hips = [seen(LM.LEFT_HIP), seen(LM.RIGHT_HIP)].filter((p): p is [number, number] => !!p);
-  const ankle = feet.length ? Math.max(...feet.map((p) => p[1])) : NaN;
-  const px = nose ? (ankle - nose[1]) * 1.12 : NaN; // Nase→Knöchel ≈ 89 % der Körperhöhe
-  // nur eine plausible, aufrechte Person übernehmen (Fehlerkennungen liefern sonst Füße über dem Kopf → negative Größe)
-  if (nose && hips.length && px > f.dh * 0.12) {
-    const footNow = soles.length ? Math.max(ankle, ...soles.map((p) => p[1])) : ankle + px * 0.04;
-    // im Maßstab des aktuellen Bildzuschnitts merken – so passt es auch direkt nach einem Ansichtswechsel
-    stand = [...stand.filter((s) => now - s.at < 3000), { at: now, px: px / f.dh, foot: (footNow - f.oy) / f.dh }];
-    const height = Math.max(...stand.map((s) => s.px)) * f.dh;
-    // Boden = tiefster Fußpunkt der letzten Sekunden (beim Springen bleibt der Trainer am Boden)
-    const feetY = f.oy + Math.max(...stand.map((s) => s.foot)) * f.dh;
-    const personX = hips.reduce((t, p) => t + p[0], 0) / hips.length;
-    // Tatsächliche Ausdehnung des Trainerbilds links/rechts der Fußmitte (Bilder sind nicht mittig zugeschnitten;
-    // gespiegelt tauschen die Seiten)
-    const s = height / meta.standPx;
-    const flipNow = trainerFlip(pose, v.mirror);
-    // Leuchtring (samt Schein) ragt bei weiten Übungen über das Bild hinaus – er soll ganz im Bild bleiben
-    const ringExt = ringRadius(meta) * height * 1.1;
-    const imgLeft = (flipNow ? meta.size[0] - meta.anchorX : meta.anchorX) * s;
-    const leftExt = Math.max(imgLeft, ringExt);
-    const rightExt = Math.max(meta.size[0] * s - imgLeft, ringExt);
-    const margin = height * 0.03;
-    const personHalf = height * 0.2; // halbe Körperbreite der Person
-    // größtmöglicher Abstand der Fußmitten, ohne über den Bildrand zu ragen
-    const room = (toRight: boolean) => (toRight ? v.cw - margin - rightExt - personX : personX - margin - leftExt);
-    // kleinster Abstand, ohne die Person zu überdecken
-    const clear = (toRight: boolean) => (toRight ? leftExt : rightExt) + personHalf;
-    const fits = (toRight: boolean) => room(toRight) >= clear(toRight);
-    // Seite: bevorzugt die, auf der der Trainer frei steht; sonst die mit mehr Platz
-    const right = fits(true) && fits(false) ? room(true) >= room(false) : fits(true) || (!fits(false) && room(true) >= room(false));
-    // gut ein Schritt Abstand (≈ 0,85 Körperhöhe), aber nur so weit, wie das Bild reicht
-    const gap = Math.max(Math.min(height * 0.85, room(right)), Math.min(clear(right), room(right)));
-    const x = right ? personX + gap : personX - gap;
-    spot = { x, feetY, height };
-    lastSpot = spot;
-  }
-  // noch keine Person erkannt: rechts im Kamerabild, in üblicher Größe
-  if (!spot) spot = { x: f.ox + f.dw * 0.72, feetY: Math.min(v.ch * 0.86, f.oy + f.dh * 0.92), height: Math.min(v.ch * 0.5, f.dh * 0.62) };
+  const spot = trainerSpot(v, f, meta);
   if (!(spot.height > 1) || !Number.isFinite(spot.x) || !Number.isFinite(spot.feetY)) return;
 
   const scale = spot.height / meta.standPx;
@@ -145,14 +118,8 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
   // Licht an das Bild anpassen: Helligkeit und Farbstich der Umgebung (alle ~0,5 s gemessen)
   const look = real ? lightOf(ctx, spot, now) : null;
   const person = prepared(img, dw, dh, look);
-  // in dieselbe Richtung wie du ausrichten (Bild ggf. um die Fußmitte spiegeln)
-  const flip = trainerFlip(pose, v.mirror);
+  // nie gespiegelt: der Trainer zeigt die Übung so, wie sie aufgenommen ist
   ctx.save();
-  if (flip) {
-    ctx.translate(spot.x, 0);
-    ctx.scale(-1, 1);
-    ctx.translate(-spot.x, 0);
-  }
   if (look && "filter" in ctx) ctx.filter = `brightness(${look.brightness.toFixed(2)}) saturate(${look.saturate.toFixed(2)}) blur(${(spot.height / 900).toFixed(2)}px)`;
   ctx.drawImage(person, spot.x - meta.anchorX * scale, spot.feetY - meta.feetY * scale, dw, dh);
   ctx.restore();

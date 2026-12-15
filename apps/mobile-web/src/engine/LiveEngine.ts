@@ -428,7 +428,7 @@ export class LiveEngine {
         const real = this.source === "camera" && (state.viewMode === "echtbild" || state.viewMode === "hybrid");
         // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
         try {
-          drawTrainerBeside(ctx, v, fit, pose, state.settings.trainer, guide, now, real, clip);
+          drawTrainerBeside(ctx, v, fit, state.settings.trainer, guide, now, real, clip);
         } catch (err) {
           if (!this.besideWarned) console.warn("Trainer-Einblendung übersprungen:", err);
           this.besideWarned = true;

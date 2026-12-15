@@ -17,7 +17,6 @@ import { JOINTS, TrainerRig } from "./trainer-rig";
 import { trainerFootwear } from "./trainer-footwear";
 import { JumpTracker } from "./jump";
 import { TrainerPhoto } from "./trainer-photo";
-import { trainerFlip } from "../render/facing";
 import { clipView } from "../render/trainer-clips";
 
 /** Trainer mit vorab gerenderter Kniebeuge in Fotoqualität (tools/figuren/render_squat.py + pack_frames.py). */
@@ -689,7 +688,7 @@ export class ArenaThree {
     this.trainer.root.traverse((node) => { if ((node as THREE.Mesh).isMesh) node.visible = showMesh; });
     if (photo) {
       const light = frame.studioRoom?.light ? new THREE.Color(frame.studioRoom.light) : undefined;
-      const flip = trainerFlip(frame.pose, frame.v.mirror);
+      const flip = false; // nie spiegeln: der Trainer richtet sich nicht nach dem Spieler
       // rechte Kante des Spielers (Hüfthöhe, mit etwas Luft) – der Trainer soll nicht in ihn hineinragen
       const leftBound = new THREE.Vector3(this.player.root.position.x + 0.32, 0.5, this.player.root.position.z).project(this.camera).x;
       // Übung mit eigener Bildschleife; solange sie lädt (oder fehlt), steht der Trainer ruhig
