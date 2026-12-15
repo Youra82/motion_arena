@@ -66,20 +66,34 @@ export function clipView(clip: TrainerClip): { kind: "squat"; depth: number } | 
 }
 
 /**
- * Bewegungszeit zwischen zwei Messwerten weiterlaufen lassen (Handy-Anzeige kommt ~5×/s, der Fernseher bekommt sie
- * über die Verbindung): so läuft die Schleife flüssig statt in Sprüngen.
+ * Bewegungszeit des Trainers als eigene, gleichmäßig laufende Uhr. Die Messwerte (Handy-Anzeige ~5×/s, der Fernseher
+ * über die Verbindung) kommen unregelmäßig – am iPhone mit Kamera und Erkennung oft erst nach einer halben Sekunde.
+ * Würde die Uhr auf jeden Messwert springen bzw. bis zum nächsten anhalten, stünde der Trainer kurz still und spränge
+ * dann mehrere Bilder weiter (wirkt wie Teleportieren). Deshalb läuft sie frei weiter und übernimmt einen Messwert nur,
+ * wenn er deutlich abweicht (neuer Satz, Pause/Weiter, andere Übung).
  */
 export class ClipClock {
   private base = 0;
   private at = 0;
-  private last = Number.NaN;
+  private running = false;
+
+  /** Abweichung, ab der die Uhr auf den Messwert springt (ms). */
+  static readonly RESYNC_MS = 1000;
 
   value(ms: number, moving: boolean, now: number): number {
-    if (ms !== this.last) {
-      this.last = ms;
+    if (!moving) {
+      this.running = false;
       this.base = ms;
       this.at = now;
+      return ms;
     }
-    return moving ? this.base + Math.min(400, Math.max(0, now - this.at)) : this.base;
+    const predicted = this.base + (now - this.at);
+    if (!this.running || Math.abs(ms - predicted) > ClipClock.RESYNC_MS) {
+      this.running = true;
+      this.base = ms;
+      this.at = now;
+      return ms;
+    }
+    return predicted;
   }
 }

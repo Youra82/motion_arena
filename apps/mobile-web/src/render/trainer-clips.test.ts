@@ -31,12 +31,23 @@ describe("Trainer-Bildschleifen", () => {
     expect(clipView({ id: "plank", ms: 10 })).toEqual({ kind: "clip", id: "plank", ms: 10 });
   });
 
-  it("Uhr zählt zwischen den Messwerten weiter – aber nur im laufenden Satz und höchstens 400 ms", () => {
+  it("Uhr läuft im Satz gleichmäßig weiter, auch wenn Messwerte ausbleiben; springt nur bei großer Abweichung", () => {
     const c = new ClipClock();
     expect(c.value(1000, true, 0)).toBe(1000);
     expect(c.value(1000, true, 150)).toBe(1150);
-    expect(c.value(1000, true, 5000)).toBe(1400);
-    expect(c.value(1200, true, 5100)).toBe(1200);
-    expect(c.value(1200, false, 5300)).toBe(1200);
+    // Messwerte bleiben aus (iPhone ausgelastet): die Uhr läuft gleichmäßig weiter statt anzuhalten
+    expect(c.value(1000, true, 700)).toBe(1700);
+    // verspäteter Messwert (aufgenommen bei 600 ms, angekommen bei 800 ms): kein Rücksprung, kein Satz nach vorn
+    expect(c.value(1600, true, 800)).toBe(1800);
+    expect(c.value(1600, true, 816)).toBe(1816);
+    // Pause: steht auf dem Messwert
+    expect(c.value(1900, false, 900)).toBe(1900);
+    expect(c.value(1900, false, 3000)).toBe(1900);
+    // Weiter: läuft ab dem Messwert
+    expect(c.value(1900, true, 3000)).toBe(1900);
+    expect(c.value(1900, true, 3100)).toBe(2000);
+    // neuer Satz (Bewegungszeit wieder bei 0): springt sofort mit
+    expect(c.value(0, true, 3200)).toBe(0);
+    expect(c.value(0, true, 3300)).toBe(100);
   });
 });
