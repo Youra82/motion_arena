@@ -7,7 +7,9 @@ import { avatarById } from "../render/avatars";
 import { SHOW_DEMO } from "../demo-mode";
 import { Sheet } from "../components/Sheet";
 import { TrainingSettings } from "../components/TrainingSettings";
-import { say, stopVoice } from "../voice";
+import { signal, tickLate } from "../signals";
+import { say, stopVoice, voiceBusy } from "../voice";
+import { doseText, restParts, whatParts } from "../voice-phrases";
 
 /**
  * Laufendes Training: eine Übung nach der anderen. Jede Übung läuft live im Raum mit Trainer und Avatar: Kniebeugen
@@ -92,10 +94,6 @@ export function WorkoutScreen() {
 
 const READY_SECONDS = 10;
 
-/** Sprechbare Dosis, z. B. „10 Wiederholungen“ / „30 Sekunden“. */
-const doseText = (st: { reps?: number; seconds?: number }) =>
-  st.reps ? `${st.reps} ${st.reps === 1 ? "Wiederholung" : "Wiederholungen"}` : `${st.seconds} Sekunden`;
-
 /**
  * Aktuelle Übung. Automatischer Ablauf (Standard): Countdown → die Übung startet von selbst im Raum (Kniebeuge mit
  * Kamerazählung, sonst geführt mit Timer bzw. Takt) → Pause → nächster Satz. So muss man im Training nicht zum Handy
@@ -108,8 +106,13 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
   const step = run.steps[run.index]!;
   const e = exerciseById(step.exerciseId)!;
   const setNo = step.setsDone + 1;
-  const speak = (t: string) => {
+  const speak = (t: string | string[]) => {
     if (useApp.getState().settings.voice) say(t);
+  };
+  /** Ticken/Startton (nicht über eine laufende Ansage). */
+  const beep = (kind: "tick" | "start") => {
+    if (!useApp.getState().settings.beeps || (kind === "tick" && voiceBusy())) return;
+    signal(kind);
   };
 
   // „wait“ = Countdown/Pause, „manual“ = Hand-Betrieb
@@ -130,12 +133,8 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     setNow(Date.now());
     spoken.current = null;
     setPhase("wait");
-    const what = step.setsDone > 0 ? `Satz ${setNo} von ${step.sets}, ${e.name}` : `${e.name}, ${doseText(step)}`;
-    speak(
-      isRest
-        ? `Geschafft. ${Math.round((dl - Date.now()) / 1000)} Sekunden Pause. Als Nächstes: ${what}.`
-        : `Als Nächstes: ${what}. Los in ${READY_SECONDS} Sekunden.`,
-    );
+    const what = whatParts(e.name, step);
+    speak(isRest ? restParts(Math.round((dl - Date.now()) / 1000), what) : ["Als Nächstes:", ...what]);
   };
 
   // Neuer Satz/neue Übung → zurücksetzen und (automatisch) Countdown starten
@@ -145,26 +144,26 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setKey, auto]);
 
-  /** Satz beginnen: ab in den Raum (Kniebeuge zählt die Kamera, sonst sagt der Raum selbst an). */
+  /** Satz beginnen: ab in den Raum (Kniebeuge zählt die Kamera, sonst führt der Raum selbst mit Countdown). */
   const begin = () => {
     useApp.setState({ restUntil: null });
-    if (e.tracked) speak("Los!");
+    if (e.tracked) beep("start");
     actions.workoutLive("camera");
   };
 
   // Countdown-Uhr
+  const fine = phase === "wait" && deadline > 0 && deadline - now < 11_000;
   useEffect(() => {
     if (phase !== "wait") return;
-    const t = setInterval(() => setNow(Date.now()), 200);
+    const t = setInterval(() => setNow(Date.now()), fine ? 40 : 200);
     return () => clearInterval(t);
-  }, [phase]);
+  }, [phase, fine]);
   const remain = Math.max(0, Math.ceil((deadline - now) / 1000));
   useEffect(() => {
     if (phase !== "wait" || deadline === 0 || spoken.current === remain) return;
     spoken.current = remain;
-    if (remain === 10 && resting) speak("Noch 10 Sekunden.");
-    else if (remain >= 1 && remain <= 3) speak(String(remain));
-    else if (remain === 0) begin();
+    if (remain === 0) begin();
+    else if (remain <= 10 && !tickLate(deadline - Date.now(), remain)) beep("tick");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remain, phase]);
 

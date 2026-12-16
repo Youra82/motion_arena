@@ -31,7 +31,8 @@ import {
   type StoredProgram,
 } from "./persist";
 import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
-import { unlockVoice } from "./voice";
+import { setVoicePack, unlockVoice } from "./voice";
+import { trainerVoice } from "./render/avatars";
 import { exerciseById } from "./program/catalog";
 
 /** Hauptbereiche (untere Navigation), Programm-Seiten, Live-Training und Ergebnis. */
@@ -218,6 +219,10 @@ export const useApp = create<AppState>(() => ({
   guidedView: null,
   navSeq: 0,
 }));
+
+// Stimme folgt dem gewählten Trainer (Männer- bzw. Frauenstimme)
+setVoicePack(trainerVoice(useApp.getState().settings.trainer));
+useApp.subscribe((st) => setVoicePack(trainerVoice(st.settings.trainer)));
 
 // Training (Stand je Schritt) laufend sichern – „Fortsetzen“ klappt auch nach dem Schließen der App
 useApp.subscribe((s, prev) => {

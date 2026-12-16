@@ -127,6 +127,16 @@
 }
 .training-settings .nx-auto-switches {
   margin-top: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+/* untereinander: Text links, Schalter rechts (drei Schalter passen nicht nebeneinander) */
+.training-settings .nx-switch {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 8px 2px;
+  font-size: 15px;
 }
 
 /* ---------- Profil: Gruppen-Liste und Unterseiten ---------- */

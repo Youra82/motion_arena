@@ -46,7 +46,7 @@ function cspPlugin(): Plugin {
 }
 
 /** Zusatzmodell und Arena werden beim ersten Aufruf geladen und zwischengespeichert. */
-const NOT_PRECACHED = [/pose_landmarker_full\.task$/, /^arena\//, /^assets\/arena-three-/];
+const NOT_PRECACHED = [/pose_landmarker_full\.task$/, /^arena\//, /^assets\/arena-three-/, /^voice\/[^/]+\/c\//];
 
 /**
  * Service Worker für Installation und Offline-Betrieb. Nach dem Build wird `sw.js` mit der

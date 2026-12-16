@@ -2,6 +2,7 @@ import { summarize } from "@motion-arena/motion-scoring";
 import { useEffect, useState } from "react";
 import { actions, useApp } from "../store";
 import { say } from "../voice";
+import { repsText } from "../voice-phrases";
 
 const BACK_SECONDS = 5;
 
@@ -17,7 +18,7 @@ export function ResultScreen() {
   const [stay, setStay] = useState(false);
   const [back, setBack] = useState(BACK_SECONDS);
   useEffect(() => {
-    if (autoBack && useApp.getState().settings.voice) say(`${s.reps} ${s.reps === 1 ? "Wiederholung" : "Wiederholungen"}. Stark!`);
+    if (autoBack && useApp.getState().settings.voice) say([`${repsText(s.reps)}.`, "Stark!"]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

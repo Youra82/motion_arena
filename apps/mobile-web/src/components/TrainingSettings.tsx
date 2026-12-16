@@ -1,14 +1,16 @@
 import { actions, useApp } from "../store";
+import { signal } from "../signals";
 import { say, stopVoice } from "../voice";
 import { RestDial } from "./RestDial";
 
 /**
  * Einstellungen für den Trainingsablauf – dieselben im laufenden Training (Zahnrad) und im Profil unter „Training“:
- * automatisch weiter, Sprachansage (mit Test) und Pause zwischen den Sätzen.
+ * automatisch weiter, Sprachansage (mit Test), Signaltöne zum Countdown und Pause zwischen den Sätzen.
  */
 export function TrainingSettings({ onRestChange }: { onRestChange?: (sec: number) => void }) {
   const auto = useApp((s) => s.settings.autoFlow);
   const voiceOn = useApp((s) => s.settings.voice);
+  const beepsOn = useApp((s) => s.settings.beeps);
   const rest = useApp((s) => s.settings.restSeconds);
   return (
     <div className="training-settings">
@@ -28,6 +30,17 @@ export function TrainingSettings({ onRestChange }: { onRestChange?: (sec: number
             }}
           />
           <span>Sprachansage</span>
+        </label>
+        <label className="nx-switch">
+          <input
+            type="checkbox"
+            checked={beepsOn}
+            onChange={(ev) => {
+              actions.updateSettings({ beeps: ev.target.checked });
+              if (ev.target.checked) signal("start");
+            }}
+          />
+          <span>Signaltöne</span>
         </label>
       </div>
       {voiceOn && (

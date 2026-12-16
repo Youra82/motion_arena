@@ -3,20 +3,21 @@ import { actions, useApp, type GuidedView } from "../store";
 import { exerciseById } from "../program/catalog";
 import { PACE_SECONDS } from "../program/planner";
 import { sideSwitchMs } from "../program/sides";
-import { say, stopVoice } from "../voice";
+import { signal, tickLate, type Signal } from "../signals";
+import { preloadVoice, say, stopVoice, voiceBusy } from "../voice";
+import { FIXED, doseText, restParts, whatParts } from "../voice-phrases";
 
 /** Im Raum: kurz in Position gehen, bevor der Satz startet. */
 export const GUIDED_READY_SECONDS = 5;
 
 type Phase = GuidedView["phase"];
 
-const doseText = (st: { reps?: number; seconds?: number }) =>
-  st.reps ? `${st.reps} ${st.reps === 1 ? "Wiederholung" : "Wiederholungen"}` : `${st.seconds} Sekunden`;
-
 /**
- * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Bereitmachen → Timer bzw. Takt mit Stimme
- * → Pause → nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause
- * verschiebt sie – so laufen Anzeige, Stimme und Fernseher gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
+ * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Bereitmachen → Timer bzw. Takt → Pause →
+ * nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause verschiebt
+ * sie – so laufen Anzeige, Töne und Fernseher gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
+ * Ton: die Stimme sagt nur in Pause/Bereitmachen an, was kommt; während der Übung gibt es nur Signaltöne – Ticken in
+ * den letzten 10 Sekunden jedes Countdowns, Startton, Endton, Doppelton zum Seitenwechsel.
  */
 export function GuidedRunner() {
   const run = useApp((s) => s.workout);
@@ -36,18 +37,24 @@ export function GuidedRunner() {
   /** Pausiert: Restzeit (Timer) bzw. bisher vergangene Zeit (Takt) in ms. */
   const [frozen, setFrozen] = useState(0);
   const [now, setNow] = useState(() => Date.now());
-  const spoken = useRef("");
+  /** Bereits gegebene Signale dieser Phase (jedes nur einmal). */
+  const signaled = useRef(new Set<string>());
 
   const setKey = run && step ? `${run.index}:${step.setsDone}` : "";
   const timed = !!step?.seconds;
 
-  const speak = (t: string) => {
+  const speak = (t: string | string[]) => {
     if (useApp.getState().settings.voice) say(t);
   };
-  const speakOnce = (key: string, t: string) => {
-    if (spoken.current === key) return;
-    spoken.current = key;
-    speak(t);
+  const beep = (kind: Signal) => {
+    if (useApp.getState().settings.beeps) signal(kind);
+  };
+  /** Signal einmal je Phase; Ticken nie über eine laufende Ansage (es setzt danach wieder ein). */
+  const beepOnce = (key: string, kind: Signal) => {
+    if (signaled.current.has(key)) return;
+    signaled.current.add(key);
+    if (kind === "tick" && (voiceBusy() || tickLate(leftMs, remain))) return;
+    beep(kind);
   };
 
   /** Nächsten Satz vorbereiten: nach einem Satz Pause (falls gesetzt), sonst kurz bereit machen; ohne Automatik von Hand. */
@@ -57,16 +64,17 @@ export function GuidedRunner() {
     const t = Date.now();
     setNow(t);
     setPhaseKey(setKey);
-    spoken.current = "";
-    const what = step.setsDone > 0 ? `Satz ${step.setsDone + 1} von ${step.sets}, ${e.name}` : `${e.name}, ${doseText(step)}`;
+    signaled.current = new Set();
+    const what = whatParts(e.name, step);
+    preloadVoice(FIXED);
     if (rest !== null && rest > t + 1000) {
       setPhase("rest");
       setDeadline(rest);
-      speak(`Geschafft. ${Math.round((rest - t) / 1000)} Sekunden Pause. Als Nächstes: ${what}.`);
+      speak(restParts(Math.round((rest - t) / 1000), what));
     } else if (auto) {
       setPhase("ready");
       setDeadline(t + GUIDED_READY_SECONDS * 1000);
-      speak(`${what}. Los in ${GUIDED_READY_SECONDS} Sekunden.`);
+      speak(what); // den Countdown bis zum Start begleitet das Ticken
     } else {
       setPhase("manual");
       setDeadline(0);
@@ -90,59 +98,57 @@ export function GuidedRunner() {
     useApp.setState({ restUntil: null });
     const t = Date.now();
     setNow(t);
-    spoken.current = "";
+    signaled.current = new Set();
     setPhase("work");
-    if (timed) {
-      setDeadline(t + step.seconds! * 1000);
-      speak("Los!");
-    } else {
-      setStartAt(t);
-      speak("Los! Ich zähle im Takt mit.");
-    }
+    if (timed) setDeadline(t + step.seconds! * 1000);
+    else setStartAt(t);
+    stopVoice(); // eine noch laufende Ansage endet mit dem Start
+    beep("start");
   };
 
-  // Uhr: läuft, solange etwas abläuft
-  const ticking = (phase === "ready" || phase === "rest" || phase === "work") && (deadline > 0 || (phase === "work" && !timed));
-  useEffect(() => {
-    if (!ticking) return;
-    const t = setInterval(() => setNow(Date.now()), 200);
-    return () => clearInterval(t);
-  }, [ticking]);
-
-  const remain = Math.max(0, Math.ceil((deadline - now) / 1000));
-  const count = !timed && step ? Math.min(step.reps ?? 0, Math.floor((now - startAt) / (PACE_SECONDS * 1000))) : 0;
   // Wiederholungen im Takt: Satzdauer = Wiederholungen × Takt – angezeigt wird nur der Countdown in Sekunden
   const repsMs = !timed && step ? (step.reps ?? 0) * PACE_SECONDS * 1000 : 0;
   const repsRemain = (elapsedMs: number) => String(Math.max(0, Math.ceil((repsMs - elapsedMs) / 1000)));
+  /** Restzeit der laufenden Phase in ms (Bereitmachen, Pause, Timer oder Takt). */
+  const leftMs = phase === "work" && !timed ? repsMs - (now - startAt) : deadline - now;
+  const remain = Math.max(0, Math.ceil(leftMs / 1000));
+
+  // Uhr: läuft, solange etwas abläuft – in den letzten Sekunden feiner, damit das Ticken gleichmäßig kommt
+  const ticking = (phase === "ready" || phase === "rest" || phase === "work") && (deadline > 0 || (phase === "work" && !timed));
+  const fine = ticking && leftMs < 11_000;
+  useEffect(() => {
+    if (!ticking) return;
+    const t = setInterval(() => setNow(Date.now()), fine ? 40 : 200);
+    return () => clearInterval(t);
+  }, [ticking, fine]);
+
   // Einseitige Übung: ab hier (Bewegungszeit im Satz) die andere Seite
   const switchMs = step && e ? sideSwitchMs(step, e.sides) : null;
+  /** Gesamtdauer der laufenden Phase in s (fürs Ticken: nicht gleich nach dem Startton). */
+  const total = phase === "work" ? (timed ? step?.seconds ?? 0 : repsMs / 1000) : Infinity;
+  const moved = phase === "work" ? (timed ? (step?.seconds ?? 0) * 1000 - (deadline - now) : now - startAt) : 0;
 
-  // Ansagen und Übergänge
+  // Töne und Übergänge
   useEffect(() => {
     if (!step || phaseKey !== setKey) return;
     if ((phase === "ready" || phase === "rest") && deadline > 0) {
       if (remain === 0) begin();
-      else if (remain === 10 && phase === "rest") speakOnce(`${phase}10`, "Noch 10 Sekunden.");
-      else if (remain <= 3) speakOnce(`${phase}${remain}`, String(remain));
-    } else if (phase === "work" && timed) {
-      if (remain === 0) actions.guidedSetDone();
-      else if (switchMs !== null && remain === step.seconds! - switchMs / 1000) speakOnce("side", "Seite wechseln.");
-      else if (remain === 10 && step.seconds! >= 20) speakOnce("w10", "Noch 10 Sekunden.");
-      else if (remain <= 3) speakOnce(`w${remain}`, String(remain));
+      else if (remain <= 10) beepOnce(`${phase}${remain}`, "tick");
     } else if (phase === "work") {
-      if (count >= (step.reps ?? 0)) actions.guidedSetDone();
-      else if (switchMs !== null && count === switchMs / (PACE_SECONDS * 1000)) speakOnce("side", "Seite wechseln.");
-      else if (count > 0) speakOnce(`c${count}`, String(count));
+      if (leftMs <= 0) {
+        beep("ende");
+        actions.guidedSetDone();
+      } else if (switchMs !== null && moved >= switchMs && !signaled.current.has("side")) beepOnce("side", "seite");
+      else if (remain <= 10 && remain < total - 2 && !(switchMs !== null && Math.abs(moved - switchMs) < 1500)) beepOnce(`w${remain}`, "tick");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remain, count, phase, phaseKey]);
+  }, [remain, leftMs <= 0, phase, phaseKey, switchMs !== null && moved >= switchMs]);
 
   const pause = () => {
     const t = Date.now();
     setFrozen(timed ? Math.max(0, deadline - t) : t - startAt);
     setPhase("paused");
     stopVoice();
-    speak("Pause.");
   };
   const resume = () => {
     const t = Date.now();
@@ -150,7 +156,7 @@ export function GuidedRunner() {
     if (timed) setDeadline(t + frozen);
     else setStartAt(t - frozen);
     setPhase("work");
-    speak("Weiter geht’s.");
+    beep("start");
   };
   const hold = () => {
     setPhase("manual");
