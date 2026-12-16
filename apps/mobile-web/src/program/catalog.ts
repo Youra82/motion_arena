@@ -30,7 +30,7 @@ export interface Exercise {
   strain: Strain;
   /** Ohne Geräte und ohne Lärm in der Wohnung machbar. */
   quiet: boolean;
-  /** Einseitig: nach der Hälfte jedes Satzes Seite wechseln (Trainer gespiegelt, Ansage „Seite wechseln“). */
+  /** Einseitig: nach der Hälfte jedes Satzes Seite wechseln (Trainer gespiegelt, Doppelton zum Seitenwechsel). */
   sides?: boolean;
 }
 

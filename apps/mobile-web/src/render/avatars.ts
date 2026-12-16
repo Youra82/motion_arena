@@ -59,10 +59,6 @@ export const AVATARS: AvatarDef[] = [
 
 export const DEFAULT_AVATAR = "lukas";
 
-/** Stimmpaket je Trainer (public/voice/<m|w>): Trainerinnen sprechen mit der Frauen-, alle anderen mit der Männerstimme. */
-export type VoicePack = "m" | "w";
-const FEMALE_VOICE = new Set(["elena", "mia", "aiko", "nova", "raven", "sara", "zara"]);
-export const trainerVoice = (id: string | null | undefined): VoicePack => (id && FEMALE_VOICE.has(id) ? "w" : "m");
 export const isAvatarId = (id: unknown): id is string => typeof id === "string" && AVATARS.some((a) => a.id === id);
 export const avatarById = (id: string | null | undefined): AvatarDef => AVATARS.find((a) => a.id === id) ?? AVATARS[0]!;
 

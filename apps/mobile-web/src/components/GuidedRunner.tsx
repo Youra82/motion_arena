@@ -6,8 +6,7 @@ import { sideSwitchMs } from "../program/sides";
 import { avatarById } from "../render/avatars";
 import { repCycleMs } from "../render/trainer-clips";
 import { signal, tickLate, type Signal } from "../signals";
-import { preloadVoice, say, stopVoice, voiceBusy } from "../voice";
-import { FIXED, doseText, restParts, whatParts } from "../voice-phrases";
+import { doseText } from "../program/dose";
 
 /** Im Raum: kurz in Position gehen, bevor der Satz startet. */
 export const GUIDED_READY_SECONDS = 5;
@@ -18,8 +17,8 @@ type Phase = GuidedView["phase"];
  * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Bereitmachen → Timer bzw. Takt → Pause →
  * nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause verschiebt
  * sie – so laufen Anzeige, Töne und Fernseher gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
- * Ton: die Stimme sagt nur in Pause/Bereitmachen an, was kommt; während der Übung gibt es nur Signaltöne – Ticken in
- * den letzten 10 Sekunden jedes Countdowns, Startton, Endton, Doppelton zum Seitenwechsel.
+ * Ton: keine Sprache, nur Signaltöne – Ticken in den letzten 10 Sekunden jedes Countdowns, Startton, Endton,
+ * Doppelton zum Seitenwechsel.
  */
 export function GuidedRunner() {
   const run = useApp((s) => s.workout);
@@ -45,6 +44,8 @@ export function GuidedRunner() {
   const [repMs, setRepMs] = useState(PACE_SECONDS * 1000);
   /** Bereits gegebene Signale dieser Phase (jedes nur einmal). */
   const signaled = useRef(new Set<string>());
+  /** Beginn von Bereitmachen/Pause: in der ersten Sekunde kein Tick (sonst fällt er auf den Endton des Satzes). */
+  const armedAt = useRef(0);
 
   const setKey = run && step ? `${run.index}:${step.setsDone}` : "";
   const timed = !!step?.seconds;
@@ -62,17 +63,14 @@ export function GuidedRunner() {
     };
   }, [trainer, exId, timed]);
 
-  const speak = (t: string | string[]) => {
-    if (useApp.getState().settings.voice) say(t);
-  };
   const beep = (kind: Signal) => {
     if (useApp.getState().settings.beeps) signal(kind);
   };
-  /** Signal einmal je Phase; Ticken nie über eine laufende Ansage (es setzt danach wieder ein). */
+  /** Signal einmal je Phase; ein verspäteter Tick (Browser kurz blockiert) entfällt. */
   const beepOnce = (key: string, kind: Signal) => {
     if (signaled.current.has(key)) return;
     signaled.current.add(key);
-    if (kind === "tick" && (voiceBusy() || tickLate(leftMs, remain))) return;
+    if (kind === "tick" && tickLate(leftMs, remain)) return;
     beep(kind);
   };
 
@@ -84,16 +82,17 @@ export function GuidedRunner() {
     setNow(t);
     setPhaseKey(setKey);
     signaled.current = new Set();
-    const what = whatParts(e.name, step);
-    preloadVoice(FIXED);
-    if (rest !== null && rest > t + 1000) {
+    armedAt.current = t;
+    if (useApp.getState().guidedStartNow) {
+      // Countdown lief schon auf der Trainingsseite → gleich los (mit Startton), sobald Kamera und Raum bereit sind
+      useApp.setState({ guidedStartNow: false });
+      begin();
+    } else if (rest !== null && rest > t + 1000) {
       setPhase("rest");
       setDeadline(rest);
-      speak(restParts(Math.round((rest - t) / 1000), what));
     } else if (auto) {
       setPhase("ready");
       setDeadline(t + GUIDED_READY_SECONDS * 1000);
-      speak(what); // den Countdown bis zum Start begleitet das Ticken
     } else {
       setPhase("manual");
       setDeadline(0);
@@ -121,7 +120,6 @@ export function GuidedRunner() {
     setPhase("work");
     if (timed) setDeadline(t + step.seconds! * 1000);
     else setStartAt(t);
-    stopVoice(); // eine noch laufende Ansage endet mit dem Start
     beep("start");
   };
 
@@ -154,7 +152,7 @@ export function GuidedRunner() {
     if (!step || phaseKey !== setKey) return;
     if ((phase === "ready" || phase === "rest") && deadline > 0) {
       if (remain === 0) begin();
-      else if (remain <= 10) beepOnce(`${phase}${remain}`, "tick");
+      else if (remain <= 10 && now - armedAt.current >= 900) beepOnce(`${phase}${remain}`, "tick");
     } else if (phase === "work") {
       if (leftMs <= 0) {
         beep("ende");
@@ -170,7 +168,6 @@ export function GuidedRunner() {
     const t = Date.now();
     setFrozen(timed ? Math.max(0, deadline - t) : t - startAt);
     setPhase("paused");
-    stopVoice();
   };
   const resume = () => {
     const t = Date.now();
@@ -184,7 +181,6 @@ export function GuidedRunner() {
     setPhase("manual");
     setDeadline(0);
     useApp.setState({ restUntil: null });
-    stopVoice();
   };
 
   // Anzeige für Handy und Fernseher

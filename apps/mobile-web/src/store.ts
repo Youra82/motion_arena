@@ -31,8 +31,7 @@ import {
   type StoredProgram,
 } from "./persist";
 import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
-import { setVoicePack, unlockVoice } from "./voice";
-import { trainerVoice } from "./render/avatars";
+import { unlockAudio } from "./audio";
 import { exerciseById } from "./program/catalog";
 
 /** Hauptbereiche (untere Navigation), Programm-Seiten, Live-Training und Ergebnis. */
@@ -170,6 +169,8 @@ export interface AppState {
   workout: WorkoutRun | null;
   /** Automatischer Ablauf: Ende der Pause nach dem letzten Satz (Date.now()-Zeit), sonst null. */
   restUntil: number | null;
+  /** Der Countdown lief schon auf der Trainingsseite: im Raum ohne zweiten Countdown sofort beginnen, sobald er bereit ist. */
+  guidedStartNow: boolean;
   /** Geführte Übung im Raum: was die Live-Anzeige gerade zeigt (null = keine). */
   guidedView: GuidedView | null;
   /** Zählt jedes Antippen in der Navigation – Seiten mit Unterseiten springen damit zurück zur Übersicht. */
@@ -216,13 +217,10 @@ export const useApp = create<AppState>(() => ({
   custom: loadCustom(),
   workout: loadWorkout(),
   restUntil: null,
+  guidedStartNow: false,
   guidedView: null,
   navSeq: 0,
 }));
-
-// Stimme folgt dem gewählten Trainer (Männer- bzw. Frauenstimme)
-setVoicePack(trainerVoice(useApp.getState().settings.trainer));
-useApp.subscribe((st) => setVoicePack(trainerVoice(st.settings.trainer)));
 
 // Training (Stand je Schritt) laufend sichern – „Fortsetzen“ klappt auch nach dem Schließen der App
 useApp.subscribe((s, prev) => {
@@ -310,7 +308,7 @@ export const actions = {
     }
     if (useApp.getState().liveMode === "guided") {
       // Geführte Übung verlassen: zurück zur Trainingsübersicht, der Satz zählt nicht
-      useApp.setState({ screen: "workout", engineStatus: "idle", error: null, guidedView: null, restUntil: null });
+      useApp.setState({ screen: "workout", engineStatus: "idle", error: null, guidedView: null, restUntil: null, guidedStartNow: false });
       return;
     }
     useApp.setState((s) => {
@@ -384,7 +382,7 @@ export const actions = {
   },
   /** Nächste offene Einheit des Programms starten (Übersicht der Schritte). */
   startProgramSession() {
-    unlockVoice();
+    unlockAudio();
     const p = useApp.getState().program;
     if (!p) return;
     const plan = createPlan(p.answers);
@@ -397,13 +395,13 @@ export const actions = {
     useApp.setState({ custom });
   },
   startCustom(custom: CustomWorkout) {
-    unlockVoice();
+    unlockAudio();
     actions.saveCustom(custom);
     useApp.setState({ workout: toRun("custom", custom.name, custom.steps), screen: "workout", error: null, engineStatus: "idle" });
   },
   /** Einzelne Übung aus „Übungen“ als geführtes Training starten (Standard: 3 × 10 bzw. 2 × 30 s). */
   startSingle(exerciseId: string) {
-    unlockVoice();
+    unlockAudio();
     const e = exerciseById(exerciseId);
     if (!e) return;
     const step: Step = e.measure === "reps" ? { exerciseId, sets: 3, reps: 10 } : { exerciseId, sets: 2, seconds: 30 };
@@ -411,7 +409,7 @@ export const actions = {
   },
   /** Kniebeugen mit Kamera als eigenes Training (3 Sätze) starten – so lässt es sich auf der Startseite fortsetzen. */
   startSquat(target: number) {
-    unlockVoice();
+    unlockAudio();
     const e = exerciseById("squat");
     if (!e) return;
     useApp.setState({ workout: toRun("single", e.name, [{ exerciseId: "squat", sets: 3, reps: target }]), error: null });
@@ -449,12 +447,16 @@ export const actions = {
       return { ...advance({ ...run, steps }, s.program), restUntil: null };
     });
   },
-  /** Aktuellen Schritt live im Raum starten: Kniebeugen mit Zählung, alle anderen Übungen geführt (Timer/Takt). */
-  workoutLive(source: Source) {
+  /**
+   * Aktuellen Schritt live im Raum starten: Kniebeugen mit Zählung, alle anderen Übungen geführt (Timer/Takt).
+   * `startNow`: der Countdown lief schon auf der Trainingsseite – im Raum geht es ohne zweiten Countdown gleich los.
+   */
+  workoutLive(source: Source, startNow = false) {
     const run = useApp.getState().workout;
     const step = run?.steps[run.index];
     const e = step && exerciseById(step.exerciseId);
     if (!step || !e) return;
+    useApp.setState({ guidedStartNow: startNow && !e.tracked });
     actions.openLive(source, step.reps ?? 10, e.tracked ? "squat" : "guided");
   },
   /** Geführte Übung im Raum: Satz erledigt – im Raum bleiben, solange es geführt weitergeht. */
@@ -480,12 +482,12 @@ export const actions = {
   },
   /** Zurück zum laufenden Training (z. B. nach Abbruch der Kamera). */
   openWorkout() {
-    unlockVoice();
-    if (useApp.getState().workout) useApp.setState({ screen: "workout", error: null, engineStatus: "idle", restUntil: null });
+    unlockAudio();
+    if (useApp.getState().workout) useApp.setState({ screen: "workout", error: null, engineStatus: "idle", restUntil: null, guidedStartNow: false });
   },
   /** Zuletzt gestartetes Training noch einmal von vorn (Stand zurücksetzen). */
   restartWorkout() {
-    unlockVoice();
+    unlockAudio();
     const w = useApp.getState().workout;
     if (!w) return;
     const fresh: WorkoutRun = { ...w, steps: w.steps.map((s) => ({ ...s, setsDone: 0, skipped: false })), index: 0, counted: false };

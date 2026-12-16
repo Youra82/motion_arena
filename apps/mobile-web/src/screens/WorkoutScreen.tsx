@@ -8,12 +8,11 @@ import { SHOW_DEMO } from "../demo-mode";
 import { Sheet } from "../components/Sheet";
 import { TrainingSettings } from "../components/TrainingSettings";
 import { signal, tickLate } from "../signals";
-import { say, stopVoice, voiceBusy } from "../voice";
-import { doseText, restParts, whatParts } from "../voice-phrases";
+import { doseText } from "../program/dose";
 
 /**
  * Laufendes Training: eine Übung nach der anderen. Jede Übung läuft live im Raum mit Trainer und Avatar: Kniebeugen
- * zählt die Kamera, die anderen Übungen führt der Raum mit Timer bzw. Takt und Stimme (GuidedRunner).
+ * zählt die Kamera, die anderen Übungen führt der Raum mit Timer bzw. Takt und Signaltönen (GuidedRunner).
  */
 export function WorkoutScreen() {
   const run = useApp((s) => s.workout);
@@ -106,13 +105,8 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
   const step = run.steps[run.index]!;
   const e = exerciseById(step.exerciseId)!;
   const setNo = step.setsDone + 1;
-  const speak = (t: string | string[]) => {
-    if (useApp.getState().settings.voice) say(t);
-  };
-  /** Ticken/Startton (nicht über eine laufende Ansage). */
   const beep = (kind: "tick" | "start") => {
-    if (!useApp.getState().settings.beeps || (kind === "tick" && voiceBusy())) return;
-    signal(kind);
+    if (useApp.getState().settings.beeps) signal(kind);
   };
 
   // „wait“ = Countdown/Pause, „manual“ = Hand-Betrieb
@@ -121,6 +115,8 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
   const [resting, setResting] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const spoken = useRef<number | null>(null);
+  /** Beginn des Countdowns: in der ersten Sekunde kein Tick. */
+  const armedAt = useRef(0);
   const setKey = `${run.index}:${step.setsDone}`;
 
   /** Countdown bis zum nächsten Satz starten (nach einem Satz: Pause, sonst kurz bereit machen). */
@@ -132,9 +128,8 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     setResting(isRest);
     setNow(Date.now());
     spoken.current = null;
+    armedAt.current = Date.now();
     setPhase("wait");
-    const what = whatParts(e.name, step);
-    speak(isRest ? restParts(Math.round((dl - Date.now()) / 1000), what) : ["Als Nächstes:", ...what]);
   };
 
   // Neuer Satz/neue Übung → zurücksetzen und (automatisch) Countdown starten
@@ -144,11 +139,11 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setKey, auto]);
 
-  /** Satz beginnen: ab in den Raum (Kniebeuge zählt die Kamera, sonst führt der Raum selbst mit Countdown). */
+  /** Countdown vorbei (oder „Jetzt starten“): ab in den Raum, dort beginnt der Satz sofort – kein zweiter Countdown. */
   const begin = () => {
     useApp.setState({ restUntil: null });
     if (e.tracked) beep("start");
-    actions.workoutLive("camera");
+    actions.workoutLive("camera", true);
   };
 
   // Countdown-Uhr
@@ -163,14 +158,13 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     if (phase !== "wait" || deadline === 0 || spoken.current === remain) return;
     spoken.current = remain;
     if (remain === 0) begin();
-    else if (remain <= 10 && !tickLate(deadline - Date.now(), remain)) beep("tick");
+    else if (remain <= 10 && Date.now() - armedAt.current >= 900 && !tickLate(deadline - Date.now(), remain)) beep("tick");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remain, phase]);
 
   const stop = () => {
     setPhase("manual");
     useApp.setState({ restUntil: null });
-    stopVoice();
   };
 
   return (
@@ -245,7 +239,7 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
         <Sheet title="Trainingseinstellungen" onClose={closeSettings}>
           <TrainingSettings
             onRestChange={(r) => {
-              // läuft gerade eine Pause: mit der neuen Länge neu beginnen (ohne erneute Ansage beim Drehen)
+              // läuft gerade eine Pause: mit der neuen Länge neu beginnen (beim Drehen nicht ständig neu)
               if (phase === "wait" && resting) {
                 setDeadline(Date.now() + r * 1000);
                 useApp.setState({ restUntil: Date.now() + r * 1000 });
@@ -271,10 +265,6 @@ function Finished({
   programDone: ReturnType<typeof programView> | null;
   didSomething: boolean;
 }) {
-  useEffect(() => {
-    if (useApp.getState().settings.voice) say(didSomething ? "Geschafft! Training beendet. Stark gemacht." : "Training beendet.");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   return (
     <section className="nx-finished" aria-live="polite">
       <span className="nx-finished-badge" aria-hidden="true">

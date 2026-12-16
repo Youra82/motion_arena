@@ -1,7 +1,7 @@
-import { audioContext, holdVoiceUntil } from "./voice";
+import { audioContext } from "./audio";
 
 /**
- * Signaltöne statt Ansagen während der Übung: ein weicher, kurzer Ton je Sekunde der letzten 10 Sekunden eines
+ * Signaltöne – gesprochen wird in der App nicht: ein weicher, kurzer Ton je Sekunde der letzten 10 Sekunden eines
  * Countdowns, ein Startton (aufsteigend), ein Endton (absteigend) und ein Doppelton zum Seitenwechsel.
  * Die Töne werden direkt erzeugt (Sinus mit weichem Ausklang) – keine Dateien nötig.
  */
@@ -31,7 +31,6 @@ export function signal(kind: Signal): void {
     if (c.state === "suspended") void c.resume();
     const peak = kind === "tick" ? LEVEL : LEVEL * 1.15;
     const t0 = c.currentTime + 0.01;
-    let heard = t0;
     for (const [hz, at, decay] of NOTES[kind]) {
       const start = t0 + at;
       const end = start + ATTACK + decay * 6.9; // bis ≈ −60 dB abgeklungen
@@ -45,9 +44,7 @@ export function signal(kind: Signal): void {
       osc.connect(gain).connect(c.destination);
       osc.start(start);
       osc.stop(end + 0.02);
-      heard = Math.max(heard, start + ATTACK + decay * 3); // danach leiser als −26 dB
     }
-    holdVoiceUntil(heard + 0.1);
   } catch {
     /* Audio nicht verfügbar – dann eben ohne Ton */
   }

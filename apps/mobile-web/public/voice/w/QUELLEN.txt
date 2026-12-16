@@ -1,2 +1,0 @@
-Trainerin-Stimme: vorab erzeugt mit Qwen3-TTS (Qwen-Team, Alibaba Cloud, Apache-2.0-Lizenz).
-Die Stimme ist aus einer Textbeschreibung entworfen (VoiceDesign) – sie bildet keine echte Person nach.

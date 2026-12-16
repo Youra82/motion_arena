@@ -1,8 +1,6 @@
 import { summarize } from "@motion-arena/motion-scoring";
 import { useEffect, useState } from "react";
 import { actions, useApp } from "../store";
-import { say } from "../voice";
-import { repsText } from "../voice-phrases";
 
 const BACK_SECONDS = 5;
 
@@ -17,10 +15,6 @@ export function ResultScreen() {
   const autoBack = inWorkout && auto && source === "camera" && s.reps > 0;
   const [stay, setStay] = useState(false);
   const [back, setBack] = useState(BACK_SECONDS);
-  useEffect(() => {
-    if (autoBack && useApp.getState().settings.voice) say([`${repsText(s.reps)}.`, "Stark!"]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   useEffect(() => {
     if (!autoBack || stay) return;
     if (back <= 0) {

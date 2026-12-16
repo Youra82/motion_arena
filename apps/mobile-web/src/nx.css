@@ -2191,7 +2191,7 @@
   opacity: 0.35;
   cursor: default;
 }
-.nx-voice-test {
+.nx-sound-test {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2199,7 +2199,7 @@
   margin-top: 10px;
   text-align: center;
 }
-.nx-voice-test span {
+.nx-sound-test span {
   font-size: 12px;
   color: var(--muted);
 }
