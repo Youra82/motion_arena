@@ -171,6 +171,8 @@ export interface AppState {
   restUntil: number | null;
   /** Der Countdown lief schon auf der Trainingsseite: im Raum ohne zweiten Countdown sofort beginnen, sobald er bereit ist. */
   guidedStartNow: boolean;
+  /** Bühne im Raum fertig aufgebaut (Raumbild, Trainer, Übung geladen) – erst dann zeigt der Raum etwas und es geht los. */
+  stageReady: boolean;
   /** Geführte Übung im Raum: was die Live-Anzeige gerade zeigt (null = keine). */
   guidedView: GuidedView | null;
   /** Zählt jedes Antippen in der Navigation – Seiten mit Unterseiten springen damit zurück zur Übersicht. */
@@ -218,6 +220,7 @@ export const useApp = create<AppState>(() => ({
   workout: loadWorkout(),
   restUntil: null,
   guidedStartNow: false,
+  stageReady: true,
   guidedView: null,
   navSeq: 0,
 }));

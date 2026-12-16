@@ -317,6 +317,8 @@ export class ArenaThree {
   private readonly analysisMaterial = new BodyMaterial();
   private readonly green = hologram(0.83, true);
   private readonly plates = new Map<number, THREE.Texture | null>();
+  /** Raumbilder, die nicht geladen werden konnten (dann bleibt das 3D-Loft – nicht ewig darauf warten). */
+  private readonly platesFailed = new Set<number>();
   private readonly abort = new AbortController();
   private alternateBackdrop: THREE.Texture | null = null;
   private alternateRequested = false;
@@ -582,7 +584,7 @@ export class ArenaThree {
           if (this.abort.signal.aborted) { plate.dispose(); return; }
           plate.colorSpace = THREE.SRGBColorSpace;
           this.plates.set(number, plate);
-        }).catch(() => { /* Das beleuchtete 3D-Loft bleibt bei fehlendem Motiv spielbar. */ });
+        }).catch(() => { this.platesFailed.add(number); /* Das beleuchtete 3D-Loft bleibt bei fehlendem Motiv spielbar. */ });
       }
       const plate = this.plates.get(number);
       if (plate && plate.image instanceof HTMLImageElement) {
@@ -610,6 +612,24 @@ export class ArenaThree {
       }).catch(() => { /* Das Studio bleibt verfügbar, wenn die Raumdatei fehlt. */ });
     }
     if (this.alternateBackdrop) this.scene.background = this.alternateBackdrop;
+  }
+
+  /**
+   * Ist alles für ein fertiges Bild da – Figuren, Raumbild, Foto-Trainer und seine aktuelle Übung? Sonst sähe man
+   * Zwischenstände (Standardraum, Trainer im Stand). Stößt das Laden des Fehlenden an.
+   */
+  stageReady(frame: ArenaFrame): boolean {
+    if (this.status !== "ready") return false;
+    this.useRoom(frame);
+    const number = frame.room === "loft" ? frame.studioRoom?.nr : undefined;
+    if (number !== undefined && !this.plates.get(number) && !this.platesFailed.has(number)) return false;
+    const photo = this.trainerPhoto;
+    if (photo && (!frame.mode || frame.mode === "arena" || frame.squat)) {
+      if (!photo.prepare("squat")) return false;
+      const shown = frame.clip ? clipView(frame.clip) : null;
+      if (shown?.kind === "clip" && !photo.prepare(shown.id)) return false;
+    }
+    return true;
   }
 
   draw(ctx: CanvasRenderingContext2D, frame: ArenaFrame): boolean {

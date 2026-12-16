@@ -85,6 +85,12 @@ export class TrainerPhoto {
     return !!set?.meta && !!set.geometry && set.loaded === set.textures.length && set.textures.length > 0;
   }
 
+  /** Übung (bzw. Kniebeuge) vorladen; true, sobald sie gezeigt werden kann – oder feststeht, dass es sie nicht gibt. */
+  prepare(clip: string): boolean {
+    const set = this.set(clip);
+    return set.failed || TrainerPhoto.isReady(set);
+  }
+
   /** Bereit, sobald die Kniebeuge geladen ist (vorher bleibt der 3D-Trainer sichtbar). */
   get ready(): boolean {
     return TrainerPhoto.isReady(this.sets.get(SQUAT_CLIP));

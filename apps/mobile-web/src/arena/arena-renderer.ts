@@ -1,6 +1,9 @@
 import type { ArenaFrame, ArenaScene } from "./arena-scene";
 import type { ArenaThree } from "./arena-three";
 
+/** Längstens so lange auf die fertige Bühne warten (ms) – danach lieber Zwischenstände als gar nichts. */
+const PREPARE_MAX_MS = 10_000;
+
 /** Hält den Import aus dem Startbündel und die Darstellung pro Leinwand getrennt. */
 export class ArenaRenderer {
   private scene: ArenaScene | null = null;
@@ -10,18 +13,38 @@ export class ArenaRenderer {
   private threeGeneration = 0;
   private nextFrame = 0;
   private lastSize = "";
+  /** 3D lässt sich hier nicht starten (kein WebGL2 o. Ä.) – dann nicht auf die Bühne warten. */
+  private threeFailed = false;
+  private activeSince = 0;
+  /**
+   * Bühne wird noch vorbereitet (3D, Raumbild, Trainer und seine Übung laden): solange bleibt die Leinwand leer statt
+   * Zwischenstände zu zeigen (2D-Ersatz, Standardraum, Trainer im Stand). Höchstens PREPARE_MAX_MS lang.
+   */
+  preparing = false;
 
   draw(ctx: CanvasRenderingContext2D, frame: ArenaFrame): boolean {
     if (!this.active) {
       this.active = true;
+      this.threeFailed = false;
+      this.activeSince = frame.now;
       const generation = ++this.threeGeneration;
       void import("./arena-three").then(({ ArenaThree }) => {
         if (generation !== this.threeGeneration) return;
-        if (!globalThis.WebGL2RenderingContext) return;
-        const canvas = document.createElement("canvas");
-        const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
-        if (gl) this.three = new ArenaThree(canvas, gl);
-      }).catch(() => { /* Bei fehlendem WebGL bleibt die Trainingsanzeige bedienbar. */ });
+        const canvas = globalThis.WebGL2RenderingContext ? document.createElement("canvas") : null;
+        const gl = canvas?.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
+        if (canvas && gl) this.three = new ArenaThree(canvas, gl);
+        else this.threeFailed = true;
+      }).catch(() => {
+        this.threeFailed = true; /* Bei fehlendem WebGL bleibt die Trainingsanzeige bedienbar. */
+      });
+    }
+    const waiting = !this.threeFailed && frame.now - this.activeSince < PREPARE_MAX_MS &&
+      (!this.three || this.three.status === "loading" || (this.three.status === "ready" && !this.three.stageReady(frame)));
+    this.preparing = waiting;
+    if (waiting) {
+      ctx.fillStyle = "#0e1518";
+      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      return true;
     }
     if (this.three?.status === "ready") {
       const size = `${frame.v.cw},${frame.v.ch},${frame.mode},${frame.studioRoom?.id},${frame.room}`;
@@ -66,6 +89,7 @@ export class ArenaRenderer {
   leave(canvas: HTMLCanvasElement): void {
     if (!this.active) return;
     this.active = false;
+    this.preparing = false;
     this.threeGeneration++;
     this.three?.dispose();
     this.three = null;

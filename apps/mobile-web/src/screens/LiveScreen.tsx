@@ -23,6 +23,7 @@ export function LiveScreen() {
   const source = useApp((s) => s.source);
   const runId = useApp((s) => s.runId);
   const engineStatus = useApp((s) => s.engineStatus);
+  const stageReady = useApp((s) => s.stageReady);
   const error = useApp((s) => s.error);
   const stage = useApp((s) => s.stage);
   const countdown = useApp((s) => s.countdown);
@@ -133,11 +134,11 @@ export function LiveScreen() {
         }
       />
 
-      {(engineStatus === "requesting-camera" || engineStatus === "loading-model") && (
+      {(engineStatus === "requesting-camera" || engineStatus === "loading-model" || (engineStatus === "running" && !stageReady)) && (
         <div className="overlay">
           <div className="panel" role="status">
             <div className="spinner" />
-            <h2>{engineStatus === "requesting-camera" ? "Kamera wird gestartet" : "Körpererkennung wird geladen"}</h2>
+            <h2>{engineStatus === "requesting-camera" ? "Kamera wird gestartet" : engineStatus === "loading-model" ? "Körpererkennung wird geladen" : "Raum wird vorbereitet"}</h2>
             <p>{engineStatus === "requesting-camera" ? "Bitte den Kamerazugriff erlauben." : "Einmalig einige Sekunden."}</p>
             <button className="btn btn-ghost" onClick={() => actions.home()}>
               Abbrechen

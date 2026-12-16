@@ -125,7 +125,8 @@ export class LiveEngine {
         this.demo = new DemoSource(performance.now(), useApp.getState().liveMode === "squat" ? "squat" : "analysis");
       }
       if (this.stopped) throw CANCELLED;
-      useApp.setState({ engineStatus: "running" });
+      const st = useApp.getState();
+      useApp.setState({ engineStatus: "running", stageReady: !hasLiveStage(st.viewMode, st.settings.avatar) });
       attachLiveCanvas(this.canvas); // gekoppelter Fernseher bekommt (mit Zustimmung) dasselbe Live-Bild
       this.lastEpoch = useApp.getState().motionEpoch;
       this.loop();
@@ -395,7 +396,7 @@ export class LiveEngine {
       const clip: TrainerClip | null = g?.ex ? { id: g.ex, ms: this.clipClock.value(g.moveMs, g.moving, now), mirror: !!g.mirror } : null;
       if (hasLiveStage(state.viewMode, state.settings.avatar)) {
         const session = useApp.getState().session;
-        if (this.arena.draw(ctx, {
+        const drawn = this.arena.draw(ctx, {
           v, room: state.settings.arenaRoom, studioRoom: roomById(state.settings.room), avatar: state.settings.avatar, trainer: state.settings.trainer, mode: state.viewMode,
           pose, worldPose, bodyLoad: this.lastBodyLoad,
           speeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : undefined, mask: this.mask, kneeAngle: features.kneeAngle,
@@ -403,8 +404,14 @@ export class LiveEngine {
           now, activeMs: activeTimeMs(session, now),
           running: session.status === "running", precision: session.reps.at(-1)?.score.total ?? null,
           capture: usePhoneLink.getState().streaming,
-        })) return;
-      } else this.arena.leave(this.canvas);
+        });
+        // erstes fertiges Bild: Ladeanzeige weg, Training darf beginnen (danach bleibt es dabei)
+        if (!this.arena.preparing && !useApp.getState().stageReady) useApp.setState({ stageReady: true });
+        if (drawn) return;
+      } else {
+        this.arena.leave(this.canvas);
+        if (!useApp.getState().stageReady) useApp.setState({ stageReady: true });
+      }
       const fit = drawFrame({
         ctx,
         v,

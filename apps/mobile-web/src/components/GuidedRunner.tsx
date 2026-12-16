@@ -23,7 +23,8 @@ type Phase = GuidedView["phase"];
 export function GuidedRunner() {
   const run = useApp((s) => s.workout);
   const auto = useApp((s) => s.settings.autoFlow);
-  const engineReady = useApp((s) => s.engineStatus === "running");
+  // erst los, wenn der Raum fertig aufgebaut ist (sonst liefe der Satz schon, während noch geladen wird)
+  const engineReady = useApp((s) => s.engineStatus === "running" && s.stageReady);
   const trainer = useApp((s) => s.settings.trainer);
   const step = run && run.index < run.steps.length ? run.steps[run.index]! : null;
   const e = step ? exerciseById(step.exerciseId) : undefined;
