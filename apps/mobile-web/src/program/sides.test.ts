@@ -10,6 +10,6 @@ it("einseitige Übungen wechseln nach der Hälfte des Satzes die Seite", () => {
   expect(sideSwitchMs({ reps: 20 }, true, 3625)).toBe(36_250); // Takt des Trainers: 10 Ausfallschritte à 3,625 s
   expect(sideSwitchMs({ seconds: 30 }, false)).toBeNull();
   expect(EXERCISES.filter((e) => e.sides).map((e) => e.id).sort()).toEqual(
-    ["bird-dog", "leg-swings", "lunge", "shadow-boxing", "side-leg-raise", "side-plank"],
+    ["bird-dog", "leg-swings", "lunge", "side-leg-raise", "side-plank"],
   );
 });

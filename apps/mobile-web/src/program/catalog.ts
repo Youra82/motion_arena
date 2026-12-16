@@ -65,12 +65,6 @@ export const EXERCISES: Exercise[] = [
     cues: ["Hände unter den Schultern, Knie unter der Hüfte", "Arm und Gegenbein lang strecken, Becken bleibt waagrecht", "Nach der Hälfte die Seite wechseln"] }),
   ex({ id: "knee-pushup", name: "Liegestütz auf den Knien", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: { shoulder: true, knee: true },
     cues: ["Hände etwas breiter als die Schultern", "Körper von Knie bis Kopf gerade", "Brust kontrolliert Richtung Boden"] }),
-  ex({ id: "chest-press", name: "Brustpresse im Stand", area: "Oberkörper", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Aufrecht stehen, Fäuste vor der Brust fest gegeneinanderdrücken", "Arme unter Druck langsam nach vorn strecken", "Kontrolliert zur Brust zurückführen"] }),
-  ex({ id: "lateral-raise", name: "Seitheben", area: "Schultern", measure: "reps", tracked: false, quiet: true, strain: { shoulder: true },
-    cues: ["Aufrecht stehen, Arme seitlich hängen", "Arme bis Schulterhöhe heben", "Langsam wieder senken"] }),
-  ex({ id: "scap-squeeze", name: "Schulterblätter zusammenziehen", area: "Schultern", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Arme angewinkelt vor dem Körper", "Ellbogen nach hinten ziehen", "Schulterblätter 2 Sekunden zusammendrücken"] }),
   ex({ id: "jumping-jack", name: "Hampelmann", area: "Kondition", measure: "time", tracked: false, quiet: false, strain: { knee: true, jump: true },
     cues: ["Beine auseinander springen, Arme über den Kopf", "Zurück in die Ausgangsstellung", "Locker auf den Fußballen landen"] }),
   ex({ id: "step-jack", name: "Hampelmann ohne Sprung", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: {},
@@ -81,8 +75,6 @@ export const EXERCISES: Exercise[] = [
     cues: ["In die Hocke, Hände auf den Boden", "Beine nach hinten in den Stütz setzen", "Zurück und aufrichten"] }),
   ex({ id: "mountain-climber", name: "Bergsteiger", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { shoulder: true },
     cues: ["Hoher Stütz, Hände unter den Schultern", "Knie abwechselnd zügig zur Brust ziehen", "Hüfte bleibt tief, Rücken gerade"] }),
-  ex({ id: "shadow-boxing", name: "Schattenboxen", area: "Kondition", measure: "time", tracked: false, quiet: true, sides: true, strain: {},
-    cues: ["Leichte Schrittstellung, Fäuste vor dem Kinn", "Abwechselnd locker nach vorn schlagen, leicht federn", "Nach der Hälfte die Schrittstellung wechseln"] }),
   ex({ id: "skater-step", name: "Eisschnellläufer-Schritt", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { knee: true },
     cues: ["Großer Seitschritt nach rechts, linkes Bein kreuzt hinten", "Dann zur anderen Seite", "Ohne Sprung, Oberkörper leicht nach vorn"] }),
   ex({ id: "cat-cow", name: "Katze-Kuh", area: "Mobilität", measure: "reps", tracked: false, quiet: true, strain: {},
@@ -95,8 +87,11 @@ export const EXERCISES: Exercise[] = [
 
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 
-/** Ersetzte Übungen: alte ID → neue, damit gespeicherte Workouts und ein laufendes Training weiter laden. */
-export const REPLACED_IDS: Readonly<Record<string, string>> = { "wall-pushup": "chest-press" };
+/**
+ * Entfernte Übungen (ihre Vorlage arbeitete mit Gerät: Wand, Band, Hanteln, Boxhandschuhe). Gespeicherte Trainings
+ * laden ohne sie weiter, statt ganz verworfen zu werden.
+ */
+export const REMOVED_IDS: ReadonlySet<string> = new Set(["wall-pushup", "chest-press", "lateral-raise", "scap-squeeze", "shadow-boxing"]);
 
 /** Eigenes Training: jede Übung höchstens einmal – also so viele Schritte, wie es Übungen gibt. */
 export const CUSTOM_MAX_STEPS = EXERCISES.length;

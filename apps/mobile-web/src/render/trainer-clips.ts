@@ -30,8 +30,12 @@ export interface TrainerClip {
 
 export const SQUAT_CLIP = "squat";
 
-/** Kniebeuge im Takt: eine Wiederholung je 3 s (wie der Countdown, PACE_SECONDS); halbe Kniebeuge nur bis 50 % Tiefe. */
-const SQUAT_MS = 3000;
+/**
+ * Übung → Ordner ihrer Bildschleife, wo er anders heißt: die Kniebeuge im Training läuft als Video-Schleife
+ * („squat-video“); die Einzelbilder nach Tiefe im Trainer-Ordner bleiben für die Kamera-Kniebeuge (folgt deiner Tiefe).
+ */
+const CLIP_FOLDER: Record<string, string> = { squat: "squat-video" };
+export const clipIdOf = (exerciseId: string) => CLIP_FOLDER[exerciseId] ?? exerciseId;
 
 export function clipFolder(trainer: string, clip: string): string {
   return clip === SQUAT_CLIP ? `arena/renders/${trainer}/` : `arena/renders/${trainer}/${clip}/`;
@@ -56,11 +60,11 @@ export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle">, ms:
 
 const cycles = new Map<string, Promise<number | null>>();
 /**
- * Dauer einer Wiederholung des Trainers in ms: eine Schleife seines Clips (meta.cycle; hin und zurück bei pingpong),
- * Kniebeuge und halbe Kniebeuge im festen Takt. null = kein Clip (dann zählt die App im Standardtakt).
+ * Dauer einer Wiederholung des Trainers in ms: eine Schleife seines Clips (meta.cycle; hin und zurück bei pingpong).
+ * null = kein Clip (dann zählt die App im Standardtakt).
  */
-export function repCycleMs(trainer: string, clip: string): Promise<number | null> {
-  if (clip === SQUAT_CLIP || clip === "half-squat") return Promise.resolve(SQUAT_MS);
+export function repCycleMs(trainer: string, exerciseId: string): Promise<number | null> {
+  const clip = clipIdOf(exerciseId);
   const key = `${trainer}/${clip}`;
   let p = cycles.get(key);
   if (!p) {
@@ -77,16 +81,11 @@ export function repCycleMs(trainer: string, clip: string): Promise<number | null
 }
 
 /**
- * Übung → Darstellung: die Kniebeuge-Bilder (nach Tiefe) oder eine eigene Bildschleife. Kniebeuge und halbe Kniebeuge
- * gehen im Takt hinunter und wieder hoch (die halbe bis 50 % Tiefe – dafür gibt es keine eigenen Bilder).
+ * Übung → Darstellung: ihre Bildschleife (aus einem durchgehenden Video – Kniebeuge und halbe Kniebeuge auch; die
+ * früheren Einzelbilder je Tiefe waren einzeln erzeugt und wirkten aneinandergereiht wie Zittern).
  */
-export function clipView(clip: TrainerClip): { kind: "squat"; depth: number } | { kind: "clip"; id: string; ms: number } {
-  if (clip.id === SQUAT_CLIP || clip.id === "half-squat") {
-    const p = (((clip.ms % SQUAT_MS) + SQUAT_MS) % SQUAT_MS) / SQUAT_MS;
-    const full = clip.id === SQUAT_CLIP ? 100 : 50;
-    return { kind: "squat", depth: (full / 2) * (1 - Math.cos(2 * Math.PI * p)) };
-  }
-  return { kind: "clip", id: clip.id, ms: clip.ms };
+export function clipView(clip: TrainerClip): { kind: "clip"; id: string; ms: number } {
+  return { kind: "clip", id: clipIdOf(clip.id), ms: clip.ms };
 }
 
 /**

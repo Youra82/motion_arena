@@ -51,7 +51,7 @@ function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | 
   const set = frameSet(trainer);
   const meta = set.meta;
   if (!meta || !set.images.length) return null;
-  const depth = view?.kind === "squat" ? view.depth : view ? 0 : flex;
+  const depth = view ? 0 : flex; // Übung lädt noch: Trainer steht ruhig
   let best = 0;
   for (let i = 1; i < meta.frames.length; i++) if (Math.abs(meta.frames[i]! - depth) < Math.abs(meta.frames[best]! - depth)) best = i;
   const img = set.images[best];

@@ -4,7 +4,7 @@ import { DEFAULT_ROOM, isRoomId } from "./render/rooms";
 import { DEFAULT_AVATAR, isAvatarId } from "./render/avatars";
 import { ARENA_ROOMS, isArenaRoom, type ArenaRoom } from "./arena/rooms";
 import { isAnswers, type Answers, type Step } from "./program/planner";
-import { CUSTOM_MAX_STEPS, exerciseById, REPLACED_IDS } from "./program/catalog";
+import { CUSTOM_MAX_STEPS, exerciseById, REMOVED_IDS } from "./program/catalog";
 
 /**
  * Speicherung auf dem Gerät (localStorage). Nichts wird übertragen.
@@ -200,11 +200,10 @@ export function saveProgram(p: StoredProgram | null): boolean {
   }
 }
 
-/** Schritt einer ersetzten Übung auf die neue ID umschreiben (siehe REPLACED_IDS). */
-const upgradeStep = (s: unknown): unknown => {
-  if (!s || typeof s !== "object") return s;
-  const id = (s as Record<string, unknown>).exerciseId;
-  return typeof id === "string" && REPLACED_IDS[id] ? { ...s, exerciseId: REPLACED_IDS[id] } : s;
+/** Schritt einer entfernten Übung (siehe REMOVED_IDS)? Solche Schritte fallen beim Laden still weg. */
+const isRemoved = (s: unknown): boolean => {
+  const id = s && typeof s === "object" ? (s as Record<string, unknown>).exerciseId : undefined;
+  return typeof id === "string" && REMOVED_IDS.has(id);
 };
 
 const isStep = (s: unknown): s is Step => {
@@ -219,7 +218,7 @@ const isStep = (s: unknown): s is Step => {
 export function loadCustom(): CustomWorkout | null {
   const v = read<Record<string, unknown>>(CUSTOM_KEY);
   if (!v || typeof v !== "object" || typeof v.name !== "string" || !Array.isArray(v.steps)) return null;
-  const steps = v.steps.map(upgradeStep).filter(isStep).slice(0, CUSTOM_MAX_STEPS);
+  const steps = v.steps.filter((s) => !isRemoved(s)).filter(isStep).slice(0, CUSTOM_MAX_STEPS);
   return steps.length ? { name: v.name.slice(0, 40) || "Mein Training", steps } : null;
 }
 
@@ -252,15 +251,19 @@ export function loadWorkout(): StoredWorkout | null {
   if (!v || typeof v !== "object" || !Array.isArray(v.steps)) return null;
   if (v.origin !== "program" && v.origin !== "custom" && v.origin !== "single") return null;
   const steps: StoredWorkoutStep[] = [];
-  for (const old of v.steps) {
-    const raw = upgradeStep(old);
+  let index = Number.isInteger(v.index) ? (v.index as number) : 0;
+  for (const [i, raw] of v.steps.entries()) {
+    if (isRemoved(raw)) {
+      if (i < index) index--; // die aktuelle Übung bleibt dieselbe
+      continue;
+    }
     if (!isStep(raw)) return null;
     const x = raw as unknown as Record<string, unknown>;
     const setsDone = Number.isInteger(x.setsDone) ? Math.max(0, Math.min(raw.sets, x.setsDone as number)) : 0;
     steps.push({ ...raw, setsDone, skipped: x.skipped === true });
   }
   if (!steps.length) return null;
-  const index = Number.isInteger(v.index) ? Math.max(0, Math.min(steps.length, v.index as number)) : 0;
+  index = Math.max(0, Math.min(steps.length, index));
   return {
     origin: v.origin,
     title: typeof v.title === "string" ? v.title.slice(0, 60) : "Training",

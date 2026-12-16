@@ -1190,7 +1190,7 @@
   flex-direction: column;
 }
 .nx-build-name b {
-  /* lange Namen (z. B. „Schulterblätter zusammenziehen“) mit Trennstrich umbrechen statt in die Knöpfe zu laufen */
+  /* lange Namen (z. B. „Liegestütz auf den Knien“) mit Trennstrich umbrechen statt in die Knöpfe zu laufen */
   -webkit-hyphens: auto;
   hyphens: auto;
   overflow-wrap: anywhere;

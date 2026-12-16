@@ -80,7 +80,7 @@ export const ALL_WEEKDAYS: Weekday[] = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"
 const POOL: Record<SlotKind, string[]> = {
   beine: ["squat", "glute-bridge", "lunge", "side-leg-raise", "half-squat"],
   rumpf: ["plank", "dead-bug", "bird-dog", "side-plank"],
-  oberkoerper: ["knee-pushup", "lateral-raise", "scap-squeeze", "chest-press"],
+  oberkoerper: ["knee-pushup", "plank", "arm-circles", "side-plank", "bird-dog"],
   ganzkoerper: ["squat", "knee-pushup", "plank", "glute-bridge", "jumping-jack", "dead-bug"],
   ausdauer: ["jumping-jack", "high-knees", "burpee-light", "squat", "step-jack"],
   mobilitaet: ["cat-cow", "hip-circles", "shoulder-circles", "bird-dog"],
@@ -92,8 +92,7 @@ const SWAP: Record<string, string[]> = {
   lunge: ["side-leg-raise", "glute-bridge"],
   plank: ["dead-bug", "bird-dog"],
   "side-plank": ["bird-dog", "dead-bug"],
-  "knee-pushup": ["chest-press", "scap-squeeze"],
-  "lateral-raise": ["scap-squeeze"],
+  "knee-pushup": ["bird-dog", "arm-circles"],
   "jumping-jack": ["step-jack", "high-knees"],
   "burpee-light": ["step-jack", "high-knees"],
 };

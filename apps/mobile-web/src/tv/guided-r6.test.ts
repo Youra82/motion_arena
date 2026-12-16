@@ -5,14 +5,14 @@ import { tvStateFrom } from "./phone-link";
 import { useApp, type GuidedView } from "../store";
 
 const guided: GuidedView = {
-  name: "Schattenboxen",
+  name: "Knieheben im Stand",
   set: "Satz 1 von 2",
   phase: "work",
   big: "27",
   unit: "s",
   caption: "Durchhalten – sauber bleiben",
-  cues: ["Locker auf den Fußballen", "Fäuste vor dem Kinn", "Schläge aus der Hüfte"],
-  ex: "shadow-boxing",
+  cues: ["Aufrecht stehen", "Knie abwechselnd bis Hüfthöhe", "Arme schwingen mit"],
+  ex: "high-knees",
   moveMs: 3200,
   moving: true,
 };
