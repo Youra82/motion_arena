@@ -4,7 +4,7 @@ import { DEFAULT_ROOM, isRoomId } from "./render/rooms";
 import { DEFAULT_AVATAR, isAvatarId } from "./render/avatars";
 import { ARENA_ROOMS, isArenaRoom, type ArenaRoom } from "./arena/rooms";
 import { isAnswers, type Answers, type Step } from "./program/planner";
-import { exerciseById, REPLACED_IDS } from "./program/catalog";
+import { CUSTOM_MAX_STEPS, exerciseById, REPLACED_IDS } from "./program/catalog";
 
 /**
  * Speicherung auf dem Gerät (localStorage). Nichts wird übertragen.
@@ -219,7 +219,7 @@ const isStep = (s: unknown): s is Step => {
 export function loadCustom(): CustomWorkout | null {
   const v = read<Record<string, unknown>>(CUSTOM_KEY);
   if (!v || typeof v !== "object" || typeof v.name !== "string" || !Array.isArray(v.steps)) return null;
-  const steps = v.steps.map(upgradeStep).filter(isStep).slice(0, 12);
+  const steps = v.steps.map(upgradeStep).filter(isStep).slice(0, CUSTOM_MAX_STEPS);
   return steps.length ? { name: v.name.slice(0, 40) || "Mein Training", steps } : null;
 }
 

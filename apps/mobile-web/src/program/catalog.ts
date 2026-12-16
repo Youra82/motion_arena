@@ -98,6 +98,9 @@ const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 /** Ersetzte Übungen: alte ID → neue, damit gespeicherte Workouts und ein laufendes Training weiter laden. */
 export const REPLACED_IDS: Readonly<Record<string, string>> = { "wall-pushup": "chest-press" };
 
+/** Eigenes Training: jede Übung höchstens einmal – also so viele Schritte, wie es Übungen gibt. */
+export const CUSTOM_MAX_STEPS = EXERCISES.length;
+
 export function exerciseById(id: string): Exercise | undefined {
   return BY_ID.get(id);
 }

@@ -32,7 +32,7 @@ import {
 } from "./persist";
 import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
 import { unlockAudio } from "./audio";
-import { exerciseById } from "./program/catalog";
+import { CUSTOM_MAX_STEPS, exerciseById } from "./program/catalog";
 
 /** Hauptbereiche (untere Navigation), Programm-Seiten, Live-Training und Ergebnis. */
 export type Screen =
@@ -423,7 +423,7 @@ export const actions = {
     const e = exerciseById(exerciseId);
     if (!e) return;
     const cur = useApp.getState().custom ?? { name: "Mein Training", steps: [] };
-    if (!cur.steps.some((s) => s.exerciseId === exerciseId) && cur.steps.length < 12) {
+    if (!cur.steps.some((s) => s.exerciseId === exerciseId) && cur.steps.length < CUSTOM_MAX_STEPS) {
       const step: Step = e.measure === "reps" ? { exerciseId, sets: 3, reps: 10 } : { exerciseId, sets: 2, seconds: 30 };
       actions.saveCustom({ ...cur, steps: [...cur.steps, step] });
     }

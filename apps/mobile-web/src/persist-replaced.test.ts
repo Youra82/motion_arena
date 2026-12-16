@@ -17,3 +17,11 @@ it("lädt ein laufendes Training mit ersetzter Übung weiter", () => {
   const w = loadWorkout();
   expect(w?.steps[0]).toMatchObject({ exerciseId: "chest-press", setsDone: 2 });
 });
+
+it("eigenes Training: alle Übungen wählbar (keine 12er-Grenze mehr)", async () => {
+  const { EXERCISES, CUSTOM_MAX_STEPS } = await import("./program/catalog");
+  expect(CUSTOM_MAX_STEPS).toBe(EXERCISES.length);
+  const steps = EXERCISES.map((e) => (e.measure === "reps" ? { exerciseId: e.id, sets: 2, reps: 10 } : { exerciseId: e.id, sets: 1, seconds: 30 }));
+  stub("motion-arena.custom.v1", { name: "Alles", steps });
+  expect(loadCustom()?.steps).toHaveLength(EXERCISES.length);
+});

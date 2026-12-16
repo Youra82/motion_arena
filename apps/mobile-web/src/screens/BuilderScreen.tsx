@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ICONS, Icon, MainLayout } from "../components/common";
 import { actions, useApp } from "../store";
-import { exerciseById, type Exercise } from "../program/catalog";
+import { CUSTOM_MAX_STEPS, exerciseById, type Exercise } from "../program/catalog";
 import { EXERCISE_GROUPS, exercisesIn } from "../program/groups";
 import { Sheet } from "../components/Sheet";
 import { sessionMinutes, type Step } from "../program/planner";
@@ -42,7 +42,7 @@ export function BuilderScreen() {
     setW((x) => ({ ...x, steps }));
   };
   const used = new Set(w.steps.map((s) => s.exerciseId));
-  const full = w.steps.length >= 12;
+  const full = w.steps.length >= CUSTOM_MAX_STEPS;
   const isWarmup = (id: string) => exerciseById(id)?.area === "Aufwärmen";
   // Aufwärm-Übungen kommen an den Anfang (hinter die schon gewählten), alles andere ans Ende
   const add = (e: Exercise) => {
@@ -148,7 +148,7 @@ export function BuilderScreen() {
       <button className="btn add-ex-btn" disabled={full} onClick={() => setAdding(true)}>
         <span aria-hidden="true">+</span> Übung hinzufügen
       </button>
-      {full && <p className="muted small">Höchstens 12 Übungen pro Training.</p>}
+      {full && <p className="muted small">Alle Übungen sind schon im Training.</p>}
 
       <StageCard />
 
