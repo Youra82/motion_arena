@@ -258,7 +258,7 @@ export function explain(plan: Plan): string[] {
   out.push(
     sessionHasTracked(plan)
       ? "Kniebeugen zählt und bewertet die Kamera; die anderen Übungen führst du mit Anleitung und Timer aus."
-      : "Der Trainer macht jede Übung vor – du machst mit, im Takt und mit Countdown.",
+      : "Der Trainer macht jede Übung vor – du machst mit: Wiederholungen werden in seinem Takt gezählt, Zeitübungen laufen mit Countdown.",
   );
   return out;
 }

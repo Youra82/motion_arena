@@ -3,6 +3,8 @@ import { actions, useApp, type GuidedView } from "../store";
 import { exerciseById } from "../program/catalog";
 import { PACE_SECONDS } from "../program/planner";
 import { sideSwitchMs } from "../program/sides";
+import { avatarById } from "../render/avatars";
+import { repCycleMs } from "../render/trainer-clips";
 import { signal, tickLate, type Signal } from "../signals";
 import { preloadVoice, say, stopVoice, voiceBusy } from "../voice";
 import { FIXED, doseText, restParts, whatParts } from "../voice-phrases";
@@ -23,6 +25,7 @@ export function GuidedRunner() {
   const run = useApp((s) => s.workout);
   const auto = useApp((s) => s.settings.autoFlow);
   const engineReady = useApp((s) => s.engineStatus === "running");
+  const trainer = useApp((s) => s.settings.trainer);
   const step = run && run.index < run.steps.length ? run.steps[run.index]! : null;
   const e = step ? exerciseById(step.exerciseId) : undefined;
 
@@ -37,11 +40,27 @@ export function GuidedRunner() {
   /** Pausiert: Restzeit (Timer) bzw. bisher vergangene Zeit (Takt) in ms. */
   const [frozen, setFrozen] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  /** Dauer einer Wiederholung (ms) – so lange wie eine Wiederholung des Trainers in seinem Clip, damit die Zahl mit
+   *  ihm mitzählt; ohne Clip der Standardtakt. */
+  const [repMs, setRepMs] = useState(PACE_SECONDS * 1000);
   /** Bereits gegebene Signale dieser Phase (jedes nur einmal). */
   const signaled = useRef(new Set<string>());
 
   const setKey = run && step ? `${run.index}:${step.setsDone}` : "";
   const timed = !!step?.seconds;
+
+  // Takt des Trainers für diese Übung laden (meta.json des Clips, schon in der Bereit-Phase)
+  const exId = e?.id;
+  useEffect(() => {
+    if (!exId || timed) return;
+    let alive = true;
+    void repCycleMs(trainer, exId).then((ms) => {
+      if (alive) setRepMs(ms ?? PACE_SECONDS * 1000);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [trainer, exId, timed]);
 
   const speak = (t: string | string[]) => {
     if (useApp.getState().settings.voice) say(t);
@@ -106,9 +125,11 @@ export function GuidedRunner() {
     beep("start");
   };
 
-  // Wiederholungen im Takt: Satzdauer = Wiederholungen × Takt – angezeigt wird nur der Countdown in Sekunden
-  const repsMs = !timed && step ? (step.reps ?? 0) * PACE_SECONDS * 1000 : 0;
-  const repsRemain = (elapsedMs: number) => String(Math.max(0, Math.ceil((repsMs - elapsedMs) / 1000)));
+  // Wiederholungen im Takt des Trainers: Satzdauer = Wiederholungen × seine Wiederholungsdauer; angezeigt wird die Zahl
+  // der geschafften Wiederholungen (zählt hoch, sobald er eine beendet hat)
+  const reps = step?.reps ?? 0;
+  const repsMs = !timed && step ? reps * repMs : 0;
+  const repsDone = (elapsedMs: number) => String(Math.min(reps, Math.max(0, Math.floor(elapsedMs / repMs))));
   /** Restzeit der laufenden Phase in ms (Bereitmachen, Pause, Timer oder Takt). */
   const leftMs = phase === "work" && !timed ? repsMs - (now - startAt) : deadline - now;
   const remain = Math.max(0, Math.ceil(leftMs / 1000));
@@ -123,7 +144,7 @@ export function GuidedRunner() {
   }, [ticking, fine]);
 
   // Einseitige Übung: ab hier (Bewegungszeit im Satz) die andere Seite
-  const switchMs = step && e ? sideSwitchMs(step, e.sides) : null;
+  const switchMs = step && e ? sideSwitchMs(step, e.sides, repMs) : null;
   /** Gesamtdauer der laufenden Phase in s (fürs Ticken: nicht gleich nach dem Startton). */
   const total = phase === "work" ? (timed ? step?.seconds ?? 0 : repsMs / 1000) : Infinity;
   const moved = phase === "work" ? (timed ? (step?.seconds ?? 0) * 1000 - (deadline - now) : now - startAt) : 0;
@@ -139,7 +160,8 @@ export function GuidedRunner() {
         beep("ende");
         actions.guidedSetDone();
       } else if (switchMs !== null && moved >= switchMs && !signaled.current.has("side")) beepOnce("side", "seite");
-      else if (remain <= 10 && remain < total - 2 && !(switchMs !== null && Math.abs(moved - switchMs) < 1500)) beepOnce(`w${remain}`, "tick");
+      // Ticken nur beim Zeit-Countdown – bei Wiederholungen zählt die Anzeige mit dem Trainer
+      else if (timed && remain <= 10 && remain < total - 2 && !(switchMs !== null && Math.abs(moved - switchMs) < 1500)) beepOnce(`w${remain}`, "tick");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remain, leftMs <= 0, phase, phaseKey, switchMs !== null && moved >= switchMs]);
@@ -180,7 +202,7 @@ export function GuidedRunner() {
             ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
             ...(switchMs !== null ? { mirror: (phase === "work" || phase === "paused") && moveMs >= switchMs } : {}),
           };
-          const pace = `Takt: alle ${PACE_SECONDS} s eine Wiederholung`;
+          const pace = `Wiederholungen – im Takt mit ${avatarById(trainer).name}`;
           switch (phase) {
             case "ready":
               return {
@@ -199,11 +221,11 @@ export function GuidedRunner() {
             case "work":
               return timed
                 ? { ...base, big: String(remain), unit: "s", caption: "Durchhalten – sauber bleiben" }
-                : { ...base, big: repsRemain(now - startAt), unit: "s", caption: pace };
+                : { ...base, big: repsDone(now - startAt), unit: `/${reps}`, caption: pace };
             case "paused":
               return timed
                 ? { ...base, big: String(Math.ceil(frozen / 1000)), unit: "s", caption: "Pausiert" }
-                : { ...base, big: repsRemain(frozen), unit: "s", caption: "Pausiert" };
+                : { ...base, big: repsDone(frozen), unit: `/${reps}`, caption: "Pausiert" };
             default:
               return { ...base, big: "", unit: "", caption: `Bereit, wenn du es bist – ${doseText(step)}` };
           }

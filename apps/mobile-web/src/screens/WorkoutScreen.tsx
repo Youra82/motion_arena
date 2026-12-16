@@ -193,7 +193,7 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
           </div>
           <div className="nx-auto-text">
             <strong>{resting ? "Pause" : "Gleich geht’s los"}</strong>
-            <span>{e.tracked ? "Dann startet die Kamera" : step.seconds ? "Dann geht’s in den Raum – mit Timer" : "Dann geht’s in den Raum – die Stimme zählt im Takt"}</span>
+            <span>{e.tracked ? "Dann startet die Kamera" : step.seconds ? "Dann geht’s in den Raum – mit Timer" : "Dann geht’s in den Raum – gezählt wird im Takt des Trainers"}</span>
           </div>
           <div className="nx-auto-actions">
             <button className="btn btn-primary" onClick={begin}>

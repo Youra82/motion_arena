@@ -54,6 +54,28 @@ export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle">, ms:
   return Math.min(n - 1, Math.floor(p * n));
 }
 
+const cycles = new Map<string, Promise<number | null>>();
+/**
+ * Dauer einer Wiederholung des Trainers in ms: eine Schleife seines Clips (meta.cycle; hin und zurück bei pingpong),
+ * Kniebeuge und halbe Kniebeuge im festen Takt. null = kein Clip (dann zählt die App im Standardtakt).
+ */
+export function repCycleMs(trainer: string, clip: string): Promise<number | null> {
+  if (clip === SQUAT_CLIP || clip === "half-squat") return Promise.resolve(SQUAT_MS);
+  const key = `${trainer}/${clip}`;
+  let p = cycles.get(key);
+  if (!p) {
+    p = fetch(`${import.meta.env.BASE_URL}${clipFolder(trainer, clip)}meta.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<ClipMeta>) : null))
+      .then((m) => (m?.cycle && m.mode !== "hold" && m.frames.length > 1 ? Math.round(m.cycle * 1000) : null))
+      .catch(() => {
+        cycles.delete(key); // später nochmal versuchen
+        return null;
+      });
+    cycles.set(key, p);
+  }
+  return p;
+}
+
 /**
  * Übung → Darstellung: die Kniebeuge-Bilder (nach Tiefe) oder eine eigene Bildschleife. Kniebeuge und halbe Kniebeuge
  * gehen im Takt hinunter und wieder hoch (die halbe bis 50 % Tiefe – dafür gibt es keine eigenen Bilder).
