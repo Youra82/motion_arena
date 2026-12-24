@@ -2,7 +2,7 @@
  * Die 20 Trainingsräume teilen ihre Motive mit dem Studio-Katalog. Während ein Motiv lädt oder offline noch nicht
  * vorliegt, zeichnet Canvas eine lokale Ersatzkulisse. Die Lichtreaktion folgt den Trainingsphasen.
  */
-import { conceptImage, drawCover, portraitCrop, roomBackdropFor, usesPortrait } from "./concept-art";
+import { conceptImage, portraitCrop, roomBackdropFor, usesPortrait, wideFit } from "./concept-art";
 
 export type SceneKind =
   | "studio"
@@ -790,6 +790,9 @@ export function paintRoom(ctx: C, r: RoomDef, w: number, h: number): void {
 
 /** Vorgerenderte Szenen (je Raum und Größe), damit pro Bild nur kopiert wird. */
 const cache = new Map<string, HTMLCanvasElement>();
+/** „Lebombo“ (heller Raum aus dem 3D-Teil) für die gezeichneten Ansichten; gehört nicht zu den 20 Studio-Räumen. */
+export const LEBOMBO: RoomDef = { ...ROOMS[0]!, id: "lebombo", nr: 0, name: "Lebombo", focus: "", light: "#ffe9cf" };
+
 const MAX_CACHE = 3;
 
 export function roomCanvas(r: RoomDef, w: number, h: number): HTMLCanvasElement {
@@ -818,7 +821,10 @@ export function drawRoom(ctx: C, r: RoomDef, w: number, h: number, light = 0): v
     const c = portraitCrop(r.nr, w / h);
     const { naturalWidth: iw, naturalHeight: ih } = artwork;
     ctx.drawImage(artwork, c.x * iw, c.y * ih, c.w * iw, c.h * ih, 0, 0, w, h);
-  } else if (artwork?.naturalWidth) drawCover(ctx, artwork, w, h);
+  } else if (artwork?.naturalWidth) {
+    const p = wideFit(r.nr, artwork.naturalWidth, artwork.naturalHeight, w, h);
+    ctx.drawImage(artwork, p.x, p.y, p.w, p.h);
+  }
   else ctx.drawImage(roomCanvas(r, w, h), 0, 0, w, h);
   // Lesbarkeit der Figur: Raum leicht abdunkeln (Figur und HUD bleiben im Vordergrund)
   ctx.fillStyle = artwork?.naturalWidth ? "rgba(8,14,16,0.12)" : "rgba(8,14,16,0.28)";

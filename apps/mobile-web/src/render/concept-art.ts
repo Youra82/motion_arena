@@ -12,6 +12,7 @@ const wideBackdrops: Record<number, string> = {
  * Gemessen an den Hintergründen in `public/arena/concepts/` (16:9-Ausschnitt); Bezug ist das Core Studio.
  */
 export const ROOM_GROUND: Record<number, { player: number; trainer: number }> = {
+  0: { player: 0.72, trainer: 0.68 }, // Lebombo
   1: { player: 0.714, trainer: 0.662 },
   2: { player: 0.74, trainer: 0.69 },
   3: { player: 0.84, trainer: 0.80 },
@@ -54,6 +55,7 @@ export function backdropZoom(number: number): number {
 }
 
 export function roomBackdrop(number: number): string {
+  if (number === 0) return `${import.meta.env.BASE_URL}arena/lebombo.jpg`;
   const wide = wideBackdrops[number];
   const filename = wide ? `${wide}.webp` : `live/${String(number).padStart(2, "0")}.webp`;
   return `${import.meta.env.BASE_URL}arena/concepts/${filename}`;
@@ -87,6 +89,22 @@ export function portraitCrop(number: number, aspect: number): { x: number; y: nu
   const h = Math.min(1, PORTRAIT_ASPECT / aspect);
   const ground = PORTRAIT_GROUND[number]!.player;
   return { x: (1 - w) / 2, y: Math.max(0, Math.min(1 - h, ground - ground * h)), w, h };
+}
+
+/**
+ * Breites Raumbild in den gezeichneten Ansichten: füllt die Fläche; liegt der Boden tief, wird es etwas vergrößert und
+ * unten verankert, damit die Füße über der Bedienleiste stehen. `floor` = Bodenhöhe auf dem Bildschirm (Pixel).
+ */
+export function wideFit(number: number, iw: number, ih: number, w: number, h: number): { x: number; y: number; w: number; h: number; floor: number } {
+  const ground = ROOM_GROUND[number]?.player ?? 0.85;
+  const cover = Math.max(w / iw, h / ih);
+  const centered = (h - ih * cover) / 2 + ground * ih * cover;
+  const FLOOR = 0.76;
+  const zoom = centered <= h * FLOOR ? 1 : Math.min(1.6, Math.max(1, ((1 - FLOOR) * h) / ((1 - ground) * ih * cover)));
+  const dw = iw * cover * zoom;
+  const dh = ih * cover * zoom;
+  const y = centered <= h * FLOOR ? (h - dh) / 2 : h - dh;
+  return { x: (w - dw) / 2, y, w: dw, h: dh, floor: y + ground * dh };
 }
 
 const catalogueImages = new Map<string, HTMLImageElement>();

@@ -15,7 +15,7 @@ import { trainedLoad } from "../program/muscles";
 import { GUIDE_CYCLE_MS, activeTimeMs, squatFlex } from "../arena/metrics";
 import { drawTrainerBeside } from "../render/trainer-beside";
 import { ClipClock, type TrainerClip } from "../render/trainer-clips";
-import { roomById } from "../render/rooms";
+import { LEBOMBO, roomById } from "../render/rooms";
 import { hasLiveStage } from "../view-modes";
 import { avatarById } from "../render/avatars";
 import { DemoSource } from "./demo";
@@ -32,13 +32,14 @@ const DEMO_STEP_MS = 33;
 const DEMO_CATCH_UP_MS = 220;
 const CANCELLED = Symbol("cancelled");
 /** Ansichten, die die Personenmaske brauchen (kostet Rechenzeit, daher nur dann). */
-const needsMask = (m: ViewMode) => m === "silhouette" || m === "hybrid" || m === "arena";
+const needsMask = (m: ViewMode) => m === "silhouette" || m === "hybrid" || m === "echtbild" || m === "arena";
 
 /**
  * Verbindet Quelle (Kamera oder Demo) → Pose-Erkennung → Merkmale → Kalibrierung/Zähler → Store,
  * und zeichnet jedes Bild. Logik liegt in den Paketen; hier nur Ablaufsteuerung.
  */
 export class LiveEngine {
+  private maskAt = 0;
   private readonly bar = { w: 0, h: 0, at: -Infinity, top: 0 };
   private besideWarned = false;
   private clipClock = new ClipClock();
@@ -252,6 +253,7 @@ export class LiveEngine {
       landmarks = det.landmarks;
       worldLandmarks = det.worldLandmarks;
       this.mask = det.mask;
+      this.maskAt = now;
       aspect = this.video.videoWidth / this.video.videoHeight;
     } else if (this.demo) {
       const d = this.demo.frame(now);
@@ -422,11 +424,12 @@ export class LiveEngine {
         ctx,
         v,
         mode: state.viewMode === "arena" ? "hologramm" : state.viewMode,
-        room: roomById(state.settings.room),
+        room: state.settings.arenaRoom === "lebombo" ? LEBOMBO : roomById(state.settings.room),
         avatar: avatarById(state.settings.avatar),
         video: this.source === "camera" ? this.video : null,
         landmarks: pose,
         mask: needsMask(state.viewMode) ? this.mask : null,
+        maskAt: this.maskAt,
         trail: state.viewMode === "spur" ? this.trail : [],
         bodyLoad: this.lastBodyLoad,
         jointSpeeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : null,
@@ -438,7 +441,7 @@ export class LiveEngine {
       if (state.liveMode !== "analysis") {
         const session = useApp.getState().session;
         const guide = state.liveMode === "squat" && session.status === "running" ? squatFlex((activeTimeMs(session, now) % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94) : 0;
-        const real = this.source === "camera" && (state.viewMode === "echtbild" || state.viewMode === "hybrid");
+        const real = this.source === "camera" && !!fit?.camera;
         // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
         try {
           drawTrainerBeside(ctx, v, fit, state.settings.trainer, guide, now, real, clip, this.clearBottom(now));

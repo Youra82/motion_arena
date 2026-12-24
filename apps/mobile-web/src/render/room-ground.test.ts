@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PORTRAIT_GROUND, ROOM_GROUND, ROOM_PLATFORM, backdropZoom, portraitCrop, roomBackdropFor, usesPortrait } from "./concept-art";
+import { PORTRAIT_GROUND, ROOM_GROUND, ROOM_PLATFORM, backdropZoom, portraitCrop, roomBackdropFor, usesPortrait, wideFit } from "./concept-art";
 import { ROOMS } from "./rooms";
 
 /** Figuren müssen in jedem Raumbild auf dem Boden stehen – nie schweben, nie hinter Banner/Leiste verschwinden. */
@@ -41,6 +41,19 @@ describe("Standhöhe je Raumbild", () => {
       }
       // Querformat, Fernseher: das breite Bild
       expect(roomBackdropFor(nr, 16 / 9)).not.toContain("/hoch/");
+    }
+  });
+
+  it("Breites Bild in gezeichneten Ansichten: füllt die Fläche, Füße bleiben auch quer über der Leiste", () => {
+    for (const r of ROOMS) {
+      for (const [w, h] of [[896, 414], [740, 360], [1280, 800], [1920, 1080]] as const) {
+        const p = wideFit(r.nr, 2304, 1208, w, h);
+        expect(p.x, r.name).toBeLessThanOrEqual(0.01);
+        expect(p.y, r.name).toBeLessThanOrEqual(0.01);
+        expect(p.x + p.w, r.name).toBeGreaterThanOrEqual(w - 0.01);
+        expect(p.y + p.h, r.name).toBeGreaterThanOrEqual(h - 0.01);
+        expect(p.floor / h, r.name).toBeLessThanOrEqual(0.83);
+      }
     }
   });
 

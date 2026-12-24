@@ -117,7 +117,7 @@ export function LiveScreen() {
         {engineStatus === "running" && <span className="chip muted" title="Bilder pro Sekunde der Körpererkennung">{hud.fps} fps</span>}
       </div>
 
-      {hasLiveStage(viewMode, avatar) && <StagePicker />}
+      {(liveMode !== "analysis" || hasLiveStage(viewMode, avatar)) && <StagePicker />}
 
       <div className="live-consent">
         <TvVideoConsent />

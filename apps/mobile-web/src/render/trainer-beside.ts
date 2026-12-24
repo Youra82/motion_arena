@@ -64,7 +64,7 @@ function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | 
  * der Leuchtring bleiben ganz im Bild; breite Übungen (Arme zur Seite, liegend) werden kleiner statt zur Mitte zu rücken.
  * `bottom` = Oberkante der Knopfleiste: Füße und Ring stehen darüber.
  */
-export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | "oy" | "dw" | "dh">, meta: Pick<ClipMeta, "size" | "standPx" | "anchorX" | "ringPx">, bottom = v.ch): { x: number; feetY: number; height: number } {
+export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | "oy" | "dw" | "dh"> & { camera?: boolean }, meta: Pick<ClipMeta, "size" | "standPx" | "anchorX" | "ringPx">, bottom = v.ch): { x: number; feetY: number; height: number } {
   const portrait = v.cw < v.ch;
   // Ausdehnung links/rechts der Fußmitte je Standhöhe (Bilder sind nicht mittig zugeschnitten; Ring samt Schein)
   const ring = ringRadius(meta) * 1.1;
@@ -76,7 +76,8 @@ export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | 
   const x0 = Math.max(0, f.ox);
   const x1 = Math.min(v.cw, f.ox + f.dw);
   // höchstens dieser Anteil der Breite gehört dem Trainer
-  const share = portrait ? 0.62 : 0.45;
+  // (in der Arena stehst du links, dort darf er etwas breiter werden)
+  const share = portrait ? (f.camera === false ? 0.7 : 0.62) : 0.45;
   // (über den Kopf gehobene Arme brauchen bis zum 1,2-Fachen der Standhöhe – auch über einer hohen Knopfleiste)
   const height = Math.min((bottom * 0.94) / 1.3, v.ch * (portrait ? 0.38 : 0.5), f.dh * 0.62, ((x1 - x0) * share) / (left + right + 2 * MARGIN));
   // Fußhöhe: über der Knopfleiste, der flache Ring ragt noch etwas unter die Füße

@@ -5,7 +5,7 @@ export const LOOK_NOTE: Record<Exclude<ViewMode, "avatar">, string> = {
   arena: "Dein Umriss als Hologramm neben dem Trainer",
   hologramm: "Deine Figur aus blauem Licht",
   muskel: "Trainierte Muskeln leuchten rot und gelb",
-  echtbild: "Du selbst im Kamerabild",
+  echtbild: "Du selbst, mitten in der Arena",
   hybrid: "Halb Kamerabild, halb Hologramm",
   silhouette: "Dein Umriss in einer Farbe",
   skelett: "Nur Gelenke und Linien",

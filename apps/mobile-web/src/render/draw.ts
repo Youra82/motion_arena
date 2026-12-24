@@ -1,6 +1,6 @@
 import { LM, SKELETON_EDGES, type Landmark } from "@motion-arena/shared";
-import { drawRoom, type RoomDef } from "./rooms";
-import { PORTRAIT_GROUND, ROOM_GROUND, conceptImage, portraitCrop, roomBackdrop, usesPortrait } from "./concept-art";
+import { drawRoom, withAlpha, type RoomDef } from "./rooms";
+import { PORTRAIT_GROUND, ROOM_GROUND, conceptImage, portraitCrop, roomBackdrop, usesPortrait, wideFit } from "./concept-art";
 import { drawAvatar, type AvatarDef } from "./avatars";
 import type { ViewMode } from "../store";
 import { bodyMesh, bodyShape, type Pt } from "./body-shapes";
@@ -90,6 +90,8 @@ export interface DrawInput {
   ring: RingState;
   /** Training: rechts neben dir steht der Trainer – du stehst dann links der Mitte. */
   besideTrainer?: boolean;
+  /** Zeitpunkt der Maske: Ausschnitt und Kamerabild stammen dann aus demselben Moment (kein nachlaufender Rand). */
+  maskAt?: number;
 }
 
 const VIS = 0.5;
@@ -147,6 +149,75 @@ function matte(mask: HTMLCanvasElement, video?: HTMLVideoElement): HTMLCanvasEle
   }
   ctx.globalCompositeOperation = "source-over";
   return c;
+}
+
+const CUT_MAX = 960;
+const cut = { canvas: null as HTMLCanvasElement | null, at: Number.NaN, missingSince: null as number | null };
+
+/** Echtbild in der Arena: Person deckend und mit sauberem Rand aus dem Kamerabild geschnitten, leicht im Licht des Raums. */
+function personCutout(mask: HTMLCanvasElement, video: HTMLVideoElement, at: number, light: string): HTMLCanvasElement | null {
+  if (!mask.width || !mask.height || typeof document === "undefined") return null;
+  const c = (cut.canvas ??= document.createElement("canvas"));
+  const s = Math.min(1, CUT_MAX / Math.max(mask.width, mask.height));
+  const w = Math.max(1, Math.round(mask.width * s));
+  const h = Math.max(1, Math.round(mask.height * s));
+  if (c.width === w && c.height === h && cut.at === at) return c;
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  const g = c.getContext("2d");
+  if (!g) return null;
+  g.globalCompositeOperation = "source-over";
+  g.clearRect(0, 0, w, h);
+  g.drawImage(mask, 0, 0, w, h);
+  // Rand schärfen: Deckkraft quadrieren (Saum weg), dann mehrfach übereinander (Körper ganz deckend – die Maske selbst
+  // erreicht nur ~90 %)
+  g.globalCompositeOperation = "destination-in";
+  g.drawImage(mask, 0, 0, w, h);
+  g.globalCompositeOperation = "source-over";
+  g.drawImage(c, 0, 0);
+  g.drawImage(c, 0, 0);
+  g.globalCompositeOperation = "source-in";
+  g.drawImage(video, 0, 0, w, h);
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = withAlpha(light, 0.06);
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = "source-over";
+  cut.at = at;
+  return c;
+}
+
+const smooth = { fit: null as Fit | null, at: 0, fullAt: -1e9 };
+
+/**
+ * Wohin mit der ausgeschnittenen Person? Ganz im Bild: auf den Raumboden neben den Trainer. Nur teilweise zu sehen (nah
+ * am Handy): groß im Vordergrund, unten am Bildrand – so schwebt kein abgeschnittener Oberkörper im Raum.
+ */
+function cutoutFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, now: number): Fit & { standing: boolean } {
+  let target = roomFit(v, base, lms, room, now, true);
+  let standing = target !== base;
+  const fresh = !smooth.fit || now - smooth.at > 600 || now < smooth.at;
+  if (standing) smooth.fullAt = now;
+  else if (!fresh && now - smooth.fullAt < 700) {
+    // Füße kurz nicht erkannt: Größe halten statt hin- und herspringen
+    smooth.at = now;
+    return { ...smooth.fit!, standing: true };
+  } else {
+    const near = besideFit(v);
+    const k = Math.max(1, (v.ch * 0.8) / near.dh);
+    const dw = near.dw * k;
+    const dh = near.dh * k;
+    const px = (toPx(lms[LM.LEFT_SHOULDER]!, v, near)[0] + toPx(lms[LM.RIGHT_SHOULDER]!, v, near)[0]) / 2;
+    const ox = k > 1 ? v.cw * 0.36 - ((px - near.ox) / near.dw) * dw : near.ox;
+    target = { ox, oy: v.ch - dh, dw, dh };
+    standing = false;
+  }
+  const a = fresh ? 1 : 1 - Math.exp(-Math.max(0, now - smooth.at) / 90);
+  const p = smooth.fit ?? target;
+  smooth.fit = { ox: p.ox + (target.ox - p.ox) * a, oy: p.oy + (target.oy - p.oy) * a, dw: p.dw + (target.dw - p.dw) * a, dh: p.dh + (target.dh - p.dh) * a };
+  smooth.at = now;
+  return { ...smooth.fit, standing };
 }
 
 /** Zeichnet die leuchtend grüne Personenmaske des Detektors passend zum Kamerabild. */
@@ -767,7 +838,7 @@ export function usablePose(raw: Landmark[] | null, v: Viewport, f: Fit): Landmar
   return torso >= 4 ? lms : null;
 }
 
-/** Bodenlinie (Canvas-y) im Raumbild – mit demselben Zuschnitt wie drawCover. */
+/** Bodenlinie (Canvas-y) im Raumbild – mit demselben Zuschnitt wie drawRoom. */
 export function roomFloorY(room: RoomDef, w: number, h: number): number {
   if (usesPortrait(room.nr, w / h)) {
     const c = portraitCrop(room.nr, w / h);
@@ -776,9 +847,7 @@ export function roomFloorY(room: RoomDef, w: number, h: number): number {
   const ground = ROOM_GROUND[room.nr]?.player ?? 0.85;
   const img = typeof Image === "function" ? conceptImage(roomBackdrop(room.nr)) : null;
   if (!img?.naturalWidth) return h * ground;
-  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const dh = img.naturalHeight * scale;
-  return (h - dh) / 2 + ground * dh;
+  return wideFit(room.nr, img.naturalWidth, img.naturalHeight, w, h).floor;
 }
 
 /** Standhöhe der Person (Pixel bei Grund-Zuschnitt): Höchstwert der letzten 3 s – Kniebeugen und Abstand ändern die Größe nicht. */
@@ -816,7 +885,7 @@ export function roomFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, 
  * Zeichnet eine Ansicht; liefert die Fläche, auf der der Trainer daneben steht: das Kamerabild oder – vor einem
  * Trainingsraum – der ganze Bildschirm mit dem Raumboden (nicht der auf die Person verkleinerte Ausschnitt).
  */
-export function drawFrame(d: DrawInput): Fit {
+export function drawFrame(d: DrawInput): Fit & { camera?: boolean } {
   const { ctx, v, mode, video } = d;
   let f = coverFit(v);
   const beside = !!d.besideTrainer;
@@ -825,6 +894,39 @@ export function drawFrame(d: DrawInput): Fit {
 
   const hasVideo = !!video && video.readyState >= 2;
   const splitImage = mode === "hybrid" && hasVideo && lms && d.mask;
+  // Training im Echtbild: du selbst in der gewählten Arena. Liefert der Browser dauerhaft keine Maske, bleibt es beim Kamerabild.
+  if (lms && !d.mask) cut.missingSince ??= d.ring.now;
+  else cut.missingSince = null;
+  if (mode === "echtbild" && beside && d.room && hasVideo && !(cut.missingSince !== null && d.ring.now - cut.missingSince > 1500)) {
+    drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring));
+    const floor = { ox: 0, oy: roomFloorY(d.room, v.cw, v.ch) - v.ch * 0.92, dw: v.cw, dh: v.ch, camera: false };
+    const person = lms && d.mask ? personCutout(d.mask, video!, d.maskAt ?? d.ring.now, d.room.light) : null;
+    if (!lms || !person) return floor;
+    const at = cutoutFit(v, f, lms, d.room, d.ring.now);
+    if (at.standing) {
+      const x = (toPx(lms[LM.LEFT_ANKLE]!, v, at)[0] + toPx(lms[LM.RIGHT_ANKLE]!, v, at)[0]) / 2;
+      const y = roomFloorY(d.room, v.cw, v.ch);
+      const r = v.ch * (v.cw < v.ch ? 0.11 : 0.16);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, 0.18);
+      const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+      shade.addColorStop(0, "rgba(0,0,0,0.5)");
+      shade.addColorStop(0.55, "rgba(0,0,0,0.22)");
+      shade.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      drawPrecisionRing(ctx, lms, v, at, d.ring);
+    }
+    ctx.save();
+    if (v.mirror) ctx.setTransform(-1, 0, 0, 1, 2 * at.ox + at.dw, 0);
+    ctx.drawImage(person, at.ox, at.oy, at.dw, at.dh);
+    ctx.restore();
+    return floor;
+  }
   // Hintergrund ist das Raumbild (nicht das Kamerabild): Person auf den Raumboden stellen
   const roomBackground = !!d.room && !((mode === "echtbild" || mode === "hybrid") && hasVideo && !splitImage);
   if (lms && roomBackground) f = roomFit(v, f, lms, d.room!, d.ring.now, beside);
@@ -876,6 +978,6 @@ export function drawFrame(d: DrawInput): Fit {
     if (mode === "silhouette" && !d.mask) drawSkeleton(ctx, lms, v, f, 0.8); // Maske noch nicht da / Demo
     drawPrecisionRing(ctx, lms, v, f, d.ring);
   }
-  if (roomBackground) return { ox: 0, oy: roomFloorY(d.room!, v.cw, v.ch) - v.ch * 0.92, dw: v.cw, dh: v.ch };
-  return f;
+  if (roomBackground) return { ox: 0, oy: roomFloorY(d.room!, v.cw, v.ch) - v.ch * 0.92, dw: v.cw, dh: v.ch, camera: false };
+  return { ...f, camera: true };
 }
