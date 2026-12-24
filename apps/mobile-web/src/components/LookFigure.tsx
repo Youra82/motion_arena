@@ -20,9 +20,21 @@ export const LOOK_NOTE: Record<ViewMode, string> = {
 /** Reihenfolge in der Auswahl: die beliebtesten Figuren zuerst. */
 export const LOOKS = Object.keys(LOOK_NOTE) as ViewMode[];
 
-/** Die eigene Figur als Vorschau in der gewählten Darstellung (Standfoto des Avatars, eingefärbt per CSS). */
+/** Avatare mit Frauenkörper – im Hologramm zählt nur der Körper, nicht die Person. */
+const WOMEN = new Set(["elena", "mia", "aiko", "nova", "raven", "sara", "zara"]);
+export type Body = "mann" | "frau";
+export const bodyOf = (avatar: string): Body => (WOMEN.has(avatar) ? "frau" : "mann");
+
+/** Ansichten mit eigenem Bild der Lichtfigur (scripts/render-look-figures.cjs), die übrigen nutzen das Hologramm. */
+const RENDERED = new Set<ViewMode>(["hologramm", "muskel", "zonen", "gitter", "skelett"]);
+
+/**
+ * Vorschau der eigenen Figur in der gewählten Darstellung: die echte Lichtfigur aus dem Training. Nur die Ansicht
+ * „Avatar“ zeigt die gewählte Person.
+ */
 export function LookFigure({ avatar, view, className = "" }: { avatar: string; view: ViewMode; className?: string }) {
-  const src = trainerPhoto(avatar);
+  const light = `${import.meta.env.BASE_URL}menu/looks/${bodyOf(avatar)}-${RENDERED.has(view) ? view : "hologramm"}.webp`;
+  const src = view === "avatar" ? trainerPhoto(avatar) : light;
   // Absolute Adresse: relative url() in CSS-Variablen würde sich auf die CSS-Datei beziehen
   const style = { "--figure": `url("${new URL(src, document.baseURI).href}")` } as CSSProperties;
   return (
@@ -30,15 +42,6 @@ export function LookFigure({ avatar, view, className = "" }: { avatar: string; v
       {view === "spur" && <img className="look-ghost" src={src} alt="" />}
       <img src={src} alt="" />
       <i />
-      {view === "skelett" && (
-        <svg viewBox="0 0 100 200" aria-hidden="true">
-          <circle cx="50" cy="16" r="10" />
-          <path d="M50 26V40M32 42H68M32 42L25 72L22 100M68 42L75 72L78 100M32 42L39 98M68 42L61 98M39 98H61M39 98L36 142L34 186M61 98L64 142L66 186" />
-          {[[32, 42], [68, 42], [25, 72], [75, 72], [22, 100], [78, 100], [39, 98], [61, 98], [36, 142], [64, 142], [34, 186], [66, 186]].map(([x, y]) => (
-            <circle key={`${x}-${y}`} className="joint" cx={x} cy={y} r="3.2" />
-          ))}
-        </svg>
-      )}
     </span>
   );
 }

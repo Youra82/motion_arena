@@ -1753,13 +1753,14 @@ h1[tabindex="-1"]:focus {
   place-items: center;
   background: rgba(6, 12, 14, 0.72);
   backdrop-filter: blur(6px);
-  padding: 12px;
+  /* Titel und „Schließen“ frei von Statusleiste/Notch */
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
 }
 .picker-dialog {
   width: min(1100px, 100%);
   max-height: 100%;
   overflow: auto;
-  padding: 16px;
+  padding: 0 16px 16px;
   border-radius: 24px;
   background: rgba(28, 43, 48, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1769,7 +1770,13 @@ h1[tabindex="-1"]:focus {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  gap: 12px;
+  margin: 0 -16px;
+  padding: 14px 16px 12px;
+  background: #1c2b30;
 }
 .picker-head h2 {
   margin: 0;

@@ -225,14 +225,23 @@ test("Baukasten: Trainer und Arena vor dem Training wählen", async ({ page }) =
 test("Eigene Darstellung lässt sich vor dem Training wählen und bleibt gespeichert", async ({ page }) => {
   await programme(page);
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
-  await page.getByRole("button", { name: /^Darstellung:/ }).click();
+  await page.getByRole("button", { name: /^Ich:/ }).click();
   const dialog = page.getByRole("dialog", { name: "So siehst du dich im Training" });
   await expect(dialog.locator(".picker-card")).toHaveCount(11);
   await dialog.getByRole("button", { name: /^Vorschau: Hologramm/ }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("button", { name: "Darstellung: Hologramm – ändern" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ich: Hologramm – ändern" })).toBeVisible();
   // Auch die Figur neben dem Trainer öffnet die Auswahl
   await page.getByRole("button", { name: /^Deine Darstellung: Hologramm/ }).click();
+  // Im Hologramm steckt keine Person: nur Mann/Frau, keine Avatar-Namen oder -Fotos
+  await expect(dialog.getByRole("button", { name: /^Figur:/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Frau", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Frau", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".look-hologramm img").first()).toHaveAttribute("src", /looks\/frau-hologramm/);
+  // Nur „Avatar“ fragt nach der Person
+  await dialog.getByRole("button", { name: /^Vorschau: Avatar/ }).click();
+  await dialog.getByRole("button", { name: "Figur: Mia" }).click();
+  await expect(dialog.getByRole("button", { name: "Figur: Mia" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: /^Vorschau: Muskelansicht/ }).click();
   await page.reload();
   const saved = await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"defaultView":"muskel"')));
