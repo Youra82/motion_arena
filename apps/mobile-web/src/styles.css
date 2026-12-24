@@ -1754,7 +1754,8 @@ h1[tabindex="-1"]:focus {
   background: rgba(6, 12, 14, 0.72);
   backdrop-filter: blur(6px);
   /* Titel und „Schließen“ frei von Statusleiste/Notch */
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  /* + Luft: iOS zeichnet unter der Statusleiste einen Weichzeichner */
+  padding: calc(env(safe-area-inset-top) + 16px) 12px max(12px, env(safe-area-inset-bottom));
 }
 .picker-dialog {
   width: min(1100px, 100%);

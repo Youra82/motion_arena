@@ -225,8 +225,13 @@ test("Eigene Darstellung lässt sich vor dem Training wählen und bleibt gespeic
   await programme(page);
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
   await page.getByRole("button", { name: /^Ich:/ }).click();
-  const dialog = page.getByRole("dialog", { name: "So siehst du dich im Training" });
+  const dialog = page.getByRole("dialog", { name: "So siehst du dich" });
   await expect(dialog.locator(".picker-card")).toHaveCount(10);
+  // Jede Darstellung zeigt ihr eigenes, geladenes Bild (auf dem iPhone waren vier Kacheln leer)
+  const images = dialog.locator(".picker-card .look img");
+  await expect.poll(() => images.evaluateAll((all) => all.filter((i) => (i as HTMLImageElement).naturalWidth === 400).length)).toBe(10);
+  expect(new Set(await images.evaluateAll((all) => all.map((i) => (i as HTMLImageElement).src))).size).toBe(10);
+  expect(await dialog.locator(".look, .look *").evaluateAll((all) => all.every((e) => getComputedStyle(e).filter === "none"))).toBe(true);
   await dialog.getByRole("button", { name: /^Vorschau: Hologramm/ }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Ich: Hologramm – ändern" })).toBeVisible();
@@ -236,7 +241,7 @@ test("Eigene Darstellung lässt sich vor dem Training wählen und bleibt gespeic
   await expect(dialog.getByRole("button", { name: /Avatar|Ken|Mia/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Frau", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Frau", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(dialog.locator(".look-hologramm img").first()).toHaveAttribute("src", /looks\/frau-hologramm/);
+  await expect(dialog.locator(".look-hologramm img").first()).toHaveAttribute("src", /ansichten\/frau-hologramm/);
   await dialog.getByRole("button", { name: /^Vorschau: Muskelansicht/ }).click();
   await page.reload();
   const saved = await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"defaultView":"muskel"')));

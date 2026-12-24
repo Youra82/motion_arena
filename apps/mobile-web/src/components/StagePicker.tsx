@@ -11,7 +11,7 @@ import { actions, useApp } from "../store";
 
 type Kind = "room" | "look";
 
-const TITLE: Record<Kind, string> = { room: "Arena wählen", look: "So siehst du dich im Training" };
+const TITLE: Record<Kind, string> = { room: "Arena wählen", look: "So siehst du dich" };
 
 /**
  * Zwei Knöpfe im Training: Ich (deine Darstellung: Hologramm, Muskeln …) und Arena – jederzeit umschaltbar.

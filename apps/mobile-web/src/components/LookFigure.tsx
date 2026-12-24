@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { viewLabel, type ViewMode } from "../view-modes";
 
 /** Kurzer Satz je Darstellung: was man im Training von sich selbst sieht. */
@@ -23,21 +22,15 @@ const WOMEN = new Set(["elena", "mia", "aiko", "nova", "raven", "sara", "zara"])
 export type Body = "mann" | "frau";
 export const bodyOf = (avatar: string): Body => (WOMEN.has(avatar) ? "frau" : "mann");
 
-/** Ansichten mit eigenem Bild der Lichtfigur (scripts/render-look-figures.cjs), die übrigen nutzen das Hologramm. */
-const RENDERED = new Set<ViewMode>(["hologramm", "muskel", "zonen", "gitter", "skelett"]);
-
 /**
- * Vorschau der eigenen Figur in der gewählten Darstellung: die echte Lichtfigur aus dem Training.
+ * Vorschau der eigenen Figur in der gewählten Darstellung: fertiges Bild der Lichtfigur aus dem Training
+ * (scripts/render-look-figures.cjs). Bewusst ohne CSS-Filter und Masken – Safari auf dem iPhone zeichnet solche
+ * Ebenen nicht zuverlässig, wenn sie erst durch Scrollen sichtbar werden.
  */
 export function LookFigure({ avatar, view, className = "" }: { avatar: string; view: ViewMode; className?: string }) {
-  const src = `${import.meta.env.BASE_URL}menu/looks/${bodyOf(avatar)}-${RENDERED.has(view) ? view : "hologramm"}.webp`;
-  // Absolute Adresse: relative url() in CSS-Variablen würde sich auf die CSS-Datei beziehen
-  const style = { "--figure": `url("${new URL(src, document.baseURI).href}")` } as CSSProperties;
   return (
-    <span className={`look look-${view} ${className}`} style={style} role="img" aria-label={`Vorschau: ${viewLabel(view)}`}>
-      {view === "spur" && <img className="look-ghost" src={src} alt="" />}
-      <img src={src} alt="" />
-      <i />
+    <span className={`look look-${view} ${className}`} role="img" aria-label={`Vorschau: ${viewLabel(view)}`}>
+      <img src={`${import.meta.env.BASE_URL}menu/ansichten/${bodyOf(avatar)}-${view}.webp`} width={400} height={680} alt="" />
     </span>
   );
 }

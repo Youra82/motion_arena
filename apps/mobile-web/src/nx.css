@@ -1768,7 +1768,7 @@
 .stage-card .stage-card-trainer,
 .stage-card .stage-card-me {
   position: absolute;
-  height: 225px;
+  height: 239px;
   padding: 0;
   border: 0;
   background: none;
@@ -1785,12 +1785,9 @@
   height: 100%;
 }
 .stage-card .stage-card-me {
-  right: calc(7% + 118px);
-  bottom: calc(var(--bar) + 14px);
+  right: calc(7% + 97px);
+  bottom: calc(var(--bar) + 7px);
   cursor: pointer;
-}
-.stage-card .stage-card-me .look-echtbild::after {
-  inset: 1% 2%;
 }
 /* Schatten unter den Füßen */
 .stage-card .stage-card-trainer::before,
@@ -1806,6 +1803,9 @@
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 55%, transparent);
 }
 .stage-card .stage-card-me::before {
+  left: 10%;
+  right: 10%;
+  bottom: 0;
   background: radial-gradient(closest-side, rgba(70, 214, 236, 0.6), rgba(30, 120, 140, 0.35) 55%, transparent);
 }
 .stage-card .stage-card-title {
@@ -1820,80 +1820,19 @@
   gap: 6px;
 }
 
-/* Darstellungen der eigenen Figur (LookFigure): Standfoto, per Maske eingefärbt */
+/* Darstellungen der eigenen Figur (LookFigure): fertige Bilder, 400 × 680 mit Rand für das Leuchten */
 .look {
-  position: relative;
   display: inline-block;
   height: 100%;
-  isolation: isolate;
 }
 .look > img,
 .picker-card .look > img {
   display: block;
-  aspect-ratio: auto;
-  border-radius: 0;
   height: 100%;
   width: auto;
-}
-.look > i {
-  position: absolute;
-  inset: 0;
-  -webkit-mask: var(--figure) center / 100% 100% no-repeat;
-  mask: var(--figure) center / 100% 100% no-repeat;
-}
-.look:not(.look-chip) {
-  filter: drop-shadow(0 0 5px rgba(60, 214, 240, 0.55));
-}
-.look.look-gitter,
-.look.look-skelett,
-.look.look-silhouette {
-  filter: drop-shadow(0 0 5px rgba(120, 232, 80, 0.5));
-}
-.look.look-echtbild {
-  filter: none;
-}
-.look > img {
-  filter: brightness(1.35) saturate(1.1);
-}
-/* Arena: Umriss in Türkis mit Bildzeilen */
-.look.look-arena > img {
-  filter: hue-rotate(-20deg) brightness(1.4);
-}
-.look-arena > i {
-  background: repeating-linear-gradient(180deg, rgba(150, 255, 245, 0.4) 0 1px, transparent 1px 4px), rgba(40, 214, 204, 0.4);
-}
-.look-silhouette > img {
-  opacity: 0;
-}
-.look-silhouette > i {
-  background: #a8e63a;
-}
-.look-hybrid > i {
-  background: linear-gradient(180deg, #e9e4dc, #9d968c);
-  clip-path: inset(0 50% 0 0);
-}
-.look-spur > .look-ghost {
-  position: absolute;
-  left: -22%;
-  opacity: 0.35;
-}
-/* Echtbild: Sucherrahmen der Kamera um eine neutrale Person */
-.look.look-echtbild > img {
-  filter: grayscale(1) brightness(2.6);
-}
-.look-echtbild > i {
-  background: linear-gradient(180deg, #e9e4dc, #9d968c);
-}
-.look-echtbild::after {
-  content: "";
-  position: absolute;
-  inset: -3% -6%;
-  background:
-    linear-gradient(#fff 0 0) 0 0 / 14px 2px, linear-gradient(#fff 0 0) 0 0 / 2px 14px,
-    linear-gradient(#fff 0 0) 100% 0 / 14px 2px, linear-gradient(#fff 0 0) 100% 0 / 2px 14px,
-    linear-gradient(#fff 0 0) 0 100% / 14px 2px, linear-gradient(#fff 0 0) 0 100% / 2px 14px,
-    linear-gradient(#fff 0 0) 100% 100% / 14px 2px, linear-gradient(#fff 0 0) 100% 100% / 2px 14px;
-  background-repeat: no-repeat;
+  aspect-ratio: 400 / 680;
+  object-fit: contain;
+  border-radius: 0;
 }
 .body-choice {
   margin-bottom: 12px;
@@ -1907,13 +1846,13 @@
   display: grid;
   place-items: center;
   height: 168px;
-  padding: 10px 0;
+  padding: 4px 0;
   border-radius: 12px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 96%, rgba(70, 200, 220, 0.28), transparent 60%), #0d191d;
 }
 .look-stage .look {
-  height: 148px;
+  height: 160px;
 }
 .stage-chip .look-chip {
   flex: none;
@@ -1921,23 +1860,19 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  position: relative;
   overflow: hidden;
-  filter: none;
   background: #0d191d;
 }
-.stage-card .stage-chip .look-chip > *,
-.stage-chip .look-chip > * {
+.stage-card .stage-chip .look-chip > img,
+.stage-chip .look-chip > img {
   position: absolute;
-  inset: auto;
   left: 50%;
-  top: 2px;
-  height: 56px;
-  width: 28px;
+  top: 0;
+  height: 60px;
+  width: auto;
   border-radius: 0;
   transform: translateX(-50%);
-}
-.stage-chip .look-chip::after {
-  content: none;
 }
 /* Handy: Ich und Arena nebeneinander */
 @media (max-width: 520px) {
