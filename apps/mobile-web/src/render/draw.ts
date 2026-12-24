@@ -123,6 +123,21 @@ function drawVideo(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, v: Vi
 }
 
 let cameraMatte: HTMLCanvasElement | undefined;
+let videoStill: HTMLCanvasElement | undefined;
+
+/**
+ * Kamerabild als Zeichenfläche. Safari (iPhone) beachtet beim direkten Zeichnen eines Videos die Mischregel nicht
+ * (`source-in` …) – statt der ausgeschnittenen Person erschiene das ganze Kamerabild. Mit einer Kopie klappt es überall.
+ */
+function still(video: HTMLVideoElement, w: number, h: number): HTMLCanvasElement {
+  const c = (videoStill ??= document.createElement("canvas"));
+  if (c.width !== w || c.height !== h) {
+    c.width = w;
+    c.height = h;
+  }
+  c.getContext("2d")?.drawImage(video, 0, 0, w, h);
+  return c;
+}
 
 /** Reuse a small compositing canvas for the cut-out live image and the colored mask. */
 function matte(mask: HTMLCanvasElement, video?: HTMLVideoElement): HTMLCanvasElement | null {
@@ -138,7 +153,7 @@ function matte(mask: HTMLCanvasElement, video?: HTMLVideoElement): HTMLCanvasEle
   ctx.clearRect(0, 0, c.width, c.height);
   ctx.drawImage(mask, 0, 0);
   ctx.globalCompositeOperation = "source-in";
-  if (video) ctx.drawImage(video, 0, 0, c.width, c.height);
+  if (video) ctx.drawImage(still(video, c.width, c.height), 0, 0);
   else {
     const green = ctx.createLinearGradient(0, 0, c.width, c.height);
     green.addColorStop(0, "#83c32b");
@@ -179,7 +194,7 @@ function personCutout(mask: HTMLCanvasElement, video: HTMLVideoElement, at: numb
   g.drawImage(c, 0, 0);
   g.drawImage(c, 0, 0);
   g.globalCompositeOperation = "source-in";
-  g.drawImage(video, 0, 0, w, h);
+  g.drawImage(still(video, w, h), 0, 0);
   g.globalCompositeOperation = "source-atop";
   g.fillStyle = withAlpha(light, 0.06);
   g.fillRect(0, 0, w, h);
