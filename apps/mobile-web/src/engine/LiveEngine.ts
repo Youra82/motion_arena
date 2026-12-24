@@ -39,6 +39,7 @@ const needsMask = (m: ViewMode) => m === "silhouette" || m === "hybrid" || m ===
  * und zeichnet jedes Bild. Logik liegt in den Paketen; hier nur Ablaufsteuerung.
  */
 export class LiveEngine {
+  private readonly bar = { w: 0, h: 0, at: -Infinity, top: 0 };
   private besideWarned = false;
   private clipClock = new ClipClock();
   private stream: MediaStream | null = null;
@@ -440,13 +441,34 @@ export class LiveEngine {
         const real = this.source === "camera" && (state.viewMode === "echtbild" || state.viewMode === "hybrid");
         // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
         try {
-          drawTrainerBeside(ctx, v, fit, state.settings.trainer, guide, now, real, clip);
+          drawTrainerBeside(ctx, v, fit, state.settings.trainer, guide, now, real, clip, this.clearBottom(now));
         } catch (err) {
           if (!this.besideWarned) console.warn("Trainer-Einblendung übersprungen:", err);
           this.besideWarned = true;
         }
       }
     }
+  }
+
+  /**
+   * Oberkante der Knopfleiste in Bildpunkten der Zeichenfläche (alle 0,3 s gemessen). Es zählt die höchste Leiste seit der
+   * letzten Größenänderung, damit der Trainer nicht springt, wenn Knöpfe dazukommen oder wegfallen.
+   */
+  private clearBottom(now: number): number {
+    const { width, height } = this.canvas;
+    const b = this.bar;
+    if (b.w !== width || b.h !== height) Object.assign(b, { w: width, h: height, at: -Infinity, top: height });
+    if (now - b.at > 300) {
+      b.at = now;
+      const bar = this.canvas.parentElement?.querySelector(".bottombar");
+      if (bar) {
+        const c = this.canvas.getBoundingClientRect();
+        const r = bar.getBoundingClientRect();
+        // eine Leiste, die mehr als das halbe Bild füllt, ist kein Maß für den Boden
+        if (r.height > 0 && c.height > 0) b.top = Math.max(height * 0.5, Math.min(b.top, ((r.top - c.top) / c.height) * height));
+      }
+    }
+    return b.top;
   }
 
   private handleEvents(events: SquatEvent[], now: number): void {

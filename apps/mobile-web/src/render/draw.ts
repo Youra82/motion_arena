@@ -43,6 +43,21 @@ export function coverFit(v: Viewport): Fit {
   return { ox: (v.cw - dw) / 2, oy: (v.ch - dh) / 2, dw, dh };
 }
 
+/**
+ * Kamerabild mit Trainer daneben: Passt das Bild fast in den Bildschirm (Handy hochkant), füllt es ihn ganz und rückt so
+ * weit nach links, wie es ohne leeren Rand geht – du stehst links der Mitte, rechts ist Platz für den Trainer. Quer liegende
+ * Bilder auf hochkanten Schirmen bleiben ganz sichtbar (sie müssten sonst zu stark beschnitten werden).
+ */
+export function besideFit(v: Viewport): Fit {
+  const base = coverFit(v);
+  const zoom = Math.max(v.cw / base.dw, v.ch / base.dh);
+  if (v.cw >= v.ch || zoom > 1.35) return base;
+  const k = Math.max(zoom, 1.16);
+  const dw = base.dw * k;
+  const dh = base.dh * k;
+  return { ox: v.cw - dw, oy: (v.ch - dh) / 2, dw, dh };
+}
+
 export function toPx(p: Landmark, v: Viewport, f: Fit): [number, number] {
   const x = v.mirror ? 1 - p.x : p.x;
   return [f.ox + x * f.dw, f.oy + p.y * f.dh];
@@ -793,10 +808,14 @@ export function roomFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, 
   return { ox: targetX - nx * dw, oy: roomFloorY(room, v.cw, v.ch) - ny * dh, dw, dh };
 }
 
-/** Zeichnet eine Ansicht; liefert den verwendeten Zuschnitt (für Figuren, die daneben stehen sollen). */
+/**
+ * Zeichnet eine Ansicht; liefert die Fläche, auf der der Trainer daneben steht: das Kamerabild oder – vor einem
+ * Trainingsraum – der ganze Bildschirm mit dem Raumboden (nicht der auf die Person verkleinerte Ausschnitt).
+ */
 export function drawFrame(d: DrawInput): Fit {
   const { ctx, v, mode, video } = d;
   let f = coverFit(v);
+  const beside = !!d.besideTrainer;
   const lms = usablePose(d.landmarks, v, f);
   ctx.clearRect(0, 0, v.cw, v.ch);
 
@@ -804,7 +823,8 @@ export function drawFrame(d: DrawInput): Fit {
   const splitImage = mode === "hybrid" && hasVideo && lms && d.mask;
   // Hintergrund ist das Raumbild (nicht das Kamerabild): Person auf den Raumboden stellen
   const roomBackground = !!d.room && !((mode === "echtbild" || mode === "hybrid") && hasVideo && !splitImage);
-  if (lms && roomBackground) f = roomFit(v, f, lms, d.room!, d.ring.now, !!d.besideTrainer);
+  if (lms && roomBackground) f = roomFit(v, f, lms, d.room!, d.ring.now, beside);
+  if (!roomBackground && hasVideo && beside) f = besideFit(v);
   if ((mode === "echtbild" || mode === "hybrid") && hasVideo && !splitImage) drawVideo(ctx, video!, v, f);
   else if (d.room) drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring));
   else drawBackdrop(ctx, v);
@@ -852,5 +872,6 @@ export function drawFrame(d: DrawInput): Fit {
     if (mode === "silhouette" && !d.mask) drawSkeleton(ctx, lms, v, f, 0.8); // Maske noch nicht da / Demo
     drawPrecisionRing(ctx, lms, v, f, d.ring);
   }
+  if (roomBackground) return { ox: 0, oy: roomFloorY(d.room!, v.cw, v.ch) - v.ch * 0.92, dw: v.cw, dh: v.ch };
   return f;
 }
