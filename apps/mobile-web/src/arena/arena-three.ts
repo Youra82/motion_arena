@@ -29,7 +29,7 @@ const TRAINER_PHOTOS: Record<string, string> = Object.fromEntries(
 import { attachTrainerHair, trainerHair } from "./trainer-hair";
 import { makeTrainerMaterial, type TrainerLook } from "./trainer-material";
 import { avatarById } from "../render/avatars";
-import { ROOM_GROUND, ROOM_PLATFORM, backdropZoom, roomBackdrop, roomReflect } from "../render/concept-art";
+import { PORTRAIT_GROUND, ROOM_GROUND, ROOM_PLATFORM, backdropZoom, portraitCrop, roomBackdrop, roomBackdropFor, roomReflect, usesPortrait } from "../render/concept-art";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}arena/${name}`;
 /** Trainer steht auf derselben Linie wie der Spieler, nur seitlich versetzt – gleiche Fußhöhe, gleiche Größe. */
@@ -577,8 +577,8 @@ export class ArenaThree {
   /** Verschiebung der Standhöhe gegenüber dem Core Studio für das aktuelle Raumbild (Bildschirmanteil). */
   private groundShift(frame: ArenaFrame): { player: number; trainer: number } {
     const number = frame.room === "loft" ? frame.studioRoom?.nr : undefined;
-    const plate = number !== undefined ? this.plates.get(number) : null;
-    const g = number !== undefined ? ROOM_GROUND[number] : undefined;
+    const plate = number !== undefined ? this.plates.get(this.plateKey(number)) : null;
+    const g = number === undefined ? undefined : this.portrait(number) ? PORTRAIT_GROUND[number] : ROOM_GROUND[number];
     const core = ROOM_GROUND[1]!;
     if (!g || !plate || this.scene.background !== plate) return { player: 0, trainer: 0 };
     // Bildkoordinate → Bildschirm: der Hintergrund ist mittig zugeschnitten (repeat/offset)
@@ -588,6 +588,16 @@ export class ArenaThree {
     const toScreen = (v: number) => (v - top) / r;
     // Bezug: Core Studio ohne Zoom (dafür sind die Grundwerte abgestimmt); Zoom verschiebt den Boden mit
     return { player: toScreen(g.player) - core.player, trainer: toScreen(g.trainer) - core.trainer };
+  }
+
+  /** Quer- und Hochformat-Bild eines Raums liegen getrennt im Speicher (Drehen des Handys wechselt nur dazwischen). */
+  private plateKey(number: number): number {
+    return this.portrait(number) ? -number : number;
+  }
+
+  /** Hochformat-Bild zeigen? (Lässt es sich nicht laden, bleibt es beim breiten Bild.) */
+  private portrait(number: number): boolean {
+    return usesPortrait(number, this.camera.aspect) && !this.platesFailed.has(-number);
   }
 
   /** Bildschirmhöhe (Pixel) einer stehenden Person dieser Größe an diesem Bodenpunkt. */
@@ -622,15 +632,26 @@ export class ArenaThree {
     this.floor.visible = true;
     const number = frame.room === "loft" ? frame.studioRoom?.nr : undefined;
     if (number !== undefined) {
-      if (!this.plates.has(number)) {
-        this.plates.set(number, null);
-        void new THREE.TextureLoader().loadAsync(roomBackdrop(number)).then((plate) => {
+      const key = this.plateKey(number);
+      const portrait = this.portrait(number);
+      if (!this.plates.has(key)) {
+        this.plates.set(key, null);
+        void new THREE.TextureLoader().loadAsync(portrait ? roomBackdropFor(number, this.camera.aspect) : roomBackdrop(number)).then((plate) => {
           if (this.abort.signal.aborted) { plate.dispose(); return; }
           plate.colorSpace = THREE.SRGBColorSpace;
-          this.plates.set(number, plate);
-        }).catch(() => { this.platesFailed.add(number); /* Das beleuchtete 3D-Loft bleibt bei fehlendem Motiv spielbar. */ });
+          this.plates.set(key, plate);
+        }).catch(() => { this.platesFailed.add(key); /* Das beleuchtete 3D-Loft bleibt bei fehlendem Motiv spielbar. */ });
       }
-      const plate = this.plates.get(number);
+      const plate = this.plates.get(key);
+      if (plate && portrait) {
+        const c = portraitCrop(number, this.camera.aspect);
+        plate.repeat.set(c.w, c.h);
+        plate.offset.set(c.x, 1 - c.y - c.h);
+        this.scene.background = plate;
+        this.loft.visible = false;
+        this.floor.visible = false;
+        return;
+      }
       if (plate && plate.image instanceof HTMLImageElement) {
         const imageAspect = plate.image.width / plate.image.height;
         const zoom = backdropZoom(number) * this.viewZoom;
@@ -664,9 +685,10 @@ export class ArenaThree {
    */
   stageReady(frame: ArenaFrame): boolean {
     if (this.status !== "ready") return false;
+    this.camera.aspect = frame.v.cw / frame.v.ch; // entscheidet, welches Raumbild gebraucht wird
     this.useRoom(frame);
     const number = frame.room === "loft" ? frame.studioRoom?.nr : undefined;
-    if (number !== undefined && !this.plates.get(number) && !this.platesFailed.has(number)) return false;
+    if (number !== undefined && !this.plates.get(this.plateKey(number)) && !this.platesFailed.has(this.plateKey(number))) return false;
     const photo = this.trainerPhoto;
     if (photo && (!frame.mode || frame.mode === "arena" || frame.squat)) {
       if (!photo.prepare("squat")) return false;
@@ -833,7 +855,7 @@ export class ArenaThree {
     ctx.canvas.dataset.arena = frame.room;
     ctx.canvas.dataset.arenaLight = frame.room === "loft" && frame.studioRoom?.id === "core-studio" && this.environment.coreLightReady ? "core-hdr" : "studio";
     if (frame.studioRoom) ctx.canvas.dataset.studioRoom = frame.studioRoom.id;
-    const shownArtwork = frame.studioRoom && frame.room === "loft" && this.plates.get(frame.studioRoom.nr) === this.scene.background;
+    const shownArtwork = frame.studioRoom && frame.room === "loft" && this.plates.get(this.plateKey(frame.studioRoom.nr)) === this.scene.background;
     if (shownArtwork) ctx.canvas.dataset.studioArtwork = frame.studioRoom!.id;
     else delete ctx.canvas.dataset.studioArtwork;
     ctx.canvas.dataset.liveVisual = frame.mode ?? "arena";

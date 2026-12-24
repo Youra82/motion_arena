@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROOM_GROUND, ROOM_PLATFORM, backdropZoom } from "./concept-art";
+import { PORTRAIT_GROUND, ROOM_GROUND, ROOM_PLATFORM, backdropZoom, portraitCrop, roomBackdropFor, usesPortrait } from "./concept-art";
 import { ROOMS } from "./rooms";
 
 /** Figuren müssen in jedem Raumbild auf dem Boden stehen – nie schweben, nie hinter Banner/Leiste verschwinden. */
@@ -22,6 +22,25 @@ describe("Standhöhe je Raumbild", () => {
       // unten verankert: sichtbarer Bereich [1 - 1/zoom, 1]
       const screen = (v: number) => (v - (1 - 1 / zoom)) * zoom;
       expect(screen(g.player), r.name).toBeLessThanOrEqual(0.88);
+    }
+  });
+
+  it("Hochformat-Bilder: jede Bildschirmform wird ohne Verzerren gefüllt, der Boden bleibt auf derselben Höhe", () => {
+    for (const nr of Object.keys(PORTRAIT_GROUND).map(Number)) {
+      const g = PORTRAIT_GROUND[nr]!;
+      expect(g.trainer).toBeLessThan(g.player);
+      // 21:9-Handy, iPhone, 16:9-Handy, Tablet
+      for (const aspect of [9 / 21, 414 / 896, 9 / 16, 3 / 4]) {
+        expect(usesPortrait(nr, aspect)).toBe(true);
+        expect(roomBackdropFor(nr, aspect)).toContain("/hoch/");
+        const c = portraitCrop(nr, aspect);
+        expect((c.w * 0.5) / c.h).toBeCloseTo(aspect);
+        expect(Math.min(c.x, c.y)).toBeGreaterThanOrEqual(0);
+        expect(Math.max(c.x + c.w, c.y + c.h)).toBeLessThanOrEqual(1.0001);
+        expect((g.player - c.y) / c.h).toBeCloseTo(g.player);
+      }
+      // Querformat, Fernseher: das breite Bild
+      expect(roomBackdropFor(nr, 16 / 9)).not.toContain("/hoch/");
     }
   });
 

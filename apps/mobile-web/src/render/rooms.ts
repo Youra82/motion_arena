@@ -2,7 +2,7 @@
  * Die 20 Trainingsräume teilen ihre Motive mit dem Studio-Katalog. Während ein Motiv lädt oder offline noch nicht
  * vorliegt, zeichnet Canvas eine lokale Ersatzkulisse. Die Lichtreaktion folgt den Trainingsphasen.
  */
-import { conceptImage, drawCover, roomBackdrop } from "./concept-art";
+import { conceptImage, drawCover, portraitCrop, roomBackdropFor, usesPortrait } from "./concept-art";
 
 export type SceneKind =
   | "studio"
@@ -813,8 +813,12 @@ export function roomCanvas(r: RoomDef, w: number, h: number): HTMLCanvasElement 
  * bleibt ruhig, das Licht hebt nur den Boden um die Person leicht an.
  */
 export function drawRoom(ctx: C, r: RoomDef, w: number, h: number, light = 0): void {
-  const artwork = typeof Image === "function" ? conceptImage(roomBackdrop(r.nr)) : null;
-  if (artwork?.naturalWidth) drawCover(ctx, artwork, w, h);
+  const artwork = typeof Image === "function" ? conceptImage(roomBackdropFor(r.nr, w / h)) : null;
+  if (artwork?.naturalWidth && usesPortrait(r.nr, w / h)) {
+    const c = portraitCrop(r.nr, w / h);
+    const { naturalWidth: iw, naturalHeight: ih } = artwork;
+    ctx.drawImage(artwork, c.x * iw, c.y * ih, c.w * iw, c.h * ih, 0, 0, w, h);
+  } else if (artwork?.naturalWidth) drawCover(ctx, artwork, w, h);
   else ctx.drawImage(roomCanvas(r, w, h), 0, 0, w, h);
   // Lesbarkeit der Figur: Raum leicht abdunkeln (Figur und HUD bleiben im Vordergrund)
   ctx.fillStyle = artwork?.naturalWidth ? "rgba(8,14,16,0.12)" : "rgba(8,14,16,0.28)";

@@ -59,6 +59,36 @@ export function roomBackdrop(number: number): string {
   return `${import.meta.env.BASE_URL}arena/concepts/${filename}`;
 }
 
+/**
+ * Räume mit eigenem Hochformat-Bild (Handy hochkant): Bodenhöhe wie oben. Vom breiten Bild wären hochkant nur ~15 % der
+ * Breite zu sehen, hier fast alles.
+ */
+export const PORTRAIT_GROUND: Record<number, { player: number; trainer: number }> = {
+  6: { player: 0.75, trainer: 0.71 },
+};
+/** Seitenverhältnis der Hochformat-Bilder (Breite/Höhe). */
+export const PORTRAIT_ASPECT = 0.5;
+
+/** Welches Raumbild passt zu diesem Bildschirm? Entscheidet nur die Form der Fläche, nicht das Gerät. */
+export function usesPortrait(number: number, aspect: number): boolean {
+  return aspect < 0.95 && !!PORTRAIT_GROUND[number];
+}
+
+export function roomBackdropFor(number: number, aspect: number): string {
+  return usesPortrait(number, aspect) ? `${import.meta.env.BASE_URL}arena/concepts/hoch/${String(number).padStart(2, "0")}.webp` : roomBackdrop(number);
+}
+
+/**
+ * Sichtbarer Ausschnitt des Hochformat-Bilds (Anteile, von oben links): füllt jede Bildschirmform ohne Verzerren. Auf
+ * breiteren Schirmen fällt oben und unten so viel weg, dass der Boden immer auf derselben Bildschirmhöhe bleibt.
+ */
+export function portraitCrop(number: number, aspect: number): { x: number; y: number; w: number; h: number } {
+  const w = Math.min(1, aspect / PORTRAIT_ASPECT);
+  const h = Math.min(1, PORTRAIT_ASPECT / aspect);
+  const ground = PORTRAIT_GROUND[number]!.player;
+  return { x: (1 - w) / 2, y: Math.max(0, Math.min(1 - h, ground - ground * h)), w, h };
+}
+
 const catalogueImages = new Map<string, HTMLImageElement>();
 
 export function conceptImage(url: string): HTMLImageElement {

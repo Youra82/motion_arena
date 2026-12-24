@@ -1145,6 +1145,48 @@ button:disabled {
   }
 }
 
+/* Niedrige Bildschirme: Knöpfe flacher, damit Füße und Boden sichtbar bleiben */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bottombar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--s2);
+    padding-left: max(var(--s3), env(safe-area-inset-left));
+    padding-right: max(var(--s3), env(safe-area-inset-right));
+  }
+  .guided-controls {
+    flex: 1;
+    width: auto;
+    flex-wrap: nowrap;
+  }
+  .guided-controls .btn {
+    flex: 1 1 0;
+    white-space: nowrap;
+  }
+  .guided-controls .link-btn {
+    flex: none;
+    padding: 0 var(--s2);
+  }
+  .controls {
+    flex: 0 0 170px;
+    width: auto;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .bottombar {
+    gap: 2px;
+    padding-top: var(--s2);
+    padding-bottom: max(var(--s2), env(safe-area-inset-bottom));
+  }
+  .guided-controls {
+    row-gap: 0;
+  }
+  .guided-controls .btn,
+  .controls .btn {
+    min-height: 44px;
+  }
+}
+
 /* ---------- Live-Körperanalyse ---------- */
 .analysis-hud {
   max-width: min(54vw, 320px);

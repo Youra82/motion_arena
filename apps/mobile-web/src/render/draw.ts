@@ -1,6 +1,6 @@
 import { LM, SKELETON_EDGES, type Landmark } from "@motion-arena/shared";
 import { drawRoom, type RoomDef } from "./rooms";
-import { ROOM_GROUND, conceptImage, roomBackdrop } from "./concept-art";
+import { PORTRAIT_GROUND, ROOM_GROUND, conceptImage, portraitCrop, roomBackdrop, usesPortrait } from "./concept-art";
 import { drawAvatar, type AvatarDef } from "./avatars";
 import type { ViewMode } from "../store";
 import { bodyMesh, bodyShape, type Pt } from "./body-shapes";
@@ -769,6 +769,10 @@ export function usablePose(raw: Landmark[] | null, v: Viewport, f: Fit): Landmar
 
 /** Bodenlinie (Canvas-y) im Raumbild – mit demselben Zuschnitt wie drawCover. */
 export function roomFloorY(room: RoomDef, w: number, h: number): number {
+  if (usesPortrait(room.nr, w / h)) {
+    const c = portraitCrop(room.nr, w / h);
+    return ((PORTRAIT_GROUND[room.nr]!.player - c.y) / c.h) * h;
+  }
   const ground = ROOM_GROUND[room.nr]?.player ?? 0.85;
   const img = typeof Image === "function" ? conceptImage(roomBackdrop(room.nr)) : null;
   if (!img?.naturalWidth) return h * ground;
