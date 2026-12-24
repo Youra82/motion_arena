@@ -35,11 +35,6 @@ export async function chooseView(page: Page, name: string | RegExp): Promise<voi
 /** Knopf „Ansicht“ in der Live-Leiste – sein Name enthält die aktive Ansicht, z. B. „Ansicht Arena“. */
 export const viewButton = (page: Page): Locator => page.locator(".live .view-btn");
 
-/** Studio „Avatar & Raum“: Unterbereich Trainer / Mein Avatar / Raum öffnen. */
-export async function studioTab(page: Page, name: "Trainer" | "Mein Avatar" | "Raum"): Promise<void> {
-  await page.getByRole("group", { name: "Auswählen" }).getByRole("button", { name, exact: true }).click();
-}
-
 /** Profil: eine Gruppe (z. B. „Kamera & Erkennung“) öffnen. */
 export async function openProfileGroup(page: Page, title: string): Promise<void> {
   await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();

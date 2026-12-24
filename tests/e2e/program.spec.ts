@@ -19,7 +19,7 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
   }
   await expect(nav.getByRole("button")).toHaveCount(4); // kein eigener Reiter „Training“ mehr
   const menu = page.getByRole("navigation", { name: "Hauptmenü" });
-  for (const t of ["Körperanalyse", "Avatar & Raum", "Fernseher"]) {
+  for (const t of ["Körperanalyse", "Trainingsraum", "Fernseher"]) {
     await expect(menu.getByRole("button", { name: new RegExp(`^${t}`) })).toBeVisible();
   }
   await expect(menu.getByRole("button")).toHaveCount(3);
@@ -207,19 +207,18 @@ test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per 
   await expect(page.getByRole("button", { name: "Programm Kraft-Start löschen" })).toHaveCount(0);
 });
 
-test("Baukasten: Trainer und Arena vor dem Training wählen", async ({ page }) => {
+test("Baukasten: Arena vor dem Training wählen, Trainer ist Max", async ({ page }) => {
   await programme(page);
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
   const card = page.getByRole("region", { name: "Trainer und Arena für dieses Training" });
   await card.getByRole("button", { name: /^Arena: .* – ändern/ }).click();
   await page.getByRole("dialog", { name: "Arena wählen" }).getByRole("button", { name: /Neon Arena/ }).click();
-  await card.getByRole("button", { name: /^Trainer: .* – ändern/ }).click();
-  await page.getByRole("dialog", { name: "Trainer wählen" }).getByRole("button", { name: /Sara/ }).click();
-  await expect(card.getByRole("img", { name: "Trainer Sara in Neon Arena" })).toBeVisible();
+  await expect(card.getByRole("img", { name: "Trainer Max in Neon Arena" })).toBeVisible();
+  await expect(card.getByRole("button", { name: /^Trainer/ })).toHaveCount(0);
   await page.reload();
   await programme(page);
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
-  await expect(page.getByRole("button", { name: "Trainer: Sara – ändern" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Arena: Neon Arena – ändern" })).toBeVisible();
 });
 
 test("Eigene Darstellung lässt sich vor dem Training wählen und bleibt gespeichert", async ({ page }) => {
@@ -227,21 +226,17 @@ test("Eigene Darstellung lässt sich vor dem Training wählen und bleibt gespeic
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
   await page.getByRole("button", { name: /^Ich:/ }).click();
   const dialog = page.getByRole("dialog", { name: "So siehst du dich im Training" });
-  await expect(dialog.locator(".picker-card")).toHaveCount(11);
+  await expect(dialog.locator(".picker-card")).toHaveCount(10);
   await dialog.getByRole("button", { name: /^Vorschau: Hologramm/ }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("button", { name: "Ich: Hologramm – ändern" })).toBeVisible();
   // Auch die Figur neben dem Trainer öffnet die Auswahl
   await page.getByRole("button", { name: /^Deine Darstellung: Hologramm/ }).click();
-  // Im Hologramm steckt keine Person: nur Mann/Frau, keine Avatar-Namen oder -Fotos
-  await expect(dialog.getByRole("button", { name: /^Figur:/ })).toHaveCount(0);
+  // Keine Avatare und keine Personen, nur Mann/Frau
+  await expect(dialog.getByRole("button", { name: /Avatar|Ken|Mia/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Frau", exact: true }).click();
   await expect(dialog.getByRole("button", { name: "Frau", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(dialog.locator(".look-hologramm img").first()).toHaveAttribute("src", /looks\/frau-hologramm/);
-  // Nur „Avatar“ fragt nach der Person
-  await dialog.getByRole("button", { name: /^Vorschau: Avatar/ }).click();
-  await dialog.getByRole("button", { name: "Figur: Mia" }).click();
-  await expect(dialog.getByRole("button", { name: "Figur: Mia" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("button", { name: /^Vorschau: Muskelansicht/ }).click();
   await page.reload();
   const saved = await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"defaultView":"muskel"')));

@@ -21,7 +21,6 @@ export const VIEW_MODES: Array<{ id: ViewMode; label: string; needsCamera: boole
   { id: "skelett", label: "Skelett", needsCamera: false },
   { id: "gitter", label: "Gittermodell", needsCamera: false },
   { id: "hologramm", label: "Hologramm", needsCamera: false },
-  { id: "avatar", label: "Avatar", needsCamera: false, note: "Ausgewählte Live-Figur" },
   { id: "muskel", label: "Muskelansicht", needsCamera: false, note: "geschätzte Beanspruchung" },
   { id: "zonen", label: "Bewegungszonen", needsCamera: false, note: "Bewegungsintensität" },
   { id: "spur", label: "Bewegungsspur", needsCamera: false },
@@ -34,7 +33,7 @@ export const VIEW_MODES: Array<{ id: ViewMode; label: string; needsCamera: boole
 export const VIEW_GROUPS: Array<{ title: string; note: string; ids: ViewMode[] }> = [
   { title: "Mit Trainer", note: "Trainer und Hologramm in der Arena", ids: ["arena"] },
   { title: "Kamerabild", note: "Du selbst, wie die Kamera dich sieht", ids: ["echtbild", "hybrid", "silhouette"] },
-  { title: "Figur", note: "Deine Bewegung als Figur", ids: ["skelett", "gitter", "hologramm", "avatar"] },
+  { title: "Figur", note: "Deine Bewegung als Figur", ids: ["skelett", "gitter", "hologramm"] },
   { title: "Analyse", note: "Was dein Körper gerade leistet (geschätzt)", ids: ["muskel", "zonen", "spur"] },
 ];
 

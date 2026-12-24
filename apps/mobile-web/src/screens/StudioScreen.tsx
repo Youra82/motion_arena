@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { synthPose } from "@motion-arena/pose-engine";
 import type { Landmark } from "@motion-arena/shared";
 import { MainLayout } from "../components/common";
-import { AVATARS, AVATAR_CATEGORIES, avatarById, drawAvatar, type AvatarCategory, type AvatarDef } from "../render/avatars";
+import { avatarById, drawAvatar, type AvatarDef } from "../render/avatars";
 import { ROOMS, drawRoom, roomById, type RoomDef } from "../render/rooms";
 import { conceptArt, conceptImage, drawCover, roomBackdrop } from "../render/concept-art";
 import { SHOW_DEMO } from "../demo-mode";
@@ -182,90 +182,32 @@ function Preview({ avatar, room }: { avatar: AvatarDef; room: RoomDef }) {
   );
 }
 
-/** Avatar & Trainingsraum wählen (gilt für die Ansicht „Avatar“ und den Hintergrund aller Ansichten ohne Kamerabild). */
+/** Trainingsraum wählen (Hintergrund aller Ansichten ohne Kamerabild); die Vorschau zeigt den Trainer im Raum. */
 export function StudioScreen() {
   const settings = useApp((s) => s.settings);
   const target = useApp((s) => s.targetReps);
-  const [cat, setCat] = useState<AvatarCategory | "alle">("alle");
-  // Unterbereich: Trainer (macht vor), der eigene Avatar (Ansicht „Avatar“) oder der Raum – immer nur eine Auswahl sichtbar
-  const [role, setRole] = useState<"trainer" | "avatar" | "room">("trainer");
-  const avatar = avatarById(role === "avatar" ? settings.avatar : settings.trainer);
+  const trainer = avatarById(settings.trainer);
   const room = roomById(settings.room);
-  const shown = cat === "alle" ? AVATARS : AVATARS.filter((a) => a.category === cat);
 
   return (
     <MainLayout className="studio">
-      <h1 className="page-title">Avatar &amp; Raum</h1>
-
-      <div className="segmented sub-tabs" role="group" aria-label="Auswählen">
-        <button aria-pressed={role === "trainer"} onClick={() => setRole("trainer")}>
-          Trainer
-        </button>
-        <button aria-pressed={role === "avatar"} onClick={() => setRole("avatar")}>
-          Mein Avatar
-        </button>
-        <button aria-pressed={role === "room"} onClick={() => setRole("room")}>
-          Raum
-        </button>
-      </div>
+      <h1 className="page-title">Trainingsraum</h1>
 
       <section className="card studio-hero" aria-label="Vorschau">
-        <Preview avatar={avatar} room={room} />
+        <Preview avatar={trainer} room={room} />
         <div className="studio-hero-text">
           <p className="eyebrow">
-            {role === "avatar" ? "Mein Avatar" : "Trainer"} · {avatar.name} · {room.name}
+            Trainer {trainer.name} · {room.name}
           </p>
-          <p className="muted small">
-            {role === "trainer"
-              ? `${avatar.name} macht dir jede Übung in diesem Raum vor – genau so wie hier zu sehen.`
-              : role === "avatar"
-                ? `${avatar.name} ist deine Figur in der Ansicht „Avatar“ und bewegt sich wie du. Mit Kamera in der Arena erscheinst du als Hologramm.`
-                : `${room.name} ist der Hintergrund aller Ansichten ohne Kamerabild.`}
-          </p>
+          <p className="muted small">{room.name} ist der Hintergrund aller Ansichten ohne Kamerabild.</p>
           {SHOW_DEMO && (
-            <button className="btn btn-primary" onClick={() => actions.openLive("demo", target, "squat", "avatar")}>
-              Demo als Avatar ansehen
+            <button className="btn btn-primary" onClick={() => actions.openLive("demo", target, "squat", "hologramm")}>
+              Demo im Raum ansehen
             </button>
           )}
         </div>
       </section>
 
-      {role !== "room" ? (
-      <section aria-labelledby="studio-avatar-title">
-        <h2 className="section-title" id="studio-avatar-title">
-          {role === "trainer" ? "Trainer wählen" : "Avatar wählen"}
-        </h2>
-        <div className="chips" role="group" aria-label="Kategorie">
-          {AVATAR_CATEGORIES.map((c) => (
-            <button key={c.id} className="chip-btn" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>
-              {c.label}
-            </button>
-          ))}
-        </div>
-        <div className="studio-grid">
-          {shown.map((a) => (
-            <button
-              key={a.id}
-              className="studio-card"
-              aria-pressed={a.id === avatar.id}
-              aria-label={`${a.name}, ${a.focus}, Intensität ${a.level} von 5`}
-              onClick={() => actions.updateSettings(role === "trainer" ? { trainer: a.id } : { avatar: a.id })}
-            >
-              <ConceptThumb url={conceptArt("avatars", a.nr)} />
-              <span className="studio-name">
-                <small>{pad(a.nr)}</small> {a.name}
-              </span>
-              <span className="studio-focus">{a.focus}</span>
-              <span className="studio-level" aria-hidden="true">
-                {[1, 2, 3, 4, 5].map((k) => (
-                  <i key={k} className={k <= a.level ? "on" : ""} />
-                ))}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-      ) : (
       <section aria-labelledby="studio-room-title">
         <h2 className="section-title" id="studio-room-title">
           Trainingsraum wählen
@@ -288,7 +230,6 @@ export function StudioScreen() {
           ))}
         </div>
       </section>
-      )}
     </MainLayout>
   );
 }

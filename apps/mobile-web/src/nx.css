@@ -1748,24 +1748,65 @@
 .stage-card .stage-chip small {
   display: block;
 }
-/* Eigene Figur neben dem Trainer: antippen öffnet die Auswahl der Darstellung */
+/*
+ * Du und dein Trainer stehen auf dem Boden des Raumbilds (unterer Bildrand = Boden), die Knöpfe liegen in einer
+ * eigenen Leiste darunter. Beide Figuren sind gleich groß; die Bilder haben unten etwas verschieden viel Luft.
+ */
 .stage-card {
-  min-height: 340px;
+  --bar: 68px;
+  min-height: 372px;
+  background: #101a1d;
 }
-.stage-card .stage-card-trainer {
-  bottom: 124px;
-  height: 200px;
-  right: 6%;
+.stage-card .stage-card-bg {
+  height: calc(100% - var(--bar));
+  object-position: center bottom;
 }
+.stage-card::after {
+  bottom: var(--bar);
+  background: linear-gradient(0deg, rgba(10, 20, 24, 0.3), rgba(10, 20, 24, 0) 30%);
+}
+.stage-card .stage-card-trainer,
 .stage-card .stage-card-me {
   position: absolute;
-  right: calc(6% + 112px);
-  bottom: 124px;
-  height: 200px;
+  height: 225px;
   padding: 0;
   border: 0;
   background: none;
+  filter: none;
+}
+.stage-card .stage-card-trainer {
+  right: 7%;
+  bottom: calc(var(--bar) + 16px);
+  height: 214px;
+  z-index: -1;
+}
+.stage-card .stage-card-trainer img {
+  display: block;
+  height: 100%;
+}
+.stage-card .stage-card-me {
+  right: calc(7% + 118px);
+  bottom: calc(var(--bar) + 14px);
   cursor: pointer;
+}
+.stage-card .stage-card-me .look-echtbild::after {
+  inset: 1% 2%;
+}
+/* Schatten unter den Füßen */
+.stage-card .stage-card-trainer::before,
+.stage-card .stage-card-me::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -6%;
+  right: -6%;
+  bottom: -7px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 55%, transparent);
+}
+.stage-card .stage-card-me::before {
+  background: radial-gradient(closest-side, rgba(70, 214, 236, 0.6), rgba(30, 120, 140, 0.35) 55%, transparent);
 }
 .stage-card .stage-card-title {
   position: absolute;
@@ -1775,17 +1816,8 @@
 }
 .stage-card .stage-picker {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-}
-@media (min-width: 521px) {
-  .stage-card {
-    min-height: 300px;
-  }
-  .stage-card .stage-card-trainer,
-  .stage-card .stage-card-me {
-    bottom: 76px;
-  }
 }
 
 /* Darstellungen der eigenen Figur (LookFigure): Standfoto, per Maske eingefärbt */
@@ -1809,7 +1841,7 @@
   -webkit-mask: var(--figure) center / 100% 100% no-repeat;
   mask: var(--figure) center / 100% 100% no-repeat;
 }
-.look:not(.look-avatar) {
+.look:not(.look-chip) {
   filter: drop-shadow(0 0 5px rgba(60, 214, 240, 0.55));
 }
 .look.look-gitter,
@@ -1820,7 +1852,7 @@
 .look.look-echtbild {
   filter: none;
 }
-.look:not(.look-avatar) > img {
+.look > img {
   filter: brightness(1.35) saturate(1.1);
 }
 /* Arena: Umriss in Türkis mit Bildzeilen */
@@ -1871,38 +1903,6 @@
   min-height: 44px;
   justify-content: center;
 }
-/* Ansicht „Avatar“: Reihe der Personen */
-.body-row {
-  display: flex;
-  gap: 6px;
-  margin: 0 -16px 12px;
-  padding: 2px 16px 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.body-pick {
-  flex: 0 0 62px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 0 6px;
-  border: 2px solid transparent;
-  border-radius: 14px;
-  background: rgba(16, 26, 29, 0.85);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-.body-pick[aria-pressed="true"] {
-  border-color: var(--primary);
-}
-.body-pick .look {
-  height: 72px;
-}
-.body-pick small {
-  font-size: 11px;
-}
 .look-stage {
   display: grid;
   place-items: center;
@@ -1939,15 +1939,12 @@
 .stage-chip .look-chip::after {
   content: none;
 }
-/* Handy: Ich und Trainer nebeneinander, die Arena darunter über die volle Breite */
+/* Handy: Ich und Arena nebeneinander */
 @media (max-width: 520px) {
   .stage-card .stage-picker {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
-  }
-  .stage-card .stage-chip:last-child {
-    grid-column: 1 / -1;
   }
   .stage-card .stage-chip {
     min-width: 0;

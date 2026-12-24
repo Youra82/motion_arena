@@ -129,7 +129,8 @@ export function loadSettings(): Settings {
     defaultView:
       typeof v.defaultView === "string" && isViewMode(v.defaultView) && (v.realView === true || v.defaultView !== "arena")
         ? v.defaultView
-        : DEFAULT_SETTINGS.defaultView,
+        : v.defaultView === "avatar" ? "hologramm" // Ansicht „Avatar“ gibt es nicht mehr: am nächsten ist das Hologramm
+          : DEFAULT_SETTINGS.defaultView,
     realView: true,
     weeklyGoal:
       typeof v.weeklyGoal === "number" && Number.isInteger(v.weeklyGoal) && v.weeklyGoal >= 1 && v.weeklyGoal <= 7
@@ -138,7 +139,8 @@ export function loadSettings(): Settings {
     tvVideo: v.tvVideo === "on" || v.tvVideo === "off" ? v.tvVideo : "ask",
     room: isRoomId(v.room) ? v.room : DEFAULT_SETTINGS.room,
     avatar: isAvatarId(v.avatar) ? v.avatar : DEFAULT_SETTINGS.avatar,
-    trainer: isAvatarId(v.trainer) ? v.trainer : DEFAULT_SETTINGS.trainer,
+    // Es gibt nur noch einen Trainer (Max) – früher gewählte fallen auf ihn zurück
+    trainer: DEFAULT_SETTINGS.trainer,
     arenaRoom: isArenaRoom(v.arenaRoom) ? v.arenaRoom : DEFAULT_SETTINGS.arenaRoom,
     autoFlow: v.autoFlow !== false,
     beeps: v.beeps !== false,

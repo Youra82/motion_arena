@@ -43,7 +43,7 @@ describe("Arena-Anzeigedaten", () => {
   });
 
   it("speichert Arena und Raum, erkennt alte Modi und fängt ungültige Einstellungen ab", () => {
-    expect(VIEW_MODES).toHaveLength(11);
+    expect(VIEW_MODES).toHaveLength(10);
     expect(isViewMode("arena")).toBe(true);
     expect(isViewMode("arena-ungültig")).toBe(false);
     const getItem = vi.fn();
@@ -53,6 +53,9 @@ describe("Arena-Anzeigedaten", () => {
     expect(loadSettings()).toMatchObject({ defaultView: "echtbild", arenaRoom: "lebombo" });
     getItem.mockReturnValue('{"defaultView":"arena","realView":true}');
     expect(loadSettings()).toMatchObject({ defaultView: "arena" });
+    // Die frühere Ansicht „Avatar“ und andere Trainer gibt es nicht mehr
+    getItem.mockReturnValue('{"defaultView":"avatar","realView":true,"trainer":"sara"}');
+    expect(loadSettings()).toMatchObject({ defaultView: "hologramm", trainer: "lukas" });
     getItem.mockReturnValue('{"defaultView":"hybrid"}');
     expect(loadSettings()).toMatchObject({ defaultView: "hybrid", arenaRoom: "loft" });
     getItem.mockReturnValue('{"defaultView":"andere","arenaRoom":"../foo"}');

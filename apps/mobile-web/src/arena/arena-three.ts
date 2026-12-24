@@ -58,8 +58,6 @@ const ATHLETE = new Set(["zara"]);
 type BodyKind = "lukas" | "woman" | "athlete" | "rocketbox";
 /** Microsoft-Rocketbox-Figuren (MIT-Lizenz), umgewandelt mit src/dev/rocketbox.ts. */
 const ROCKETBOX: Record<string, string> = {
-  // eigene Figuren aus der Figuren-Werkstatt (tools/figuren: Blender + MPFB, CC0/CC-BY-Assets)
-  lukas: "bodies/mpfb/lukas.glb",
   finn: "bodies/rocketbox/sports-male-04.glb",
   sara: "bodies/rocketbox/sports-female-02.glb",
 };

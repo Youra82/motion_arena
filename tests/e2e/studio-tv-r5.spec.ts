@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openTvPanel, studioTab } from "./stage-colors";
+import { openTvPanel } from "./stage-colors";
 import { stageColors } from "./stage-colors";
 
 test.use({ deviceScaleFactor: 3, serviceWorkers: "block" });
@@ -12,8 +12,8 @@ test.beforeEach(async ({ context }) => {
 
 async function openStudio(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Avatar & Raum" }).click();
-  await expect(page.getByRole("heading", { name: "Avatar & Raum" })).toBeFocused();
+  await page.getByRole("button", { name: "Trainingsraum" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Trainingsraum" })).toBeFocused();
 }
 
 function rasterPasst(canvas: Locator) {
@@ -22,41 +22,18 @@ function rasterPasst(canvas: Locator) {
   );
 }
 
-test("Avatar und Raum sind per Tastatur wählbar und haben zugängliche Zustände", async ({ page }) => {
+test("Räume sind per Tastatur wählbar und haben zugängliche Zustände", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openStudio(page);
-  const category = page.getByRole("group", { name: "Kategorie" });
-  const all = category.getByRole("button", { name: "Alle", pressed: true });
-  const roleGroup = page.getByRole("group", { name: "Auswählen" });
   await page.keyboard.press("Tab");
-  await expect(roleGroup.getByRole("button", { name: "Trainer", pressed: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Demo im Raum ansehen" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(roleGroup.getByRole("button", { name: "Mein Avatar" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(roleGroup.getByRole("button", { name: "Raum" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Demo als Avatar ansehen" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(all).toBeFocused();
-  const balance = category.getByRole("button", { name: "Balance" });
-  await balance.focus();
-  await page.keyboard.press("Space");
-  await expect(balance).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("region", { name: "Trainer wählen" }).getByRole("button").filter({ hasText: "Aiko" })).toBeVisible();
-  const aiko = page.getByRole("button", { name: /^Aiko,.*Intensität 2 von 5/ });
-  await aiko.focus();
-  await page.keyboard.press("Enter");
-  await expect(aiko).toBeFocused();
-  await expect(aiko).toHaveAttribute("aria-pressed", "true");
-  const roomTab = roleGroup.getByRole("button", { name: "Raum" });
-  await roomTab.focus();
-  await page.keyboard.press("Enter");
-  await expect(roomTab).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".studio-grid.rooms .studio-card").first()).toBeFocused();
   const room = page.getByRole("button", { name: /^Neon Arena,/ });
   await room.focus();
   await page.keyboard.press("Space");
   await expect(room).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("img", { name: "Vorschau: Aiko im Raum Neon Arena" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Vorschau: Max im Raum Neon Arena" })).toBeVisible();
 });
 
 test("Thumbnails behalten nach Größenwechsel passende Pixelmaße", async ({ page }) => {
@@ -64,17 +41,13 @@ test("Thumbnails behalten nach Größenwechsel passende Pixelmaße", async ({ pa
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openStudio(page);
   expect(await page.evaluate(() => devicePixelRatio)).toBe(3);
-  // Trainer- und Raumbilder stehen in eigenen Unterbereichen – beide nacheinander prüfen
-  for (const tab of ["Trainer", "Raum"] as const) {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await studioTab(page, tab);
-    const canvas = page.locator(tab === "Raum" ? ".studio-grid.rooms canvas" : ".studio-grid:not(.rooms) canvas").first();
-    await expect.poll(() => rasterPasst(canvas)).toBe(true);
-    const width = await canvas.evaluate((el) => el.clientWidth);
-    await page.setViewportSize({ width: 820, height: 600 });
-    await expect.poll(() => canvas.evaluate((el) => el.clientWidth)).not.toBe(width);
-    await expect.soft.poll(() => rasterPasst(canvas), { timeout: 1500 }).toBe(true);
-  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const canvas = page.locator(".studio-grid.rooms canvas").first();
+  await expect.poll(() => rasterPasst(canvas)).toBe(true);
+  const width = await canvas.evaluate((el) => el.clientWidth);
+  await page.setViewportSize({ width: 820, height: 600 });
+  await expect.poll(() => canvas.evaluate((el) => el.clientWidth)).not.toBe(width);
+  await expect.soft.poll(() => rasterPasst(canvas), { timeout: 1500 }).toBe(true);
 });
 
 test("Statische Vorschau zeichnet nach Größenwechsel erneut", async ({ page }) => {
@@ -150,7 +123,7 @@ test("Kurzcode braucht Bestätigung, Ablehnen gibt den TV für einen neuen Anlau
   await expect(tv.getByRole("main", { name: "Fernseher – Anzeige des Handys" })).toBeFocused();
 });
 
-test("Gewählter Neon-Raum und Zara sind ohne Video auf Handy und TV gerendert", async ({ context, page }) => {
+test("Gewählter Neon-Raum und Hologramm sind ohne Video auf Handy und TV gerendert", async ({ context, page }) => {
   const tv = await context.newPage();
   await openTv(tv);
   const qr = tv.getByAltText("QR-Code zum Koppeln");
@@ -158,18 +131,15 @@ test("Gewählter Neon-Raum und Zara sind ohne Video auf Handy und TV gerendert",
   await page.goto((await qr.getAttribute("data-pair-url"))!);
   await expect(page.getByText("Mit dem Fernseher verbunden")).toBeVisible();
   await page.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
-  await page.getByRole("button", { name: "Avatar & Raum" }).click();
-  await studioTab(page, "Mein Avatar");
-  await page.getByRole("button", { name: /^Zara,/ }).click();
-  await studioTab(page, "Raum");
+  await page.getByRole("button", { name: "Trainingsraum" }).click();
   await page.getByRole("button", { name: /^Neon Arena,/ }).click();
-  await page.getByRole("button", { name: "Demo als Avatar ansehen" }).click();
+  await page.getByRole("button", { name: "Demo im Raum ansehen" }).click();
   await expect(tv.locator(".tv-stage video")).toBeHidden();
   for (const [view, stage] of [[page, page.locator(".live")], [tv, tv.locator(".tv-stage")]] as const) {
     await expect(stage.locator("canvas[data-arena-renderer]")).toBeVisible();
+    await expect(stage.locator("canvas[data-arena-renderer]")).toHaveAttribute("data-live-visual", "hologramm", { timeout: 25_000 });
     await expect.poll(async () => {
-      const { magenta, lime } = await stageColors(view, stage);
-      return magenta > 30 && lime > 30;
+      return (await stageColors(view, stage)).magenta > 30;
     }, { timeout: 30_000 }).toBe(true);
   }
 });

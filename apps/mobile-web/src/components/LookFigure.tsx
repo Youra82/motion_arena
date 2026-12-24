@@ -1,13 +1,11 @@
 import type { CSSProperties } from "react";
 import { viewLabel, type ViewMode } from "../view-modes";
-import { trainerPhoto } from "./common";
 
 /** Kurzer Satz je Darstellung: was man im Training von sich selbst sieht. */
-export const LOOK_NOTE: Record<ViewMode, string> = {
+export const LOOK_NOTE: Record<Exclude<ViewMode, "avatar">, string> = {
   arena: "Dein Umriss als Hologramm neben dem Trainer",
   hologramm: "Deine Figur aus blauem Licht",
   muskel: "Trainierte Muskeln leuchten rot und gelb",
-  avatar: "Deine gewählte Figur in Echt",
   echtbild: "Du selbst im Kamerabild",
   hybrid: "Halb Kamerabild, halb Hologramm",
   silhouette: "Dein Umriss in einer Farbe",
@@ -18,7 +16,7 @@ export const LOOK_NOTE: Record<ViewMode, string> = {
 };
 
 /** Reihenfolge in der Auswahl: die beliebtesten Figuren zuerst. */
-export const LOOKS = Object.keys(LOOK_NOTE) as ViewMode[];
+export const LOOKS = Object.keys(LOOK_NOTE) as Array<keyof typeof LOOK_NOTE>;
 
 /** Avatare mit Frauenkörper – im Hologramm zählt nur der Körper, nicht die Person. */
 const WOMEN = new Set(["elena", "mia", "aiko", "nova", "raven", "sara", "zara"]);
@@ -29,12 +27,10 @@ export const bodyOf = (avatar: string): Body => (WOMEN.has(avatar) ? "frau" : "m
 const RENDERED = new Set<ViewMode>(["hologramm", "muskel", "zonen", "gitter", "skelett"]);
 
 /**
- * Vorschau der eigenen Figur in der gewählten Darstellung: die echte Lichtfigur aus dem Training. Nur die Ansicht
- * „Avatar“ zeigt die gewählte Person.
+ * Vorschau der eigenen Figur in der gewählten Darstellung: die echte Lichtfigur aus dem Training.
  */
 export function LookFigure({ avatar, view, className = "" }: { avatar: string; view: ViewMode; className?: string }) {
-  const light = `${import.meta.env.BASE_URL}menu/looks/${bodyOf(avatar)}-${RENDERED.has(view) ? view : "hologramm"}.webp`;
-  const src = view === "avatar" ? trainerPhoto(avatar) : light;
+  const src = `${import.meta.env.BASE_URL}menu/looks/${bodyOf(avatar)}-${RENDERED.has(view) ? view : "hologramm"}.webp`;
   // Absolute Adresse: relative url() in CSS-Variablen würde sich auf die CSS-Datei beziehen
   const style = { "--figure": `url("${new URL(src, document.baseURI).href}")` } as CSSProperties;
   return (

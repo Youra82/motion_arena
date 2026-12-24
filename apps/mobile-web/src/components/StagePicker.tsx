@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AVATARS, DEFAULT_AVATAR, avatarById } from "../render/avatars";
+import { DEFAULT_AVATAR, avatarById } from "../render/avatars";
 import { ROOMS, isRoomId, roomById } from "../render/rooms";
 import { conceptArt, roomBackdrop } from "../render/concept-art";
 import { VIEW_MODES, viewLabel, type ViewMode } from "../view-modes";
@@ -9,19 +9,18 @@ import { LOOKS, LOOK_NOTE, LookFigure, bodyOf, type Body } from "./LookFigure";
 import { ARENA_ROOMS, isArenaRoom } from "../arena/rooms";
 import { actions, useApp } from "../store";
 
-type Kind = "trainer" | "room" | "look";
+type Kind = "room" | "look";
 
-const TITLE: Record<Kind, string> = { trainer: "Trainer wählen", room: "Arena wählen", look: "So siehst du dich im Training" };
+const TITLE: Record<Kind, string> = { room: "Arena wählen", look: "So siehst du dich im Training" };
 
 /**
- * Drei Knöpfe im Training: Trainer (macht vor), Ich (deine Darstellung: Hologramm, Muskeln …) und Arena – jederzeit umschaltbar.
+ * Zwei Knöpfe im Training: Ich (deine Darstellung: Hologramm, Muskeln …) und Arena – jederzeit umschaltbar.
  * Jeder Knopf öffnet eine Auswahl mit Bildkarten (Porträts bzw. Raumbilder aus dem Konzept).
  */
 export function StagePicker() {
   const settings = useApp((s) => s.settings);
   const viewMode = useApp((s) => s.viewMode);
   const [open, setOpen] = useState<Kind | null>(null);
-  const trainer = avatarById(settings.trainer);
   const me = avatarById(settings.avatar);
   const look = viewLabel(viewMode);
   const lebombo = settings.arenaRoom === "lebombo";
@@ -29,11 +28,7 @@ export function StagePicker() {
   const roomLabel = lebombo ? ARENA_ROOMS.find((r) => r.id === "lebombo")?.label ?? "Lebombo" : room.name;
   return (
     <>
-      <div className="stage-picker" role="group" aria-label="Trainer, deine Darstellung und Arena">
-        <button className="stage-chip" onClick={() => setOpen("trainer")} aria-label={`Trainer: ${trainer.name} – ändern`}>
-          <img src={conceptArt("avatars", trainer.nr)} alt="" />
-          <span><small>Trainer</small>{trainer.name}</span>
-        </button>
+      <div className="stage-picker" role="group" aria-label="Deine Darstellung und Arena">
         <button className="stage-chip" onClick={() => setOpen("look")} aria-label={`Ich: ${look} – ändern`}>
           <LookFigure avatar={me.id} view={viewMode} className="look-chip" />
           <span><small>Ich</small>{look}</span>
@@ -50,7 +45,7 @@ export function StagePicker() {
 
 /**
  * Vorschau-Karte vor dem Training (z. B. im Baukasten): gewählter Trainer im gewählten Raum, daneben die eigene
- * Figur in der gewählten Darstellung (Hologramm, Muskelansicht …). Darunter Ich, Trainer und Arena. Die Wahl gilt sofort für das nächste Training.
+ * Figur in der gewählten Darstellung (Hologramm, Muskelansicht …). Darunter Ich und Arena. Die Wahl gilt sofort für das nächste Training.
  */
 export function StageCard() {
   const settings = useApp((s) => s.settings);
@@ -65,7 +60,9 @@ export function StageCard() {
   return (
     <section className="stage-card" aria-label="Trainer und Arena für dieses Training">
       <img className="stage-card-bg" src={backdrop} alt="" />
-      <img className="stage-card-trainer" src={trainerPhoto(trainer.id)} alt={`Trainer ${trainer.name} in ${roomLabel}`} />
+      <span className="stage-card-trainer">
+        <img src={trainerPhoto(trainer.id)} alt={`Trainer ${trainer.name} in ${roomLabel}`} />
+      </span>
       <button className="stage-card-me" onClick={() => setOpen("look")} aria-label={`Deine Darstellung: ${look} – antippen zum Ändern`}>
         <LookFigure avatar={me.id} view={settings.defaultView} />
       </button>
@@ -73,14 +70,10 @@ export function StageCard() {
         <small>Du &amp; dein Trainer</small>
         {look}
       </p>
-      <div className="stage-picker" role="group" aria-label="Deine Darstellung, Trainer und Arena wählen">
+      <div className="stage-picker" role="group" aria-label="Deine Darstellung und Arena wählen">
         <button className="stage-chip" onClick={() => setOpen("look")} aria-label={`Ich: ${look} – ändern`}>
           <LookFigure avatar={me.id} view={settings.defaultView} className="look-chip" />
           <span><small>Ich</small>{look}</span>
-        </button>
-        <button className="stage-chip" onClick={() => setOpen("trainer")} aria-label={`Trainer: ${trainer.name} – ändern`}>
-          <img src={conceptArt("avatars", trainer.nr)} alt="" />
-          <span><small>Trainer</small>{trainer.name}</span>
         </button>
         <button className="stage-chip" onClick={() => setOpen("room")} aria-label={`Arena: ${roomLabel} – ändern`}>
           {!lebombo && <img src={conceptArt("rooms", room.nr)} alt="" className="wide" />}
@@ -120,9 +113,7 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
       useApp.setState({ viewMode: v });
       actions.updateSettings({ defaultView: v });
     }
-    // „Avatar“: Fenster bleibt offen, oben lässt sich gleich die Person wählen
-    if (v === "avatar") ref.current?.scrollTo({ top: 0 });
-    else onClose();
+    onClose();
   };
   const looks = LOOKS.filter((v) => !live || (!(liveMode === "analysis" && v === "arena") && !(source === "demo" && VIEW_MODES.find((m) => m.id === v)!.needsCamera)));
   // Körper nur dort wählbar, wo die Figur ihn zeigt (Kamerabild und Umriss folgen dir selbst)
@@ -147,17 +138,6 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
             ))}
           </div>
         )}
-        {kind === "look" && look === "avatar" && (
-          <div className="body-row" role="group" aria-label="Welcher Avatar?">
-            {AVATARS.map((a) => (
-              <button key={a.id} className="body-pick" aria-label={`Figur: ${a.name}`} aria-pressed={settings.avatar === a.id}
-                onClick={() => actions.updateSettings({ avatar: a.id })}>
-                <LookFigure avatar={a.id} view="avatar" />
-                <small>{a.name}</small>
-              </button>
-            ))}
-          </div>
-        )}
         <div className={`picker-grid${kind === "room" ? " rooms" : ""}`}>
           {kind === "look"
             ? looks.map((v) => (
@@ -167,18 +147,6 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
                   <small>{LOOK_NOTE[v]}</small>
                 </button>
               ))
-            : kind === "trainer"
-            ? AVATARS.map((a) => {
-                const active = settings.trainer === a.id;
-                return (
-                  <button key={a.id} className="picker-card" aria-pressed={active}
-                    onClick={() => pick({ trainer: a.id })}>
-                    <img src={conceptArt("avatars", a.nr)} alt="" loading="lazy" />
-                    <b>{a.name}</b>
-                    <small>{a.focus}</small>
-                  </button>
-                );
-              })
             : [
                 ...ROOMS.map((r) => {
                   const active = settings.arenaRoom !== "lebombo" && settings.room === r.id;

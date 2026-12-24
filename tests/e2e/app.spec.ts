@@ -27,7 +27,7 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
   // Ansichtswechsel: Zähler und Punkte bleiben erhalten.
   const before = await page.locator(".hud-points").textContent();
   const repsBefore = await reps.textContent();
-  for (const mode of ["Bewegungsspur", "Avatar", "Skelett"]) {
+  for (const mode of ["Bewegungsspur", "Hologramm", "Skelett"]) {
     await chooseView(page, mode);
     await expect(viewButton(page)).toContainText(mode);
     await page.waitForTimeout(400);
