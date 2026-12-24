@@ -1748,11 +1748,199 @@
 .stage-card .stage-chip small {
   display: block;
 }
-/* Handy: Trainer, Ich und Arena nebeneinander in einer Zeile (gleich breit, lange Namen umbrechen) */
+/* Eigene Figur neben dem Trainer: antippen öffnet die Auswahl der Darstellung */
+.stage-card {
+  min-height: 340px;
+}
+.stage-card .stage-card-trainer {
+  bottom: 124px;
+  height: 200px;
+  right: 6%;
+}
+.stage-card .stage-card-me {
+  position: absolute;
+  right: calc(6% + 112px);
+  bottom: 124px;
+  height: 200px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.stage-card .stage-card-title {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  max-width: 34%;
+}
+.stage-card .stage-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 521px) {
+  .stage-card {
+    min-height: 300px;
+  }
+  .stage-card .stage-card-trainer,
+  .stage-card .stage-card-me {
+    bottom: 76px;
+  }
+}
+
+/* Darstellungen der eigenen Figur (LookFigure): Standfoto, per Maske eingefärbt */
+.look {
+  position: relative;
+  display: inline-block;
+  height: 100%;
+  isolation: isolate;
+}
+.look > img,
+.picker-card .look > img {
+  display: block;
+  aspect-ratio: auto;
+  border-radius: 0;
+  height: 100%;
+  width: auto;
+}
+.look > i {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: var(--figure) center / 100% 100% no-repeat;
+  mask: var(--figure) center / 100% 100% no-repeat;
+}
+.look > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #7dffa0;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px #35e874);
+}
+.look > svg .joint {
+  fill: #eafff0;
+  stroke: none;
+}
+.look-arena,
+.look-hologramm,
+.look-muskel,
+.look-zonen,
+.look-spur,
+.look-gitter {
+  filter: drop-shadow(0 0 1px #b6fbff) drop-shadow(0 0 7px rgba(60, 214, 240, 0.75));
+}
+.look-arena > img,
+.look-hologramm > img,
+.look-muskel > img,
+.look-zonen > img,
+.look-spur > img,
+.look-gitter > img {
+  filter: grayscale(1) brightness(1.9) contrast(0.85);
+  opacity: 0.85;
+}
+.look-arena > i,
+.look-hologramm > i,
+.look-spur > i {
+  background: linear-gradient(180deg, rgba(76, 214, 240, 0.72), rgba(28, 140, 190, 0.72));
+}
+.look-arena > i {
+  background: repeating-linear-gradient(180deg, rgba(150, 250, 250, 0.35) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgba(70, 226, 222, 0.75), rgba(24, 150, 160, 0.75));
+}
+.look-muskel > i {
+  background: linear-gradient(180deg, rgba(48, 170, 215, 0.72) 0 46%, rgba(255, 44, 20, 0.82) 51% 71%, rgba(255, 176, 28, 0.82) 75% 90%, rgba(48, 170, 215, 0.72) 94%);
+}
+.look-zonen > i {
+  background: linear-gradient(180deg, rgba(48, 170, 215, 0.72), rgba(50, 205, 130, 0.78) 45%, rgba(226, 214, 60, 0.8) 72%, rgba(50, 205, 130, 0.78));
+}
+.look-gitter {
+  filter: drop-shadow(0 0 1px #6dffa2) drop-shadow(0 0 6px rgba(53, 232, 116, 0.6));
+}
+.look-gitter > img {
+  opacity: 0.25;
+}
+.look-gitter > i {
+  background: repeating-linear-gradient(60deg, #6dffa2 0 1px, transparent 1px 7px), repeating-linear-gradient(-60deg, #6dffa2 0 1px, transparent 1px 7px),
+    rgba(14, 90, 60, 0.55);
+}
+.look-skelett > img,
+.look-silhouette > img {
+  opacity: 0;
+}
+.look-silhouette > i {
+  background: #a8e63a;
+}
+.look-hybrid > i {
+  background: linear-gradient(180deg, rgba(76, 214, 240, 0.8), rgba(28, 140, 190, 0.8));
+  clip-path: inset(0 0 0 50%);
+}
+.look-spur > .look-ghost {
+  position: absolute;
+  left: -16%;
+  opacity: 0.3;
+  filter: grayscale(1) brightness(1.4) sepia(1) hue-rotate(150deg) saturate(4);
+}
+/* Echtbild: Sucherrahmen der Kamera um eine neutrale Person */
+.look-echtbild > img {
+  opacity: 0;
+}
+.look-echtbild > i {
+  background: linear-gradient(180deg, #e9e4dc, #9d968c);
+}
+.look-echtbild::after {
+  content: "";
+  position: absolute;
+  inset: -3% -6%;
+  background:
+    linear-gradient(#fff 0 0) 0 0 / 14px 2px, linear-gradient(#fff 0 0) 0 0 / 2px 14px,
+    linear-gradient(#fff 0 0) 100% 0 / 14px 2px, linear-gradient(#fff 0 0) 100% 0 / 2px 14px,
+    linear-gradient(#fff 0 0) 0 100% / 14px 2px, linear-gradient(#fff 0 0) 0 100% / 2px 14px,
+    linear-gradient(#fff 0 0) 100% 100% / 14px 2px, linear-gradient(#fff 0 0) 100% 100% / 2px 14px;
+  background-repeat: no-repeat;
+}
+.look-stage {
+  display: grid;
+  place-items: center;
+  height: 168px;
+  padding: 10px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 96%, rgba(70, 200, 220, 0.28), transparent 60%), #0d191d;
+}
+.look-stage .look {
+  height: 148px;
+}
+.stage-card .stage-chip .look-chip {
+  flex: none;
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  filter: none;
+  background: #0d191d;
+}
+.stage-card .stage-chip .look-chip > * {
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  top: 2px;
+  height: 56px;
+  width: 28px;
+  border-radius: 0;
+  transform: translateX(-50%);
+}
+.stage-card .stage-chip .look-chip::after {
+  content: none;
+}
+/* Handy: die vier Knöpfe in zwei Zeilen (gleich breit, lange Namen umbrechen) */
 @media (max-width: 520px) {
   .stage-card .stage-picker {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
   .stage-card .stage-chip {

@@ -221,3 +221,20 @@ test("Baukasten: Trainer und Arena vor dem Training wählen", async ({ page }) =
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
   await expect(page.getByRole("button", { name: "Trainer: Sara – ändern" })).toBeVisible();
 });
+
+test("Eigene Darstellung lässt sich vor dem Training wählen und bleibt gespeichert", async ({ page }) => {
+  await programme(page);
+  await page.getByRole("button", { name: /Selbst bauen/ }).click();
+  await page.getByRole("button", { name: /^Darstellung:/ }).click();
+  const dialog = page.getByRole("dialog", { name: "So siehst du dich im Training" });
+  await expect(dialog.locator(".picker-card")).toHaveCount(11);
+  await dialog.getByRole("button", { name: /^Vorschau: Hologramm/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Darstellung: Hologramm – ändern" })).toBeVisible();
+  // Auch die Figur neben dem Trainer öffnet die Auswahl
+  await page.getByRole("button", { name: /^Deine Darstellung: Hologramm/ }).click();
+  await dialog.getByRole("button", { name: /^Vorschau: Muskelansicht/ }).click();
+  await page.reload();
+  const saved = await page.evaluate(() => Object.values(localStorage).some((v) => v.includes('"defaultView":"muskel"')));
+  expect(saved).toBe(true);
+});

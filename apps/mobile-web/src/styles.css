@@ -1080,7 +1080,7 @@ button:disabled {
 }
 /* Handy während des Satzes: nur die Zahl oben unter Trainer/Avatar/Arena – der Trainer zeigt, was zu tun ist */
 .guided-hud.compact {
-  top: 114px;
+  top: calc(max(12px, env(safe-area-inset-top)) + 106px);
   bottom: auto;
   left: 50%;
   right: auto;
@@ -1094,7 +1094,7 @@ button:disabled {
 }
 @media (min-width: 721px) {
   .guided-hud.compact {
-    top: 76px;
+    top: calc(max(12px, env(safe-area-inset-top)) + 64px);
   }
 }
 .guided-hud.compact .guided-big {
@@ -1831,15 +1831,16 @@ h1[tabindex="-1"]:focus {
 /* Trainer/Ich/Arena schwebend oben in der Mitte (über der 3D-Szene, frei von der unteren Bedienleiste) */
 .live > .stage-picker {
   position: absolute;
-  top: 12px;
+  top: max(12px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
   flex-wrap: nowrap;
 }
 @media (max-width: 720px) {
+  /* unter der oberen Leiste – die rutscht am iPhone um die Kamera-Aussparung nach unten, also mitgehen */
   .live > .stage-picker {
-    top: 58px;
+    top: calc(max(12px, env(safe-area-inset-top)) + 50px);
   }
   .stage-chip {
     padding-right: 8px;

@@ -11,6 +11,7 @@ import {
 import { actions, showFeedback, useApp, type EngineError, type Source, type ViewMode } from "../store";
 import { drawFrame, type Viewport } from "../render/draw";
 import { ArenaRenderer } from "../arena/arena-renderer";
+import { trainedLoad } from "../program/muscles";
 import { GUIDE_CYCLE_MS, activeTimeMs, squatFlex } from "../arena/metrics";
 import { drawTrainerBeside } from "../render/trainer-beside";
 import { ClipClock, type TrainerClip } from "../render/trainer-clips";
@@ -288,7 +289,11 @@ export class LiveEngine {
 
     // Körperanalyse: läuft im Analysemodus und für die Ansichten, die sie darstellen.
     const wantsBodyLoad = state.stage === "analysis" || state.viewMode === "muskel" || state.viewMode === "zonen";
-    if (wantsBodyLoad) this.lastBodyLoad = this.bodyLoad.update(smooth);
+    if (wantsBodyLoad) {
+      const measured = this.bodyLoad.update(smooth);
+      // Im geführten Training sagt die Übung, welche Muskeln markiert sind (Kniebeuge → nur Beine und Po)
+      this.lastBodyLoad = state.stage === "guided" ? trainedLoad(state.guidedView?.ex ?? "", measured) : measured;
+    }
     else if (this.lastBodyLoad) {
       this.bodyLoad.reset();
       this.lastBodyLoad = null;

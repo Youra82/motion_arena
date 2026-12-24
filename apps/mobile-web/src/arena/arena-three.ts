@@ -231,6 +231,27 @@ function hologram(opacity: number, acid = false): THREE.MeshStandardMaterial {
   return material;
 }
 
+/** Spiegelbild der Hologramm-Figur im Boden: nur der leuchtende Umriss, nach unten auslaufend. */
+function floorHologram(strength: { value: number }): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ color: "#0d4d50", transparent: true, depthWrite: true });
+  material.customProgramCacheKey = () => "arena-floor-hologram";
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.strength = strength;
+    shader.vertexShader = `varying float height;\n${shader.vertexShader}`.replace("#include <project_vertex>",
+      "#include <project_vertex>\nheight = (modelMatrix * vec4(transformed, 1.)).y;");
+    shader.fragmentShader = `varying float height; uniform float strength;\n${shader.fragmentShader}`.replace("#include <opaque_fragment>", `
+      float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.);
+      outgoingLight = vec3(.02,.20,.26) + vec3(.08,.72,1.1) * edge;
+      diffuseColor.a = strength * exp(1.5 * height) * (1. - smoothstep(-.01, .01, height));
+      #include <opaque_fragment>`);
+  };
+  return material;
+}
+
+/** Nur diese Ebene wird für das Spiegelbild der Figur gezeichnet. */
+const MIRROR_LAYER = 2;
+const FLIP = new THREE.Matrix4().makeScale(1, -1, 1);
+
 function studioLight(scene: THREE.Scene) {
   const ambient = new THREE.HemisphereLight("#e7efff", "#695344", 1.05);
   const sun = new THREE.DirectionalLight("#ffe1c8", 2.85);
@@ -320,6 +341,9 @@ export class ArenaThree {
   private readonly dotMatrix = new THREE.Matrix4();
   private readonly analysisMaterial = new BodyMaterial();
   private readonly green = hologram(0.83, true);
+  private readonly shoeHologram = hologram(0.92);
+  private readonly mirrorStrength = { value: 0 };
+  private readonly mirrorMaterial = floorHologram(this.mirrorStrength);
   private readonly plates = new Map<number, THREE.Texture | null>();
   /** Raumbilder, die nicht geladen werden konnten (dann bleibt das 3D-Loft – nicht ewig darauf warten). */
   private readonly platesFailed = new Set<number>();
@@ -476,6 +500,11 @@ export class ArenaThree {
           }
         }
         if (body.barefoot) this.playerShoes = trainerFootwear(this.player.root, body.kind !== "lukas");
+        this.player.root.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          node.layers.enable(MIRROR_LAYER);
+          if (!(node instanceof THREE.SkinnedMesh)) node.userData.kit = node.material;
+        });
       }
       if (this.trainer && this.player) this.status = "ready";
     }).catch((error: unknown) => {
@@ -750,7 +779,12 @@ export class ArenaThree {
     for (const part of this.playerParts) {
       part.mesh.material = analytic ? this.analysisMaterial : kitShown ? part.kit : frame.mode === "skelett" ? this.green : part.hologram;
     }
-    this.playerShoes.forEach((shoe) => { shoe.visible = kitShown; });
+    // Schuhe auch im Hologramm (dann aus Licht) – barfuß wirkte die Figur unfertig
+    for (const shoe of this.playerShoes) {
+      for (const part of shoe.children) {
+        if (part instanceof THREE.Mesh) part.material = kitShown ? part.userData.kit : frame.mode === "skelett" || frame.mode === "gitter" ? this.green : this.shoeHologram;
+      }
+    }
     if (this.playerHair) this.playerHair.visible = kitShown;
     poseTrainerContours(this.playerMesh, flex ?? 0, kitShown || frame.mode === "muskel");
     const joints = frame.worldPose ?? frame.pose;
@@ -792,6 +826,7 @@ export class ArenaThree {
     this.useRoom(frame);
     this.atmosphere.update(calm ? 0 : frame.now / 1000, frame.studioRoom?.light ?? "#ffd9b0", bufferH);
     this.renderer.render(this.scene, this.camera);
+    if (!kitShown && this.player.root.visible) this.renderFloorMirror(this.player.root, this.reflectOf(frame));
     compositeArena(ctx, this.renderer.domElement, frame.capture ?? false);
     if (frame.mode === "skelett" && this.player.root.visible) this.drawRigSkeleton(ctx, this.player, w, h);
     // Hologramm genau so groß wie eine Person mit Trainergröße an der Spielerposition im Raum
@@ -807,6 +842,33 @@ export class ArenaThree {
     ctx.canvas.dataset.arenaRenderer = "3d";
     ctx.canvas.dataset.arenaPose = flex === null ? "missing" : flex >= 72 ? "deep" : "upright";
     return true;
+  }
+
+  /** Hologramm-Figur ein zweites Mal kopfüber unter den Boden zeichnen (über das fertige Bild). */
+  private renderFloorMirror(root: THREE.Object3D, reflect: number): void {
+    if (reflect <= 0) return;
+    this.mirrorStrength.value = reflect * 0.75;
+    const { background } = this.scene;
+    const layers = this.camera.layers.mask;
+    root.updateMatrix();
+    root.matrixAutoUpdate = false;
+    root.matrix.premultiply(FLIP);
+    root.matrixWorldNeedsUpdate = true;
+    this.scene.background = null;
+    this.scene.overrideMaterial = this.mirrorMaterial;
+    this.camera.layers.set(MIRROR_LAYER);
+    this.renderer.autoClear = false;
+    this.renderer.clearDepth();
+    try {
+      this.renderer.render(this.scene, this.camera);
+    } finally {
+      this.renderer.autoClear = true;
+      this.camera.layers.mask = layers;
+      this.scene.overrideMaterial = null;
+      this.scene.background = background;
+      root.matrixAutoUpdate = true;
+      root.updateMatrixWorld(true);
+    }
   }
 
   private updateFootShadows(rig: TrainerRig, offset: number, visible: boolean): void {
@@ -899,6 +961,8 @@ export class ArenaThree {
     for (const plate of this.plates.values()) plate?.dispose();
     this.analysisMaterial.dispose();
     this.green.dispose();
+    this.shoeHologram.dispose();
+    this.mirrorMaterial.dispose();
     this.playerHologram?.dispose();
     this.trainerPhoto?.dispose();
     this.environment.dispose();
