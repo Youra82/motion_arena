@@ -509,6 +509,7 @@ function drawWireframe(ctx: CanvasRenderingContext2D, lms: Landmark[], v: Viewpo
 }
 
 let holoCanvas: HTMLCanvasElement | null = null;
+let holoWork: HTMLCanvasElement | null = null;
 /** Hologramm-Puffer in halber Auflösung (weich gezeichnet ohnehin) – viertelt die Pixelarbeit je Frame. */
 const HOLO_SCALE = 0.5;
 let scanPattern: CanvasPattern | null = null;
@@ -543,6 +544,7 @@ export function drawHologram(
   f: Fit,
   now: number,
   steady = false,
+  reflect = 0,
 ): void {
   if (!lms && !mask) return;
   if (!holoCanvas) holoCanvas = document.createElement("canvas");
@@ -551,6 +553,11 @@ export function drawHologram(
   if (holoCanvas.width !== hw || holoCanvas.height !== hh) {
     holoCanvas.width = hw;
     holoCanvas.height = hh;
+  }
+  if (!holoWork) holoWork = document.createElement("canvas");
+  if (holoWork.width !== hw || holoWork.height !== hh) {
+    holoWork.width = hw;
+    holoWork.height = hh;
   }
   const h = holoCanvas.getContext("2d")!;
   h.setTransform(1, 0, 0, 1, 0, 0);
@@ -570,6 +577,21 @@ export function drawHologram(
     fillBodyShape(h, lms, v, f);
   }
   h.restore();
+  if (mask && lms) {
+    h.save();
+    h.scale(HOLO_SCALE, HOLO_SCALE);
+    fillFeet(h, lms, v, f);
+    h.restore();
+  }
+  // Kern (nach innen gerückte Form) für den hellen Rand merken
+  const edge = Math.max(1.5, v.ch * 0.0042 * HOLO_SCALE);
+  const k = holoWork.getContext("2d")!;
+  k.setTransform(1, 0, 0, 1, 0, 0);
+  k.globalAlpha = 1;
+  k.globalCompositeOperation = "copy";
+  k.drawImage(holoCanvas, 0, 0);
+  k.globalCompositeOperation = "destination-in";
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) k.drawImage(holoCanvas, dx * edge, dy * edge);
   // 2. Farbverlauf + Scanlines nur innerhalb der Form
   h.save();
   h.globalCompositeOperation = "source-in";
@@ -597,6 +619,12 @@ export function drawHologram(
     h.fillRect(0, -offset, hw, hh + 3);
   }
   h.restore();
+  // Körper durchscheinend, Rand hell – wirkt räumlich statt wie eine ausgefüllte Fläche
+  h.save();
+  h.globalCompositeOperation = "destination-out";
+  h.globalAlpha = 0.5;
+  h.drawImage(holoWork, 0, 0);
+  h.restore();
   // 3. Auf die Szene: leuchtend, leicht flimmernd, gelegentlich ein verschobener Streifen
   // Bei "Bewegung reduzieren" (Systemeinstellung) ruhiges Hologramm ohne Flackern und Bildsprünge.
   const flicker = calm || steady ? 0.9 : 0.82 + 0.12 * Math.sin(now / 90) + (Math.random() < 0.03 ? -0.25 : 0);
@@ -612,16 +640,63 @@ export function drawHologram(
     ctx.drawImage(holoCanvas, 0, y * HOLO_SCALE, hw, sh * HOLO_SCALE, (Math.random() - 0.5) * 14, y, v.cw, sh);
   }
   ctx.restore();
-  // Bodenreflexion
-  if (lms) {
-    const [, ay] = toPx(lms[LM.LEFT_ANKLE]!, v, f);
-    const [cx] = toPx(lms[LM.LEFT_HIP]!, v, f);
-    const s = bodyScale(lms, v, f);
-    const rg = ctx.createRadialGradient(cx, ay + s * 0.08, 0, cx, ay + s * 0.08, s * 0.6);
-    rg.addColorStop(0, "rgba(71,212,208,0.35)");
-    rg.addColorStop(1, "rgba(71,212,208,0)");
-    ctx.fillStyle = rg;
-    ctx.fillRect(cx - s, ay - s * 0.2, s * 2, s * 0.6);
+  if (!lms) return;
+  const s = bodyScale(lms, v, f);
+  const feet = [LM.LEFT_FOOT_INDEX, LM.RIGHT_FOOT_INDEX, LM.LEFT_HEEL, LM.RIGHT_HEEL].map((i) => toPx(lms[i]!, v, f));
+  const floorY = Math.max(...feet.map((p) => p[1]));
+  const cx = feet.reduce((sum, p) => sum + p[0], 0) / feet.length;
+  // Spiegelbild im glänzenden Boden, nach unten auslaufend
+  if (reflect > 0) {
+    const y = floorY * HOLO_SCALE;
+    k.setTransform(1, 0, 0, -1, 0, 2 * y);
+    k.globalCompositeOperation = "copy";
+    k.drawImage(holoCanvas, 0, 0);
+    k.setTransform(1, 0, 0, 1, 0, 0);
+    k.globalCompositeOperation = "destination-in";
+    const fade = k.createLinearGradient(0, y, 0, y + s * 1.5 * HOLO_SCALE);
+    fade.addColorStop(0, "rgba(0,0,0,1)");
+    fade.addColorStop(1, "rgba(0,0,0,0)");
+    k.fillStyle = fade;
+    k.fillRect(0, 0, hw, hh);
+    ctx.save();
+    ctx.globalAlpha = reflect * 0.7;
+    ctx.beginPath();
+    ctx.rect(0, floorY, v.cw, v.ch - floorY);
+    ctx.clip();
+    ctx.drawImage(holoWork, 0, 0, v.cw, v.ch);
+    ctx.restore();
+  }
+  // Lichtschein auf dem Boden: flache Ellipse, läuft rundum weich aus
+  ctx.save();
+  ctx.translate(cx, floorY);
+  ctx.scale(1, 0.24);
+  const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 0.95);
+  rg.addColorStop(0, "rgba(71,212,208,0.34)");
+  rg.addColorStop(1, "rgba(71,212,208,0)");
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.95, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Füße ergänzen: Die Kameramaske lässt dunkle Schuhe auf dunklem Boden oft weg. Nur sicher erkannte Punkte. */
+function fillFeet(ctx: CanvasRenderingContext2D, lms: Landmark[], v: Viewport, f: Fit): void {
+  const s = bodyScale(lms, v, f);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const [ankle, heel, toe] of [[LM.LEFT_ANKLE, LM.LEFT_HEEL, LM.LEFT_FOOT_INDEX], [LM.RIGHT_ANKLE, LM.RIGHT_HEEL, LM.RIGHT_FOOT_INDEX]] as const) {
+    const pts = [lms[ankle]!, lms[heel]!, lms[toe]!];
+    if (pts.some((p) => p.visibility < 0.5)) continue;
+    const [a, b, c] = pts.map((p) => toPx(p, v, f)) as [Pt, Pt, Pt];
+    ctx.lineWidth = s * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.lineTo(c[0], c[1]);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   }
 }
 

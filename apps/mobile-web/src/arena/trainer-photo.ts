@@ -9,6 +9,8 @@ interface PhotoSet {
   loaded: number;
   geometry: THREE.PlaneGeometry | null;
   failed: boolean;
+  /** Bildzeile, auf der die Figur tatsächlich aufliegt (gemessen, sobald alle Bilder da sind) */
+  contactY?: number;
 }
 
 type ReadySet = PhotoSet & { meta: ClipMeta; geometry: THREE.PlaneGeometry };
@@ -23,10 +25,15 @@ export class TrainerPhoto {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   /** Leuchtring auf dem Boden unter dem Trainer (Größe je Übung, Füße bleiben darin) */
   readonly ring: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
-  /** Bildtafel + Ring – das kommt in die Szene */
+  /** Spiegelbild im Boden (Stärke je Raum) und Kontaktschatten genau dort, wo Füße, Knie oder Hände aufliegen */
+  private readonly mirror: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private readonly look = { rim: { value: new THREE.Color(0xffffff) }, texel: { value: new THREE.Vector2() } };
+  /** Bildtafel + Ring + Spiegelbild – das kommt in die Szene */
   readonly object = new THREE.Group();
   /** Breite der aktuellen Übung am Boden (m) – liegend etwa eine Körperlänge; für den Kontaktschatten */
   span = 0;
+  /** Spiegelung des Bodens im aktuellen Raum (0 = matt) */
+  reflect = 0;
   private readonly sets = new Map<string, PhotoSet>();
   private disposed = false;
 
@@ -48,7 +55,42 @@ export class TrainerPhoto {
     );
     this.ring.visible = false;
     this.ring.renderOrder = 3;
-    this.object.add(this.ring, this.mesh);
+    // Kantenlicht in der Raumfarbe: Der Trainer wirkt vom Raum beleuchtet statt ausgeschnitten
+    this.mesh.material.customProgramCacheKey = () => "trainer-photo-rim";
+    this.mesh.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.look);
+      shader.fragmentShader = `uniform vec3 rim; uniform vec2 texel;\n${shader.fragmentShader}`.replace("#include <map_fragment>", `
+        #include <map_fragment>
+        float inside = min(min(texture2D(map, vMapUv + texel * vec2(5., 0.)).a, texture2D(map, vMapUv - texel * vec2(5., 0.)).a),
+          texture2D(map, vMapUv + texel * vec2(0., 5.)).a);
+        diffuseColor.rgb += rim * (1. - inside) * .34;`);
+    };
+    this.mirror = new THREE.Mesh(this.mesh.geometry, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+      uniforms: { map: { value: null }, texel: this.look.texel, feet: { value: 0 }, perStand: { value: 1 }, strength: { value: 0 } },
+      vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+      // Je weiter vom Fuß entfernt, desto unschärfer und schwächer – wie auf poliertem Beton
+      fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float feet; uniform float perStand; uniform float strength; varying vec2 at;
+        void main() {
+          float d = max(0., (at.y - feet) * perStand);
+          vec2 r = texel * (1.5 + 26. * d);
+          vec4 sum = vec4(0.);
+          for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) {
+            vec4 c = texture2D(map, at + r * vec2(float(x) * .5, float(y)));
+            sum += vec4(c.rgb * c.a, c.a);
+          }
+          sum /= 25.;
+          float mirror = sum.a * strength * exp(-2.6 * d) * (1. - smoothstep(.55, 1., d));
+          // nahe der Fußlinie steht nur die Silhouette der aufliegenden Körperteile → dunkler Kontakt
+          float contact = sum.a * .85 * (1. - smoothstep(0., .075, d));
+          float a = contact + mirror * (1. - contact);
+          gl_FragColor = vec4(sum.rgb / max(sum.a, .001) * mirror * (1. - contact) / max(a, .001), a);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    this.mirror.visible = false;
+    this.mirror.renderOrder = 2;
+    this.object.add(this.mirror, this.ring, this.mesh);
     this.set(SQUAT_CLIP);
   }
 
@@ -143,7 +185,22 @@ export class TrainerPhoto {
     this.ring.visible = !!this.ring.material.map;
     material.color.set(0xffffff);
     if (light) material.color.lerp(light, 0.12);
+    this.look.rim.value.set(light ?? 0xffffff);
+    this.look.texel.value.set(1 / size[0], 1 / size[1]);
     this.mesh.visible = true;
+    const u = this.mirror.material.uniforms;
+    this.mirror.geometry = set.geometry;
+    // gespiegelt wird an der echten Auflagelinie – liegt sie über der Fußlinie, bliebe sonst eine Lücke (wirkt schwebend)
+    set.contactY ??= contactLine(set.textures.map((t) => t.image as CanvasImageSource), set.meta);
+    this.mirror.position.copy(this.mesh.position);
+    this.mirror.position.y += 2 * (set.meta.feetY - set.contactY) * metres;
+    this.mirror.rotation.copy(this.mesh.rotation);
+    this.mirror.scale.set(this.mesh.scale.x, -this.mesh.scale.y, 1);
+    u.map!.value = set.textures[index]!;
+    u.feet!.value = 1 - set.contactY / size[1];
+    u.perStand!.value = size[1] / standPx;
+    u.strength!.value = this.reflect;
+    this.mirror.visible = true;
   }
 
   /**
@@ -194,6 +251,7 @@ export class TrainerPhoto {
   hide(): void {
     this.mesh.visible = false;
     this.ring.visible = false;
+    this.mirror.visible = false;
   }
 
   dispose(): void {
@@ -205,10 +263,39 @@ export class TrainerPhoto {
     }
     own.forEach((g) => g.dispose());
     this.mesh.material.dispose();
+    this.mirror.material.dispose();
     this.ring.geometry.dispose();
     this.ring.material.map?.dispose();
     this.ring.material.dispose();
   }
+}
+
+/** Median der tiefsten sichtbaren Bildzeile (Stichprobe), höchstens 4 % der Standhöhe über der Fußlinie (Sprünge zählen nicht). */
+function contactLine(images: CanvasImageSource[], meta: ClipMeta): number {
+  const [w, h] = meta.size;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return meta.feetY;
+  const top = Math.max(0, Math.floor(meta.feetY - meta.standPx * 0.04));
+  const rows = Math.min(h, Math.ceil(meta.feetY) + 1) - top;
+  if (rows < 1) return meta.feetY;
+  const found: number[] = [];
+  const step = Math.max(1, Math.floor(images.length / 6));
+  for (let i = 0; i < images.length; i += step) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(images[i]!, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, top, w, rows);
+    let row = rows - 1;
+    for (; row > 0; row--) {
+      let solid = 0;
+      for (let x = 0; x < w; x++) if (data[(row * w + x) * 4 + 3]! > 128) solid++;
+      if (solid > w * 0.012) break;
+    }
+    found.push(top + row + 1);
+  }
+  return Math.min(meta.feetY, found.sort((a, b) => a - b)[found.length >> 1]!);
 }
 
 const viewDir = new THREE.Vector3();

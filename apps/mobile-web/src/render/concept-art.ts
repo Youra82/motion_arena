@@ -41,6 +41,13 @@ export const ROOM_GROUND: Record<number, { player: number; trainer: number }> = 
 /** Raumbilder ohne Standfläche im Vordergrund (z. B. nur Wasser): Figuren stehen auf dem 3D-Studioboden. */
 export const ROOM_PLATFORM = new Set<number>([16]);
 
+/** Wie stark der Boden im Raumbild spiegelt (polierter Beton/Nässe hoch, Holz schwach, Schnee/Waldboden gar nicht). */
+const ROOM_REFLECT: Record<number, number> = {
+  1: 0.5, 2: 0.45, 3: 0.12, 4: 0.34, 5: 0.2, 7: 0.4, 8: 0.14, 9: 0.36, 10: 0.5, 11: 0.28, 12: 0.2, 13: 0.14, 14: 0.6,
+  15: 0.38, 16: 0.3, 18: 0.3, 19: 0.34, 20: 0.16,
+};
+export const roomReflect = (number: number | undefined): number => (number === undefined ? 0 : ROOM_REFLECT[number] ?? 0);
+
 export function backdropZoom(number: number): number {
   const g = ROOM_GROUND[number];
   return g && g.player > 0.8 ? 1.2 : 1;

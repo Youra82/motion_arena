@@ -105,7 +105,7 @@ export class ArenaRenderer {
   }
 }
 
-/** Höchstens rund 1,25 Megapixel und 1,5-fache Pixeldichte für die Arena-Leinwand. */
+/** Höchstens rund 1,6 Megapixel und 2-fache Pixeldichte für die Arena-Leinwand. */
 export function arenaDpr(w: number, h: number, dpr: number): number {
-  return Math.min(1.5, dpr, Math.sqrt(1_250_000 / Math.max(1, w * h)));
+  return Math.min(2, dpr, Math.sqrt(1_600_000 / Math.max(1, w * h)));
 }

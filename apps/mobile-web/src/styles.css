@@ -1084,6 +1084,7 @@ button:disabled {
   bottom: auto;
   left: 50%;
   right: auto;
+  width: auto; /* sonst gilt im Querformat die Kartenbreite und die Zahl verdeckt Spieler und Trainer */
   transform: translateX(-50%);
   padding: 0;
   border: 0;

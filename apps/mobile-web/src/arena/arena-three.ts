@@ -17,6 +17,8 @@ import { JOINTS, TrainerRig } from "./trainer-rig";
 import { trainerFootwear } from "./trainer-footwear";
 import { JumpTracker } from "./jump";
 import { TrainerPhoto } from "./trainer-photo";
+import { Atmosphere } from "./atmosphere";
+import { QualityGuard } from "./quality-guard";
 import { clipView } from "../render/trainer-clips";
 
 /** Trainer mit vorab gerenderter Kniebeuge in Fotoqualität (tools/figuren/render_squat.py + pack_frames.py). */
@@ -27,7 +29,7 @@ const TRAINER_PHOTOS: Record<string, string> = Object.fromEntries(
 import { attachTrainerHair, trainerHair } from "./trainer-hair";
 import { makeTrainerMaterial, type TrainerLook } from "./trainer-material";
 import { avatarById } from "../render/avatars";
-import { ROOM_GROUND, ROOM_PLATFORM, backdropZoom, roomBackdrop } from "../render/concept-art";
+import { ROOM_GROUND, ROOM_PLATFORM, backdropZoom, roomBackdrop, roomReflect } from "../render/concept-art";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}arena/${name}`;
 /** Trainer steht auf derselben Linie wie der Spieler, nur seitlich versetzt – gleiche Fußhöhe, gleiche Größe. */
@@ -311,6 +313,8 @@ export class ArenaThree {
   private readonly shadow = runwayGlow("#090b10", 1);
   private readonly footShadows = Array.from({ length: 4 }, () => runwayGlow("#151007", 0.91));
   private readonly roomBounce = new THREE.DirectionalLight("#ffc27a", 0.74);
+  private readonly atmosphere = new Atmosphere();
+  private readonly quality = new QualityGuard();
   private readonly screen = new THREE.Vector3();
   private readonly dots: THREE.InstancedMesh;
   private readonly dotMatrix = new THREE.Matrix4();
@@ -356,7 +360,15 @@ export class ArenaThree {
     this.renderer.toneMappingExposure = 1.0;
     this.camera.layers.enable(1);
     this.floor = studioLoft(this.loft);
-    this.scene.add(this.loft, this.floor, this.ring.group, this.shadow, ...this.footShadows);
+    // Der spiegelnde 3D-Boden soll Foto-Trainer (eigenes, weiches Spiegelbild) und Bildschirm-Effekte nicht mitspiegeln
+    const mirrorFloor = this.floor.onBeforeRender;
+    this.floor.onBeforeRender = (...args) => {
+      const hidden = [this.atmosphere.object, this.trainerPhoto?.object].filter((o): o is THREE.Group => !!o?.visible);
+      hidden.forEach((o) => { o.visible = false; });
+      mirrorFloor.apply(this.floor, args);
+      hidden.forEach((o) => { o.visible = true; });
+    };
+    this.scene.add(this.loft, this.floor, this.ring.group, this.shadow, ...this.footShadows, this.atmosphere.object);
     this.shadow.scale.set(1.54, 0.94, 1);
     this.shadow.position.y = 0.008;
     this.footShadows.forEach((shadow) => { shadow.scale.set(0.34, 0.58, 1); });
@@ -563,6 +575,11 @@ export class ArenaThree {
     return ray.multiplyScalar((atZ - this.camera.position.z) / ray.z).add(this.camera.position);
   }
 
+  /** Bodenspiegelung nur, wenn das Raumbild wirklich zu sehen ist (die 3D-Räume haben eigene Böden). */
+  private reflectOf(frame: ArenaFrame): number {
+    return frame.room === "loft" ? roomReflect(frame.studioRoom?.nr) : 0;
+  }
+
   private useRoom(frame: ArenaFrame): void {
     const ready = this.environment.select(frame.room, frame.studioRoom?.id);
     const useCoreLight = frame.room === "loft" && frame.studioRoom?.id === "core-studio" && this.environment.coreLightReady;
@@ -653,7 +670,8 @@ export class ArenaThree {
     const playerY = Math.min(0.95, (!side ? (compact ? 0.73 : 0.82) : compact ? 0.66 : 0.714) + ground.player);
     const trainerX = compact ? 0.74 : 0.70;
     const trainerY = Math.min(0.93, (compact ? 0.64 : 0.662) + ground.trainer);
-    const pixelBudget = compact ? 420_000 : frame.studioRoom ? 1_120_000 : 650_000;
+    this.quality.frame(frame.now);
+    const pixelBudget = (compact ? 1_400_000 : frame.studioRoom ? 1_600_000 : 900_000) * this.quality.scale;
     const pxScale = Math.min(1, Math.sqrt(pixelBudget / (w * h)));
     const bufferW = Math.max(1, Math.round(w * pxScale));
     const bufferH = Math.max(1, Math.round(h * pxScale));
@@ -710,6 +728,7 @@ export class ArenaThree {
       const light = frame.studioRoom?.light ? new THREE.Color(frame.studioRoom.light) : undefined;
       // nie nach dem Spieler spiegeln – nur bei einseitigen Übungen in der zweiten Satzhälfte (andere Seite)
       const flip = !!frame.clip?.mirror;
+      photo.reflect = this.reflectOf(frame);
       // rechte Kante des Spielers (Hüfthöhe, mit etwas Luft) – der Trainer soll nicht in ihn hineinragen
       const leftBound = new THREE.Vector3(this.player.root.position.x + 0.32, 0.5, this.player.root.position.z).project(this.camera).x;
       // Übung mit eigener Bildschleife; solange sie lädt (oder fehlt), steht der Trainer ruhig
@@ -771,6 +790,7 @@ export class ArenaThree {
       else ghost.pose(sample.flex);
     });
     this.useRoom(frame);
+    this.atmosphere.update(calm ? 0 : frame.now / 1000, frame.studioRoom?.light ?? "#ffd9b0", bufferH);
     this.renderer.render(this.scene, this.camera);
     compositeArena(ctx, this.renderer.domElement, frame.capture ?? false);
     if (frame.mode === "skelett" && this.player.root.visible) this.drawRigSkeleton(ctx, this.player, w, h);
@@ -852,8 +872,8 @@ export class ArenaThree {
         this.cameraTrail = [{ at: frame.now, pose, fit }, ...this.cameraTrail].slice(0, 3);
       }
     }
-    drawHologram(ctx, pose, mask, v, fit, frame.now, true);
-    drawSkeleton(ctx, pose, v, fit, 0.77, Math.max(1.4, v.ch * 0.0023));
+    drawHologram(ctx, pose, mask, v, fit, frame.now, true, this.reflectOf(frame));
+    drawSkeleton(ctx, pose, v, fit, 0.5, Math.max(1.4, v.ch * 0.0023));
   }
 
   private disposeObjects(root: THREE.Object3D): void {
