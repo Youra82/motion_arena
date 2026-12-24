@@ -235,7 +235,11 @@
   align-items: flex-end;
 }
 .preset-row .nx-preset-img img {
-  height: 80px;
+  width: auto;
+  height: auto;
+  max-width: 66px;
+  max-height: 78px;
+  margin-bottom: 3px;
 }
 .preset-text {
   flex: 1;

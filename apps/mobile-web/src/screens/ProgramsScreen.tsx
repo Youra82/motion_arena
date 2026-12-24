@@ -7,15 +7,15 @@ import { createPlan, sessionAt, type Answers } from "../program/planner";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
 
-/** Fertige Programme – gleiche Planer-Logik, nur mit vorgegebenen Antworten. */
-export const PRESETS: Array<{ id: string; name: string; trainer: string; text: string; answers: Answers }> = [
-  { id: "kraft-start", name: "Kraft-Start", trainer: "david", text: "Ganzkörper für Einsteiger",
+/** Fertige Programme – gleiche Planer-Logik, nur mit vorgegebenen Antworten. Bild: Max bei einer Übung des Programms. */
+export const PRESETS: Array<{ id: string; name: string; text: string; answers: Answers }> = [
+  { id: "kraft-start", name: "Kraft-Start", text: "Ganzkörper für Einsteiger",
     answers: { goal: "kraft", level: "neu", days: 3, minutes: 20, focus: ["ganzkoerper"], pain: "keine" } },
-  { id: "ruecken", name: "Rücken entlasten", trainer: "aiko", text: "Rumpf stärken, Rücken schonen",
+  { id: "ruecken", name: "Rücken entlasten", text: "Rumpf stärken, Rücken schonen",
     answers: { goal: "beweglich", level: "neu", days: 4, minutes: 10, focus: ["rumpf"], pain: "ruecken" } },
-  { id: "beine-po", name: "Beine & Po", trainer: "sara", text: "Kniebeugen mit Kamera-Zählung",
+  { id: "beine-po", name: "Beine & Po", text: "Kniebeugen und Ausfallschritte",
     answers: { goal: "kraft", level: "manchmal", days: 3, minutes: 30, focus: ["beine"], pain: "keine" } },
-  { id: "puls", name: "Puls & Power", trainer: "finn", text: "Kurz, schweißtreibend",
+  { id: "puls", name: "Puls & Power", text: "Kurz, schweißtreibend",
     answers: { goal: "ausdauer", level: "manchmal", days: 4, minutes: 20, focus: ["ganzkoerper"], pain: "keine" } },
 ];
 
@@ -106,7 +106,7 @@ function PresetsPage({ onBack }: { onBack: () => void }) {
               aria-label={`${p.name}: ${plan.weeks} Wochen, ${plan.weekdays.length} Mal pro Woche, ${first.minutes} Minuten – auswählen`}
             >
               <span className="nx-preset-img">
-                <img src={trainerPhoto(p.trainer)} alt="" />
+                <img src={`${import.meta.env.BASE_URL}menu/programme/${p.id}.webp`} alt="" />
               </span>
               <span className="preset-text">
                 <b>{p.name}</b>
