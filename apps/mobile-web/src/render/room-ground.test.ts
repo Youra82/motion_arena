@@ -57,8 +57,8 @@ describe("Standhöhe je Raumbild", () => {
     }
   });
 
-  it("stellt die Figuren im Waterfall auf eine Plattform (Vordergrund ist Wasser)", () => {
-    expect(ROOM_PLATFORM.has(16)).toBe(true);
+  it("jeder Raum hat ein Hochformat-Bild, Ersatzböden nur für bekannte Räume", () => {
+    expect(ROOMS.every((r) => PORTRAIT_GROUND[r.nr])).toBe(true);
     expect([...ROOM_PLATFORM].every((n) => ROOMS.some((r) => r.nr === n))).toBe(true);
   });
 });

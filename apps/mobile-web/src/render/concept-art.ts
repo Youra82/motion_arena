@@ -28,7 +28,7 @@ export const ROOM_GROUND: Record<number, { player: number; trainer: number }> = 
   13: { player: 0.85, trainer: 0.81 },
   14: { player: 0.74, trainer: 0.69 },
   15: { player: 0.81, trainer: 0.77 },
-  16: { player: 0.715, trainer: 0.675 }, // Vordergrund ist Becken – Standfläche am Ufer unter dem Wasserfall
+  16: { player: 0.84, trainer: 0.80 },
   17: { player: 0.78, trainer: 0.73 },
   18: { player: 0.85, trainer: 0.81 },
   19: { player: 0.85, trainer: 0.81 },
@@ -40,7 +40,7 @@ export const ROOM_GROUND: Record<number, { player: number; trainer: number }> = 
  * Figuren über Rückmeldung und Bedienleiste, statt hinter ihnen zu verschwinden.
  */
 /** Raumbilder ohne Standfläche im Vordergrund (z. B. nur Wasser): Figuren stehen auf dem 3D-Studioboden. */
-export const ROOM_PLATFORM = new Set<number>([16]);
+export const ROOM_PLATFORM = new Set<number>();
 
 /** Wie stark der Boden im Raumbild spiegelt (polierter Beton/Nässe hoch, Holz schwach, Schnee/Waldboden gar nicht). */
 const ROOM_REFLECT: Record<number, number> = {
@@ -65,9 +65,9 @@ export function roomBackdrop(number: number): string {
  * Räume mit eigenem Hochformat-Bild (Handy hochkant): Bodenhöhe wie oben. Vom breiten Bild wären hochkant nur ~15 % der
  * Breite zu sehen, hier fast alles.
  */
-export const PORTRAIT_GROUND: Record<number, { player: number; trainer: number }> = {
-  6: { player: 0.75, trainer: 0.71 },
-};
+export const PORTRAIT_GROUND: Record<number, { player: number; trainer: number }> = Object.fromEntries(
+  Array.from({ length: 20 }, (_, i) => [i + 1, { player: 0.75, trainer: 0.71 }]), // alle mit freier Standfläche ab 0,60
+);
 /** Seitenverhältnis der Hochformat-Bilder (Breite/Höhe). */
 export const PORTRAIT_ASPECT = 0.5;
 

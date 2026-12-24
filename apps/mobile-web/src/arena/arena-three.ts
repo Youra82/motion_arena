@@ -319,6 +319,9 @@ function flexFrom(frame: ArenaFrame): number | null {
   return angles.length ? clamp(180 - angles.reduce((sum, angle) => sum + angle, 0) / angles.length, 0, 110) : null;
 }
 
+/** So viele Raumbilder bleiben gleichzeitig geladen. */
+const PLATES_KEPT = 3;
+
 export class ArenaThree {
   status: "loading" | "ready" | "unavailable" = "loading";
   private readonly renderer: THREE.WebGLRenderer;
@@ -345,6 +348,9 @@ export class ArenaThree {
   private readonly plates = new Map<number, THREE.Texture | null>();
   /** Raumbilder, die nicht geladen werden konnten (dann bleibt das 3D-Loft – nicht ewig darauf warten). */
   private readonly platesFailed = new Set<number>();
+  /** Zuletzt gezeigtes Raumbild (bleibt stehen, bis das nächste geladen ist). */
+  private shownPlate: THREE.Texture | null = null;
+  private shownKey = 0;
   private readonly abort = new AbortController();
   private alternateBackdrop: THREE.Texture | null = null;
   private alternateRequested = false;
@@ -576,9 +582,9 @@ export class ArenaThree {
 
   /** Verschiebung der Standhöhe gegenüber dem Core Studio für das aktuelle Raumbild (Bildschirmanteil). */
   private groundShift(frame: ArenaFrame): { player: number; trainer: number } {
-    const number = frame.room === "loft" ? frame.studioRoom?.nr : undefined;
-    const plate = number !== undefined ? this.plates.get(this.plateKey(number)) : null;
-    const g = number === undefined ? undefined : this.portrait(number) ? PORTRAIT_GROUND[number] : ROOM_GROUND[number];
+    // Maßgeblich ist das Bild, das gerade zu sehen ist (beim Raumwechsel kurz noch das vorige)
+    const plate = frame.room === "loft" ? this.shownPlate : null;
+    const g = this.shownKey < 0 ? PORTRAIT_GROUND[-this.shownKey] : ROOM_GROUND[this.shownKey];
     const core = ROOM_GROUND[1]!;
     if (!g || !plate || this.scene.background !== plate) return { player: 0, trainer: 0 };
     // Bildkoordinate → Bildschirm: der Hintergrund ist mittig zugeschnitten (repeat/offset)
@@ -617,6 +623,20 @@ export class ArenaThree {
     return frame.room === "loft" ? roomReflect(frame.studioRoom?.nr) : 0;
   }
 
+  /** Nur die zuletzt gezeigten Raumbilder behalten – jedes belegt auf dem Handy viel Grafikspeicher. */
+  private keepPlate(key: number, plate: THREE.Texture): void {
+    if (this.shownPlate === plate) return;
+    this.shownPlate = plate;
+    this.shownKey = key;
+    this.plates.delete(key);
+    this.plates.set(key, plate); // zuletzt gezeigtes ans Ende
+    const loaded = [...this.plates].filter(([, p]) => p);
+    for (const [old, p] of loaded.slice(0, -PLATES_KEPT)) {
+      p!.dispose();
+      this.plates.delete(old);
+    }
+  }
+
   private useRoom(frame: ArenaFrame): void {
     const ready = this.environment.select(frame.room, frame.studioRoom?.id);
     const useCoreLight = frame.room === "loft" && frame.studioRoom?.id === "core-studio" && this.environment.coreLightReady;
@@ -643,6 +663,13 @@ export class ArenaThree {
         }).catch(() => { this.platesFailed.add(key); /* Das beleuchtete 3D-Loft bleibt bei fehlendem Motiv spielbar. */ });
       }
       const plate = this.plates.get(key);
+      // Neues Bild lädt noch: den bisherigen Raum stehen lassen, statt kurz das 3D-Studio zu zeigen
+      if (!plate && !this.platesFailed.has(key) && this.shownPlate) {
+        this.scene.background = this.shownPlate; // environment.select setzt den Hintergrund jedes Mal zurück
+        this.floor.visible = false;
+        return;
+      }
+      if (plate) this.keepPlate(key, plate);
       if (plate && portrait) {
         const c = portraitCrop(number, this.camera.aspect);
         plate.repeat.set(c.w, c.h);
@@ -664,6 +691,7 @@ export class ArenaThree {
         return;
       }
     }
+    this.shownPlate = null;
     this.loft.visible = frame.room === "loft" || (!ready && !this.alternateBackdrop);
     if (ready) {
       return;

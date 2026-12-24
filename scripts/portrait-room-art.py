@@ -32,6 +32,20 @@ def grundlage(src: Image.Image, a) -> Image.Image:
     return Image.fromarray((crop[lo] * (1 - t) + crop[hi] * t).round().astype(np.uint8))
 
 
+def platten(h: int, w: int, kante: float, hinten, vorne, seed: int) -> np.ndarray:
+    """Trockener Plattenboden mit Fugen, perspektivisch zum Horizont (Vorlage für klar erkennbaren Steinboden)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    d = np.maximum(yy - (kante - 0.11) * h, 1)
+    u = (xx - w / 2) / d * 1.5
+    v = 0.42 * h / d * 1.5
+    rng = np.random.default_rng(seed)
+    tone = rng.uniform(0.86, 1.1, (400, 400))[np.clip(np.floor(v).astype(int), 0, 399), np.clip(np.floor(u).astype(int) + 200, 0, 399)]
+    fuge = (np.abs(u - np.round(u)) * d / 1.5 < 0.0035 * h) | (np.abs(v - np.round(v)) * d * d / (0.42 * h * 1.5) < 0.0022 * h)
+    t = np.clip((yy / h - kante) / (1 - kante), 0, 1)[..., None]
+    farbe = np.array(hinten, np.float32) * (1 - t) + np.array(vorne, np.float32) * t
+    return (farbe + rng.normal(0, 4, (h, w, 1)).astype(np.float32)) * (tone * np.where(fuge, 0.6, 1))[..., None]
+
+
 def main():
     p = ArgumentParser(description=__doc__)
     p.add_argument("quelle", type=Path)
