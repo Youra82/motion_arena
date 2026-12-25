@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { openTvPanel, startSquat } from "./stage-colors";
+import { guidedNumber, openTvPanel, startSet, startSquat } from "./stage-colors";
 
 /**
  * TV-Modus mit lokalem Kanal (BroadcastChannel, ohne Netzwerk): zwei Seiten im selben Browser.
  * Prüft, dass der Fernseher dieselbe Anzeige wie das Handy zeigt.
  */
-test("TV zeigt dasselbe wie das Handy: koppeln, Zustimmung, Training, Ergebnis", async ({ context }) => {
+test("TV zeigt dasselbe wie das Handy: koppeln, Zustimmung, Training, Ende", async ({ context }) => {
   const tv = await context.newPage();
   await tv.setViewportSize({ width: 1280, height: 720 });
   await tv.goto("/?tv&transport=local");
@@ -30,12 +30,10 @@ test("TV zeigt dasselbe wie das Handy: koppeln, Zustimmung, Training, Ergebnis",
 
   // Training (Demo) am Handy → TV zeigt dieselbe Live-Anzeige
   await startSquat(phone, "demo");
-  const phoneReps = phone.locator(".hud-reps");
-  const tvReps = tv.locator(".tv-stage .hud-reps");
-  await expect(phoneReps).toContainText(/^1/, { timeout: 20_000 });
-  await expect(tvReps).toContainText(/^1/, { timeout: 5_000 });
-  await expect(tv.locator(".tv-stage .hud-points")).toHaveText((await phone.locator(".hud-points").textContent())!, { timeout: 3_000 });
-  await expect(tv.locator(".tv-stage .arena-feedback")).toBeVisible();
+  await startSet(phone);
+  const stageTv = tv.locator(".tv-stage");
+  await expect.poll(async () => (await guidedNumber(stageTv).innerText()) === (await guidedNumber(phone).innerText()), { timeout: 5_000 }).toBe(true);
+  await expect(stageTv.locator(".guided-set")).toHaveText(/^Satz 1 von/); // der Fernseher zeigt die volle Karte
   await expect(tv.locator(".tv-stage .chip-demo")).toBeVisible();
   await tv.screenshot({ path: "tests/e2e/.results/screens/14-tv-spiegelung.png" });
 
@@ -44,12 +42,12 @@ test("TV zeigt dasselbe wie das Handy: koppeln, Zustimmung, Training, Ergebnis",
   const vp = phone.viewportSize()!;
   expect(Math.abs(stage.width / stage.height - vp.width / vp.height)).toBeLessThan(0.02);
 
-  // Ende am Handy → Ergebnis auf dem TV
+  // Ende am Handy → der Fernseher verlässt die Bühne
   await phone.getByRole("button", { name: "Training beenden" }).click();
-  await expect(tv.getByRole("heading", { name: /Training beendet|Ziel erreicht/ })).toBeVisible({ timeout: 5_000 });
+  await expect(stageTv).toHaveCount(0);
 
   // Trennen am Handy → TV wartet wieder auf ein Handy
-  await phone.getByRole("button", { name: "Zur Startseite" }).click();
+  await phone.getByRole("button", { name: /^Training verlassen/ }).click();
   await phone.getByRole("button", { name: "Trennen" }).click();
   await expect(tv.getByRole("heading", { name: "Mit dem Handy koppeln" })).toBeVisible({ timeout: 5_000 });
 });

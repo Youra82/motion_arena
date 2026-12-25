@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { startSquat } from "./stage-colors";
+import { guidedNumber, startSet, startSquat } from "./stage-colors";
 
 let qrLink = "";
 async function openTv(tv: Page) {
@@ -28,17 +28,15 @@ test("Lokale Kopplung überträgt Live-Werte, Analyse, Demo-Kennzeichnung und Ho
   await expect(tv.getByText(/Kamerabild am Handy nicht freigegeben/)).toBeVisible();
   await expect(tv.locator(".tv-stage canvas.tv-video")).toBeVisible();
   await expect(tv.locator(".tv-stage video")).toBeHidden();
-  await expect(tv.locator(".hud-reps")).toHaveText(/^1\s*\//, { timeout: 20000 });
-  await expect(tv.locator(".hud-points")).toHaveText((await phone.locator(".hud-points").innerText()));
+  await startSet(phone);
+  await expect.poll(async () => (await guidedNumber(tv).innerText()) === (await guidedNumber(phone).innerText()), { timeout: 5_000 }).toBe(true);
   const stage = (await tv.locator(".tv-stage").boundingBox())!;
   const viewport = phone.viewportSize()!;
   expect(stage.width / stage.height).toBeCloseTo(viewport.width / viewport.height, 2);
 
   await phone.getByRole("button", { name: "Training beenden" }).click();
-  const [reps, target] = (await phone.locator(".stat-value").nth(0).innerText()).split("/").map(Number);
-  await expect(tv.locator(".tv-result .tv-result-grid b").nth(0)).toHaveText(new RegExp(`^${reps}\\s*/\\s*${target}$`));
-  await expect(tv.locator(".tv-result .tv-result-grid b").nth(1)).toHaveText(await phone.locator(".stat-value").nth(1).innerText());
-  await phone.getByRole("button", { name: "Zur Startseite" }).click();
+  await expect(tv.locator(".tv-stage")).toHaveCount(0);
+  await phone.getByRole("button", { name: /^Training verlassen/ }).click();
   await phone.getByRole("button", { name: "Körperanalyse" }).click();
   await phone.getByRole("button", { name: "Analyse-Demo ohne Kamera" }).click();
   await expect.poll(async () => {
@@ -78,14 +76,13 @@ test("Ein zweites Handy stört die bestehende lokale Kopplung nicht", async ({ c
   await expect(tv.getByText("Handy verbunden")).toBeVisible({ timeout: 2000 });
 });
 
-test("Das Demo-Ergebnis bleibt am Fernseher als Demo gekennzeichnet", async ({ context, page: phone }) => {
-  // CODEX-BEFUND: Der TV verwirft im Ergebnis die mitgesendete Demo-Kennzeichnung.
+test("Demo-Kennzeichnung steht am Fernseher, solange die Demo läuft, und verschwindet danach", async ({ context, page: phone }) => {
   const tv = await context.newPage();
   await join(phone, await openTv(tv));
   await phone.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
   await startSquat(phone, "demo");
   await expect(tv.locator(".tv-stage .chip-demo")).toHaveText("DEMO");
   await phone.getByRole("button", { name: "Training beenden" }).click();
-  await expect(phone.getByText(/Ergebnis .* DEMO/)).toBeVisible();
-  await expect(tv.locator(".tv-result").getByText(/DEMO/)).toBeVisible({ timeout: 2000 });
+  await expect(tv.locator(".chip-demo")).toHaveCount(0);
+  await expect(tv.locator(".tv-stage")).toHaveCount(0);
 });

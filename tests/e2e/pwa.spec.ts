@@ -36,7 +36,7 @@ test("Service Worker speichert die App – Start und Demo funktionieren danach o
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
   await startSquat(page, "demo");
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
-  await expect(page.getByText("Kalibrierung")).toBeVisible();
+  await expect(page.locator(".guided-hud")).toBeVisible({ timeout: 30_000 });
   await context.setOffline(false);
 });
 

@@ -26,7 +26,7 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
   await page.goto("/");
   await startSquat(page, "camera");
   await expect(page.getByText("Keine Person")).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText(/Stell dich vor die Kamera/)).toBeVisible();
+  await expect(page.locator(".hud-reps")).toHaveCount(0); // nichts wird gewertet
   await page.waitForTimeout(1500);
   const fps = Number((await page.getByText(/fps$/).textContent())!.split(" ")[0]);
   await page.screenshot({ path: `${shots}/07-kamera-keine-person.png` });
@@ -43,7 +43,8 @@ test("Kamera: Modell lokal, 'Keine Person' ohne Wertung, Silhouette, Beenden –
 
   // Beenden schließt MediaPipe – dabei versucht das SDK Telemetrie zu senden.
   await page.getByRole("button", { name: "Training beenden" }).click();
-  await expect(page.getByRole("heading", { name: /Training beendet/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Training beenden" })).toHaveCount(0);
+  await expect(page.getByText(/^Satz 1 von/)).toBeVisible();
   await page.waitForTimeout(1500);
 
   for (const m of cspBlocked) console.log(`Von CSP blockiert: ${m.slice(0, 200)}`);

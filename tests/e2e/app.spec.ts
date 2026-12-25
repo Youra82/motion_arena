@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { chooseView, openProfileGroup, startSquat, viewButton } from "./stage-colors";
+import { chooseView, guidedNumber, openProfileGroup, startSet, startSquat, viewButton } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
-test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → Ergebnis", async ({ page }) => {
+test("Demo: geführter Satz im Raum → Ansichtswechsel ohne Zählverlust → Pause → zurück zum Training", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -14,39 +14,31 @@ test("Demo: Kalibrierung → Training → Ansichtswechsel ohne Datenverlust → 
 
   await startSquat(page, "demo");
   await expect(page.getByText("DEMO", { exact: true })).toBeVisible();
-  await expect(page.getByText("Kalibrierung")).toBeVisible();
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: `${shots}/02-kalibrierung.png` });
+  await startSet(page);
+  await page.screenshot({ path: `${shots}/03-training.png` });
 
-  // Nach Kalibrierung + Countdown erscheint das Trainings-HUD.
-  await expect(page.getByText("Wiederholungen", { exact: true })).toBeVisible({ timeout: 15_000 });
-  const reps = page.locator(".hud-reps");
-  await expect(reps).toContainText(/^2/, { timeout: 20_000 });
-  await page.screenshot({ path: `${shots}/03-training-skelett.png` });
-
-  // Ansichtswechsel: Zähler und Punkte bleiben erhalten.
-  const before = await page.locator(".hud-points").textContent();
-  const repsBefore = await reps.textContent();
+  // Ansichtswechsel: der Satz läuft weiter, die Zahl springt nicht zurück.
+  const reps = guidedNumber(page);
+  const before = Number(await reps.textContent());
   for (const mode of ["Bewegungsspur", "Hologramm", "Skelett"]) {
     await chooseView(page, mode);
     await expect(viewButton(page)).toContainText(mode);
     await page.waitForTimeout(400);
-    if (mode !== "Skelett") await page.screenshot({ path: `${shots}/04-ansicht-${mode.split(" ")[0]}.png` });
+    await page.screenshot({ path: `${shots}/04-ansicht-${mode}.png` });
   }
-  const repsAfter = Number((await reps.textContent())!.split("/")[0]);
-  expect(repsAfter).toBeGreaterThanOrEqual(Number(repsBefore!.split("/")[0]));
-  const ptsAfter = Number((await page.locator(".hud-points").textContent())!.split(" ")[0]);
-  expect(ptsAfter).toBeGreaterThanOrEqual(Number(before!.split(" ")[0]));
+  expect(Number(await reps.textContent())).toBeGreaterThanOrEqual(before);
 
   // Pause / Fortsetzen
   await page.getByRole("button", { name: "❚❚ Pause" }).click();
-  await expect(page.getByRole("heading", { name: "Pausiert" })).toBeVisible();
+  await expect(page.locator(".guided-hud.paused")).toBeVisible();
   await page.screenshot({ path: `${shots}/05-pause.png` });
-  await page.getByRole("button", { name: "Fortsetzen" }).click();
+  await page.getByRole("button", { name: "▶ Weiter" }).click();
+  await expect(reps).toBeVisible();
 
+  // Beenden führt zur Trainingsübersicht; der angefangene Satz zählt nicht.
   await page.getByRole("button", { name: "Training beenden" }).click();
-  await expect(page.getByRole("heading", { name: /Training beendet|Ziel erreicht/ })).toBeVisible();
-  await page.screenshot({ path: `${shots}/06-ergebnis.png`, fullPage: true });
+  await expect(page.getByText(/^Satz 1 von/)).toBeVisible();
+  await expect(page.getByText(/^Übung 1 von/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 

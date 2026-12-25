@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startSquat } from "./stage-colors";
+import { guidedNumber, startSet, startSquat } from "./stage-colors";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
@@ -26,13 +26,11 @@ test("Arena lädt lokal bei Bedarf, rendert in 3D und zählt im Demo-Training", 
   await expect(page.locator(".live .view-btn")).toHaveText(/Ansicht\s*Arena/);
   const canvas = page.getByLabel("Live-Ansicht mit Körpererkennung");
   await expect(canvas).toHaveAttribute("data-arena-renderer", "3d", { timeout: 30_000 });
-  await expect(page.locator(".hud-reps")).toContainText(/^[1-9]/, { timeout: 25_000 });
-  await expect(page.getByText("kcal geschätzt")).toBeVisible();
-  await expect(page.locator(".arena-checks .good").first()).toBeVisible();
-  await expect(page.locator(".arena-timer progress")).toBeVisible();
+  await startSet(page);
+  await expect(page.getByText(/kcal/)).toHaveCount(0); // keine Kamera-Wertung mehr
   await expect(page.getByText(/\bbpm\b/)).toHaveCount(0);
-  // Figur der Standard-Avatare (Lukas) wird bei Bedarf geladen und offline zwischengespeichert
-  await expect.poll(cachedFiles).toContain("/arena/bodies/mpfb/lukas.glb");
+  // Trainer und Raumbild (hochkant) werden bei Bedarf geladen und offline zwischengespeichert
+  await expect.poll(cachedFiles).toEqual(expect.arrayContaining(["/arena/trainer.glb", "/arena/concepts/hoch/01.webp"]));
 
   await page.getByRole("button", { name: /^Arena:/ }).click();
   await page.getByRole("dialog", { name: "Arena wählen" }).getByRole("button", { name: /Lebombo/ }).click();
@@ -58,6 +56,7 @@ test("TV rendert die Arena und dasselbe HUD ohne Bildfreigabe", async ({ context
   await expect(stage.locator("canvas.tv-video")).toHaveAttribute("data-arena-renderer", "3d", { timeout: 30_000 });
   await expect(stage.getByText(/Darstellung aus Gelenkpunkten/)).toBeVisible();
   await expect(stage.locator("video")).toBeHidden();
-  await expect(stage.locator(".hud-reps")).toContainText(/^[1-9]/, { timeout: 30_000 });
-  await expect(stage.locator(".arena-timer")).toBeVisible();
+  await startSet(phone);
+  await expect(guidedNumber(stage)).toHaveText(/^[1-9]/, { timeout: 5_000 });
+  await expect(stage.locator(".guided-name")).toHaveText("Kniebeugen");
 });
