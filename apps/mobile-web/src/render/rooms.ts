@@ -3,6 +3,7 @@
  * vorliegt, zeichnet Canvas eine lokale Ersatzkulisse. Die Lichtreaktion folgt den Trainingsphasen.
  */
 import { conceptImage, portraitCrop, roomBackdropFor, usesPortrait, wideFit } from "./concept-art";
+import { roomMotion } from "./room-motion";
 
 export type SceneKind =
   | "studio"
@@ -811,19 +812,29 @@ export function roomCanvas(r: RoomDef, w: number, h: number): HTMLCanvasElement 
   return c;
 }
 
+/** Bewegte Stelle des Raumbilds darüberlegen; `at` = Lage des ganzen Bilds auf der Fläche. */
+function drawMotion(ctx: C, key: number, artwork: HTMLImageElement, now: number | undefined, at: { x: number; y: number; w: number; h: number }): void {
+  const moving = now === undefined ? null : roomMotion(key, artwork, now, false);
+  if (!moving) return;
+  const [x, y, w, h] = moving.region;
+  ctx.drawImage(moving.canvas, at.x + x * at.w, at.y + y * at.h, w * at.w, h * at.h);
+}
+
 /**
  * Raum zeichnen. `light` 0..1 = Lichtreaktion (z. B. kurz nach gezählter Wiederholung); die Grundstimmung
- * bleibt ruhig, das Licht hebt nur den Boden um die Person leicht an.
+ * bleibt ruhig, das Licht hebt nur den Boden um die Person leicht an. Mit `now` (ms) bewegen sich Feuer und Wasser.
  */
-export function drawRoom(ctx: C, r: RoomDef, w: number, h: number, light = 0): void {
+export function drawRoom(ctx: C, r: RoomDef, w: number, h: number, light = 0, now?: number): void {
   const artwork = typeof Image === "function" ? conceptImage(roomBackdropFor(r.nr, w / h)) : null;
   if (artwork?.naturalWidth && usesPortrait(r.nr, w / h)) {
     const c = portraitCrop(r.nr, w / h);
     const { naturalWidth: iw, naturalHeight: ih } = artwork;
     ctx.drawImage(artwork, c.x * iw, c.y * ih, c.w * iw, c.h * ih, 0, 0, w, h);
+    drawMotion(ctx, -r.nr, artwork, now, { x: (-c.x / c.w) * w, y: (-c.y / c.h) * h, w: w / c.w, h: h / c.h });
   } else if (artwork?.naturalWidth) {
     const p = wideFit(r.nr, artwork.naturalWidth, artwork.naturalHeight, w, h);
     ctx.drawImage(artwork, p.x, p.y, p.w, p.h);
+    drawMotion(ctx, r.nr, artwork, now, p);
   }
   else ctx.drawImage(roomCanvas(r, w, h), 0, 0, w, h);
   // Lesbarkeit der Figur: Raum leicht abdunkeln (Figur und HUD bleiben im Vordergrund)

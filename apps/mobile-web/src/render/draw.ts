@@ -913,7 +913,7 @@ export function drawFrame(d: DrawInput): Fit & { camera?: boolean } {
   if (lms && !d.mask) cut.missingSince ??= d.ring.now;
   else cut.missingSince = null;
   if (mode === "echtbild" && beside && d.room && hasVideo && !(cut.missingSince !== null && d.ring.now - cut.missingSince > 1500)) {
-    drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring));
+    drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring), reducedMotion() ? undefined : d.ring.now);
     const floor = { ox: 0, oy: roomFloorY(d.room, v.cw, v.ch) - v.ch * 0.92, dw: v.cw, dh: v.ch, camera: false };
     const person = lms && d.mask ? personCutout(d.mask, video!, d.maskAt ?? d.ring.now, d.room.light) : null;
     if (!lms || !person) return floor;
@@ -947,7 +947,7 @@ export function drawFrame(d: DrawInput): Fit & { camera?: boolean } {
   if (lms && roomBackground) f = roomFit(v, f, lms, d.room!, d.ring.now, beside);
   if (!roomBackground && hasVideo && beside) f = besideFit(v);
   if ((mode === "echtbild" || mode === "hybrid") && hasVideo && !splitImage) drawVideo(ctx, video!, v, f);
-  else if (d.room) drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring));
+  else if (d.room) drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring), reducedMotion() ? undefined : d.ring.now);
   else drawBackdrop(ctx, v);
 
   if (splitImage) {

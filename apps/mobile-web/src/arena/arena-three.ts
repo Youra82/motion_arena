@@ -30,6 +30,7 @@ import { attachTrainerHair, trainerHair } from "./trainer-hair";
 import { makeTrainerMaterial, type TrainerLook } from "./trainer-material";
 import { avatarById } from "../render/avatars";
 import { PORTRAIT_GROUND, ROOM_GROUND, ROOM_PLATFORM, backdropZoom, portraitCrop, roomBackdrop, roomBackdropFor, roomReflect, usesPortrait } from "../render/concept-art";
+import { roomMotion } from "../render/room-motion";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}arena/${name}`;
 /** Trainer steht auf derselben Linie wie der Spieler, nur seitlich versetzt – gleiche Fußhöhe, gleiche Größe. */
@@ -351,6 +352,19 @@ export class ArenaThree {
   /** Zuletzt gezeigtes Raumbild (bleibt stehen, bis das nächste geladen ist). */
   private shownPlate: THREE.Texture | null = null;
   private shownKey = 0;
+  /** Bewegter Ausschnitt des Raumbilds (Feuer, Wasserfall): liegt direkt vor dem Hintergrund, hinter allen Figuren. */
+  private readonly motion = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { map: { value: null as THREE.CanvasTexture | null }, rect: { value: new THREE.Vector4() } },
+      vertexShader: "uniform vec4 rect; varying vec2 vUv; void main(){ vUv=uv; vec2 s=rect.xy+vec2(uv.x,1.-uv.y)*rect.zw; gl_Position=vec4(s.x*2.-1.,1.-s.y*2.,.9999,1.); }",
+      fragmentShader: "uniform sampler2D map; varying vec2 vUv; void main(){ gl_FragColor=texture2D(map,vUv); }",
+      depthTest: false, depthWrite: false, toneMapped: false,
+      // nicht „transparent“: sonst käme die Fläche erst nach den Figuren an die Reihe
+      transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    }),
+  );
+  private motionVersion = -1;
   private readonly abort = new AbortController();
   private alternateBackdrop: THREE.Texture | null = null;
   private alternateRequested = false;
@@ -396,7 +410,10 @@ export class ArenaThree {
       mirrorFloor.apply(this.floor, args);
       hidden.forEach((o) => { o.visible = true; });
     };
-    this.scene.add(this.loft, this.floor, this.ring.group, this.shadow, ...this.footShadows, this.atmosphere.object);
+    this.scene.add(this.loft, this.floor, this.ring.group, this.shadow, ...this.footShadows, this.atmosphere.object, this.motion);
+    this.motion.renderOrder = -1000;
+    this.motion.frustumCulled = false;
+    this.motion.visible = false;
     this.shadow.scale.set(1.54, 0.94, 1);
     this.shadow.position.y = 0.008;
     this.footShadows.forEach((shadow) => { shadow.scale.set(0.34, 0.58, 1); });
@@ -637,6 +654,30 @@ export class ArenaThree {
     }
   }
 
+  /** Feuer bzw. Wasserfall im gerade gezeigten Raumbild weiterbewegen. */
+  private moveRoom(now: number, calm: boolean): void {
+    const plate = this.scene.background === this.shownPlate ? this.shownPlate : null;
+    const image: unknown = plate?.image;
+    const moving = plate && image instanceof HTMLImageElement ? roomMotion(this.shownKey, image, now, calm) : null;
+    this.motion.visible = !!moving;
+    if (!moving || !plate) return;
+    const { map, rect } = this.motion.material.uniforms as { map: { value: THREE.CanvasTexture | null }; rect: { value: THREE.Vector4 } };
+    const old = map.value;
+    // andere Leinwand oder Größe (Raumwechsel, Drehen): Textur neu anlegen – ihr Speicher hat eine feste Größe
+    if (!old || old.image !== moving.canvas || old.userData.w !== moving.canvas.width || old.userData.h !== moving.canvas.height) {
+      old?.dispose();
+      map.value = new THREE.CanvasTexture(moving.canvas);
+      map.value.premultiplyAlpha = true;
+      map.value.generateMipmaps = false;
+      map.value.minFilter = THREE.LinearFilter;
+      map.value.userData = { w: moving.canvas.width, h: moving.canvas.height };
+    } else if (this.motionVersion !== moving.version) old.needsUpdate = true;
+    this.motionVersion = moving.version;
+    const [x, y, w, h] = moving.region;
+    const top = 1 - plate.offset.y - plate.repeat.y;
+    rect.value.set((x - plate.offset.x) / plate.repeat.x, (y - top) / plate.repeat.y, w / plate.repeat.x, h / plate.repeat.y);
+  }
+
   private useRoom(frame: ArenaFrame): void {
     const ready = this.environment.select(frame.room, frame.studioRoom?.id);
     const useCoreLight = frame.room === "loft" && frame.studioRoom?.id === "core-studio" && this.environment.coreLightReady;
@@ -872,6 +913,7 @@ export class ArenaThree {
       else ghost.pose(sample.flex);
     });
     this.useRoom(frame);
+    this.moveRoom(frame.now, calm);
     this.atmosphere.update(calm ? 0 : frame.now / 1000, frame.studioRoom?.light ?? "#ffd9b0", bufferH);
     this.renderer.render(this.scene, this.camera);
     if (!kitShown && this.player.root.visible) this.renderFloorMirror(this.player.root, this.reflectOf(frame));
@@ -1003,6 +1045,7 @@ export class ArenaThree {
   dispose(): void {
     this.abort.abort();
     this.renderer.domElement.remove();
+    (this.motion.material.uniforms.map!.value as THREE.CanvasTexture | null)?.dispose();
     this.disposeObjects(this.scene);
     this.floor.dispose();
     this.alternateBackdrop?.dispose();
