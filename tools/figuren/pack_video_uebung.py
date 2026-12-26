@@ -1,6 +1,6 @@
 """Video-Übung (freigestellte RGBA-Bilder aus Wan-Animate) als Schleife für die App packen.
 
-Aufruf: python tools/figuren/pack_video_uebung.py <muster *.png> <ziel-ordner> [fps=16] [min_L=8] [max_L=40] [stand=alpha|pose|<px>] [bereich=von:bis:modus] [boden=median|max|pin|pin_glatt] [kipp=auto|bild|<grad>]
+Aufruf: python tools/figuren/pack_video_uebung.py <muster *.png> <ziel-ordner> [fps=16] [min_L=8] [max_L=40] [stand=alpha|pose|<px>] [bereich=von:bis:modus] [boden=median|max|pin|pin_glatt] [kipp=auto|bild|<grad>] [mitte=huelle]
 
 1. Schleife suchen: Periode L und Start t0, bei denen sich die Silhouetten (Alpha) von Bild t0 und t0+L am wenigsten
    unterscheiden (über den ganzen Clip gemittelt für L, dann bester Start). Die App spielt t0..t0+L-1 im Kreis.
@@ -31,8 +31,8 @@ import cv2
 import numpy as np
 
 # Schlüsselargumente (boden=…) vor den Positionsargumenten herausnehmen
-kw = dict(a.split("=", 1) for a in sys.argv[3:] if a.startswith(("boden=", "kipp=")))
-sys.argv = [a for a in sys.argv if not a.startswith(("boden=", "kipp="))]
+kw = dict(a.split("=", 1) for a in sys.argv[3:] if a.startswith(("boden=", "kipp=", "mitte=")))
+sys.argv = [a for a in sys.argv if not a.startswith(("boden=", "kipp=", "mitte="))]
 boden = kw.get("boden", "median")
 muster, dst = sys.argv[1], sys.argv[2]
 fps = float(sys.argv[3]) if len(sys.argv) > 3 else 16.0
@@ -182,6 +182,12 @@ for a in alpha:
     if len(low):
         mids.append((low.min() + low.max()) / 2)
 anchor_x = float(np.median(mids)) if mids else W / 2
+if kw.get("mitte") == "huelle":
+    # Burpee, Beinheben: Körper liegt nur zeitweise lang – Mitte der ganzen Hülle, sonst wird der Ring einseitig riesig
+    # und der Trainer im Hochformat dadurch klein
+    lows = [xs[ys >= floor - stand_px / 3] for ys, xs in map(np.nonzero, alpha)]
+    lows = [x for x in lows if len(x)]
+    anchor_x = float(np.percentile([x.min() for x in lows], 2) + np.percentile([x.max() for x in lows], 98)) / 2
 # Ring: größte seitliche Entfernung der Beine (alles im unteren Drittel der Standhöhe über der Fußlinie, also auch
 # ein gehobenes/schwingendes Bein und bei Bodenübungen der ganze liegende Körper) von der Fußmitte
 reach = []

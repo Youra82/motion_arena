@@ -99,6 +99,19 @@ describe("Programm-Planer", () => {
     expect(EXERCISES.filter((e) => e.tracked).map((e) => e.id)).toEqual([]);
   });
 
+  it("fordernde Übungen kommen nur bei „Regelmäßig aktiv“ in den Plan und fallen bei Beschwerden weg", () => {
+    const hard = ["pushup", "burpee", "jump-squat", "jump-lunge", "calf-raise", "sit-up", "bicycle-crunch", "russian-twist", "leg-raise"];
+    const idsOf = (a: Answers) => {
+      const p = createPlan(a);
+      return new Set(Array.from({ length: totalSessions(p) }, (_, i) => sessionAt(p, i).steps.map((s) => s.exerciseId)).flat());
+    };
+    const a: Answers = { ...base, days: 5, minutes: 45, focus: ["beine", "rumpf", "oberkoerper", "ganzkoerper"], pain: "keine" };
+    for (const level of ["neu", "manchmal"] as const) expect(hard.filter((id) => idsOf({ ...a, level }).has(id))).toEqual([]);
+    expect(hard.filter((id) => !idsOf({ ...a, level: "regel" }).has(id))).toEqual([]);
+    const knee = idsOf({ ...a, level: "regel", pain: "knie" });
+    for (const id of ["burpee", "jump-squat", "jump-lunge"]) expect(knee.has(id), id).toBe(false);
+  });
+
   it("prüft gespeicherte Antworten streng", () => {
     expect(isAnswers(base)).toBe(true);
     expect(isAnswers({ ...base, days: 7 })).toBe(false);

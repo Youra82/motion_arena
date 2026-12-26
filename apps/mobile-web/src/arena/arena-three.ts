@@ -888,7 +888,8 @@ export class ArenaThree {
     // Leuchtende Gelenkpunkte nur zur Hologramm-/Skelett-Darstellung, nicht auf dem realistischen Avatar
     this.dots.visible = this.player.root.visible && !kitShown && (!solo || frame.mode === "skelett");
     if (!sourcePose && flex !== null && !filmed) this.player.pose(flex);
-    this.updateFootShadows(this.trainer, 0, this.trainer.root.visible);
+    // Fußschatten nur zur 3D-Figur: Der Foto-Trainer hat seinen eigenen Kontaktschatten und kann verschoben sein
+    this.updateFootShadows(this.trainer, 0, this.trainer.root.visible && showMesh);
     this.updateFootShadows(this.player, 2, soloAvatar && this.player.root.visible);
     if (this.dots.visible) {
       JOINTS.forEach((name, i) => {

@@ -86,6 +86,16 @@ const POOL: Record<SlotKind, string[]> = {
   mobilitaet: ["cat-cow", "hip-circles", "shoulder-circles", "bird-dog"],
 };
 
+/** Fordernde Übungen – kommen nur bei „Regelmäßig aktiv“ zur Auswahl dazu. */
+const POOL_PLUS: Record<SlotKind, string[]> = {
+  beine: ["jump-squat", "calf-raise", "jump-lunge"],
+  rumpf: ["leg-raise", "russian-twist", "bicycle-crunch", "sit-up"],
+  oberkoerper: ["pushup"],
+  ganzkoerper: ["burpee", "pushup", "leg-raise"],
+  ausdauer: ["burpee", "jump-squat"],
+  mobilitaet: [],
+};
+
 /** Ersatz, wenn eine Übung wegen Beschwerden entfällt. */
 const SWAP: Record<string, string[]> = {
   squat: ["half-squat", "glute-bridge"],
@@ -93,8 +103,16 @@ const SWAP: Record<string, string[]> = {
   plank: ["dead-bug", "bird-dog"],
   "side-plank": ["bird-dog", "dead-bug"],
   "knee-pushup": ["bird-dog", "arm-circles"],
+  pushup: ["knee-pushup", "bird-dog"],
+  "jump-squat": ["squat", "half-squat"],
+  "jump-lunge": ["side-leg-raise", "glute-bridge"],
+  "sit-up": ["dead-bug", "bird-dog"],
+  "bicycle-crunch": ["dead-bug", "bird-dog"],
+  "russian-twist": ["dead-bug", "bird-dog"],
+  "leg-raise": ["dead-bug", "bird-dog"],
   "jumping-jack": ["step-jack", "high-knees"],
   "burpee-light": ["step-jack", "high-knees"],
+  burpee: ["step-jack", "high-knees"],
 };
 
 const PAIN_STRAIN: Record<Exclude<Pain, "keine">, keyof Strain> = { knie: "knee", ruecken: "back", schultern: "shoulder" };
@@ -211,7 +229,7 @@ export function sessionAt(plan: Plan, index: number, level: number = LEVEL_DEFAU
   const kind = plan.slots[slot]!;
   const phase = phaseOf(plan, week);
   // Wechselnde Reihenfolge von Woche zu Woche, damit es nicht immer gleich ist (deterministisch)
-  const pool = POOL[kind];
+  const pool = a.level === "regel" ? [...POOL[kind], ...POOL_PLUS[kind]] : POOL[kind];
   const rotated = pool.map((_, i) => pool[(i + (week - 1)) % pool.length]!);
   const fallback = POOL[kind === "ganzkoerper" ? "rumpf" : "ganzkoerper"];
   const budget = a.minutes * 60;

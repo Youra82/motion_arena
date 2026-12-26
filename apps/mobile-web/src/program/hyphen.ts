@@ -5,6 +5,7 @@
  */
 const SPLITS = [
   "Aus|fall|schritt",
+  "Bein|heben",
   "Bein|pendeln",
   "Berg|steiger",
   "Brust|presse",
@@ -16,8 +17,11 @@ const SPLITS = [
   "Schatten|boxen",
   "Schulter|blätter",
   "Schulter|kreisen",
+  "Sprung|aus|fall|schritt",
+  "Sprung|knie|beuge",
   "Unter|arm|stütz",
   "Vier|füßler|stand",
+  "Waden|heben",
   "zusammen|ziehen",
 ];
 const SHY = "­";
