@@ -32,8 +32,8 @@ export const ROOM_MOTION: Record<number, MotionSpot> = {
   [-16]: { kind: "water", area: [0.45, 0.07, 0.25, 0.53], region: [0.36, 0.05, 0.44, 0.58] },
   5: { kind: "water", area: [0.585, 0.28, 0.1, 0.33], region: [0.56, 0.26, 0.15, 0.38] },
   [-5]: { kind: "water", area: [0.6, 0.205, 0.15, 0.3], region: [0.53, 0.2, 0.29, 0.34] },
-  6: { kind: "leaves", area: [0, 0, 1, 0.6], region: [0, 0, 1, 0.74], side: 1600 },
-  [-6]: { kind: "leaves", area: [0, 0, 1, 0.47], region: [0, 0, 1, 0.59], side: 1280 },
+  6: { kind: "leaves", area: [0, 0, 1, 0.6], region: [0, 0, 1, 0.6], side: 1600 },
+  [-6]: { kind: "leaves", area: [0, 0, 1, 0.47], region: [0, 0, 1, 0.47], side: 1280 },
   8: { kind: "lava", area: [0, 0.05, 1, 0.58], region: [0, 0, 1, 0.66] },
   [-8]: { kind: "lava", area: [0, 0.02, 1, 0.57], region: [0, 0, 1, 0.62] },
   3: { kind: "sea", area: [0.17, 0.612, 0.8, 0.165], region: [0, 0, 1, 0.79], palms: [0, 0, 1, 0.52], side: 1600 },
@@ -128,22 +128,7 @@ vec4 effect(vec2 uv, vec2 q, vec3 base){
   vec2 d=vec2(sin(t*1.15+ph)+.45*sin(t*2.1+ph*1.7),.45*sin(t*1.4+ph*1.3))*.0021*gust*leafy;
   float a=smoothstep(1.,.8,q.y);
   vec3 c=texture2D(img,clamp(uv+d*a*vec2(1./aspect,1.),0.,1.)).rgb;
-  vec4 o=vec4(c*a,a);
-  // vereinzelt segelnde Blätter
-  for(int i=0;i<2;i++){ float k=float(i), size=13.-k*4.5;
-    vec2 g=n*size; g.y-=t*(.36+k*.05); g.x-=t*.07;
-    vec2 id=floor(g); float h=hash(id+k*17.+2.);
-    float w=t*(.55+.35*h)+h*40.;
-    vec2 e=fract(g)-vec2(.5+.22*sin(w),.5+.07*cos(w*2.));
-    float an=.6*sin(w+1.1)+h*6.3; e=mat2(cos(an),-sin(an),sin(an),cos(an))*e;
-    e.y/=.30+.22*abs(cos(w*.8+h*9.));                     // dreht sich beim Fallen
-    float len=.085+.02*hash(id+7.), x=e.x/len;
-    float leaf=smoothstep(1.,.78,length(vec2(x,e.y/len*(1.+.55*x))))*step(.87,h);
-    float rib=1.-.22*smoothstep(.12,.0,abs(e.y/len));
-    vec3 tint=mix(vec3(.40,.56,.13),vec3(.80,.74,.24),hash(id+3.))*rib*(.72+.28*k);
-    float al=leaf*(.72+.2*k)*smoothstep(0.,.16,uv.y)*smoothstep(1.,.86,(uv.y-region.y)/region.w);
-    o=vec4(tint*al+o.rgb*(1.-al),al+o.a*(1.-al)); }
-  return o;
+  return vec4(c*a,a);
 }
 #elif KIND == 6
 // Leichter Regen draußen: feine schräge Fäden, nur auf den blauen Fensterflächen (Rahmen, Säule und Geräte bleiben frei)
