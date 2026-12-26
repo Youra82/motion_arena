@@ -1635,29 +1635,7 @@ h1[tabindex="-1"]:focus {
   }
 }
 
-/* ---------- Avatar & Raum ---------- */
-.section-title {
-  font-size: 18px;
-  margin: var(--s4, 16px) 0 var(--s2, 8px);
-}
-.studio-hero {
-  display: grid;
-  grid-template-columns: minmax(140px, 42%) 1fr;
-  gap: 14px;
-  align-items: center;
-}
-.studio-preview {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 14px;
-  display: block;
-  background: var(--surface-raised);
-}
-.studio-hero-text {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+/* ---------- Auswahl-Chips ---------- */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1678,67 +1656,6 @@ h1[tabindex="-1"]:focus {
   border-color: var(--primary);
   color: var(--primary);
 }
-.studio-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 10px;
-}
-.studio-grid.rooms {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-.studio-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 6px 8px;
-  border-radius: 14px;
-  border: 2px solid transparent;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.studio-card[aria-pressed="true"] {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
-}
-.studio-thumb {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  border-radius: 10px;
-  display: block;
-}
-.studio-thumb.room {
-  aspect-ratio: 16 / 9;
-}
-.studio-name {
-  font-weight: 700;
-  font-size: 14px;
-}
-.studio-name small {
-  color: var(--primary);
-  font-weight: 800;
-}
-.studio-focus {
-  font-size: 11px;
-  color: var(--muted);
-}
-.studio-level {
-  display: flex;
-  gap: 3px;
-  margin-top: 2px;
-}
-.studio-level i {
-  width: 14px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--surface-raised);
-}
-.studio-level i.on {
-  background: var(--warning);
-}
-
 /* ---------- Trainer / Ich / Arena: Knöpfe und Auswahl ---------- */
 .stage-picker {
   display: flex;

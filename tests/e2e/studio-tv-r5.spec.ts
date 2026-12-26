@@ -1,6 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { openTvPanel } from "./stage-colors";
-import { stageColors } from "./stage-colors";
+import { expect, test, type Page } from "@playwright/test";
+import { chooseRoom, chooseView, openTvPanel, stageColors, startSquat } from "./stage-colors";
 
 test.use({ deviceScaleFactor: 3, serviceWorkers: "block" });
 
@@ -10,86 +9,20 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-async function openStudio(page: Page) {
-  await page.goto("/");
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
-  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Trainingsraum" })).toBeFocused();
-}
-
-function rasterPasst(canvas: Locator) {
-  return canvas.evaluate((c: HTMLCanvasElement) =>
-    c.width === Math.round(c.clientWidth * 2) && c.height === Math.round(c.clientHeight * 2),
-  );
-}
-
 test("Räume sind per Tastatur wählbar und haben zugängliche Zustände", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openStudio(page);
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Demo im Raum ansehen" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.locator(".studio-grid.rooms .studio-card").first()).toBeFocused();
-  const room = page.getByRole("button", { name: /^Neon Arena,/ });
-  await room.focus();
+  await page.goto("/");
+  await chooseRoom(page, /Core Studio/);
+  const chip = page.getByRole("button", { name: /^Arena: .* – ändern/ });
+  await chip.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Arena wählen" });
+  await expect(dialog.getByRole("button", { name: /Core Studio/ })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: /Neon Arena/ }).focus();
   await page.keyboard.press("Space");
-  await expect(room).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("img", { name: "Vorschau: Max im Raum Neon Arena" })).toBeVisible();
-});
-
-test("Thumbnails behalten nach Größenwechsel passende Pixelmaße", async ({ page }) => {
-  // CODEX-BEFUND: Die Thumbnails werden nur bei Wechsel der Definition gerastert und beim Resize per CSS gestreckt.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openStudio(page);
-  expect(await page.evaluate(() => devicePixelRatio)).toBe(3);
-  await page.setViewportSize({ width: 390, height: 844 });
-  const canvas = page.locator(".studio-grid.rooms canvas").first();
-  await expect.poll(() => rasterPasst(canvas)).toBe(true);
-  const width = await canvas.evaluate((el) => el.clientWidth);
-  await page.setViewportSize({ width: 820, height: 600 });
-  await expect.poll(() => canvas.evaluate((el) => el.clientWidth)).not.toBe(width);
-  await expect.soft.poll(() => rasterPasst(canvas), { timeout: 1500 }).toBe(true);
-});
-
-test("Statische Vorschau zeichnet nach Größenwechsel erneut", async ({ page }) => {
-  // CODEX-BEFUND: Bei reduzierter Bewegung bleibt das Bitmap der Vorschau nach Resize auf der alten Größe.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openStudio(page);
-  const preview = page.getByRole("img", { name: /^Vorschau:/ });
-  await expect.poll(() => rasterPasst(preview)).toBe(true);
-  const width = await preview.evaluate((c) => c.clientWidth);
-  await page.setViewportSize({ width: 820, height: 600 });
-  await expect.poll(() => preview.evaluate((c) => c.clientWidth)).not.toBe(width);
-  await expect.poll(() => rasterPasst(preview), { timeout: 1500 }).toBe(true);
-});
-
-async function sampleFrames(canvas: Locator) {
-  return canvas.evaluate(async (c: HTMLCanvasElement) => {
-    const frames = new Set<string>();
-    for (let i = 0; i < 8; i++) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      frames.add(c.toDataURL());
-    }
-    return frames.size;
-  });
-}
-
-test("Vorschau bleibt bei bereits eingestellter Bewegungsreduktion stehen", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await openStudio(page);
-  const preview = page.getByRole("img", { name: /^Vorschau:/ });
-  await expect.poll(() => rasterPasst(preview)).toBe(true);
-  expect(await sampleFrames(preview)).toBe(1);
-});
-
-test("Vorschau übernimmt Bewegungsreduktion während sie geöffnet ist", async ({ page }) => {
-  // CODEX-BEFUND: Preview liest die Media Query nur beim Start des Effekts.
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await openStudio(page);
-  const preview = page.getByRole("img", { name: /^Vorschau:/ });
-  await expect.poll(() => sampleFrames(preview)).toBeGreaterThan(1);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect.poll(() => sampleFrames(preview), { timeout: 2000 }).toBe(1);
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Trainer Max in Neon Arena" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Arena: Neon Arena – ändern" })).toBeFocused();
 });
 
 async function openTv(tv: Page) {
@@ -132,10 +65,9 @@ test("Gewählter Neon-Raum und Hologramm sind ohne Video auf Handy und TV gerend
   await page.goto((await qr.getAttribute("data-pair-url"))!);
   await expect(page.getByText("Mit dem Fernseher verbunden")).toBeVisible();
   await page.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
-  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
-  await page.getByRole("button", { name: /^Neon Arena,/ }).click();
-  await page.getByRole("button", { name: "Demo im Raum ansehen" }).click();
+  await chooseRoom(page, /Neon Arena/);
+  await startSquat(page, "demo");
+  await chooseView(page, "Hologramm");
   await expect(tv.locator(".tv-stage video")).toBeHidden();
   for (const [view, stage] of [[page, page.locator(".live")], [tv, tv.locator(".tv-stage")]] as const) {
     await expect(stage.locator("canvas[data-arena-renderer]")).toBeVisible();

@@ -105,7 +105,7 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
     actions.updateSettings(patch);
     onClose();
   };
-  // Im Training gilt die Wahl sofort, davor (wie im Profil) als Startansicht für das nächste Training
+  // Im Training gilt die Wahl sofort, davor als Startansicht für das nächste Training
   const look = live ? viewMode : settings.defaultView;
   const pickLook = (v: ViewMode) => {
     if (live) actions.setViewMode(v);

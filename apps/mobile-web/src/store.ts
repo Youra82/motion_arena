@@ -40,7 +40,6 @@ export type Screen =
   | "analysis"
   | "progress"
   | "profile"
-  | "studio"
   | "programs"
   | "planner"
   | "program"

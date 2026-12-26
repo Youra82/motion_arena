@@ -3,11 +3,8 @@ import { ICONS, Icon, MainLayout } from "../components/common";
 import { actions, useApp } from "../store";
 import { VERSION_LABEL } from "../version";
 import { TvLinkCard } from "../components/TvLink";
-import { TrainingSettings } from "../components/TrainingSettings";
-import { ViewGroups } from "../components/ViewGroups";
-import { viewLabel } from "../view-modes";
+import { FlowSwitches } from "../components/TrainingSettings";
 import { usePhoneLink } from "../tv/phone-link";
-import { useStage } from "./HomeScreen";
 
 type Section = "training" | "tv" | "camera" | "data";
 
@@ -29,7 +26,6 @@ export function ProfileScreen() {
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
   const tvStatus = usePhoneLink((s) => s.status);
-  const { trainer, roomName } = useStage();
   const headRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   // Beim Wechsel zwischen Übersicht und Unterseite: nach oben und Überschrift fokussieren (Tastatur/Screenreader)
@@ -53,7 +49,11 @@ export function ProfileScreen() {
             {TITLES[section]}
           </h1>
         </div>
-        {section === "training" && <TrainingSection />}
+        {section === "training" && (
+          <section className="card training-settings">
+            <FlowSwitches />
+          </section>
+        )}
         {section === "tv" && <TvLinkCard />}
         {section === "camera" && <CameraSection />}
         {section === "data" && <DataSection />}
@@ -72,11 +72,10 @@ export function ProfileScreen() {
         </p>
       )}
       <ul className="group-list" aria-label="Einstellungen">
-        <GroupRow icon={ICONS.studio} title="Trainer & Arena" value={`${trainer.name} · ${roomName}`} onClick={() => actions.navigate("studio")} />
         <GroupRow
           icon={ICONS.settings}
           title="Training"
-          value={`${settings.autoFlow ? "Automatisch" : "Von Hand"} · Pause ${settings.restSeconds} s · ${viewLabel(settings.defaultView)}`}
+          value={`${settings.autoFlow ? "Automatisch weiter" : "Von Hand weiter"} · Signaltöne ${settings.beeps ? "an" : "aus"}`}
           onClick={() => setSection("training")}
         />
         <GroupRow icon={ICONS.tv} title="Fernseher" value={tvStatus === "connected" ? "Verbunden" : "Nicht gekoppelt"} onClick={() => setSection("tv")} />
@@ -117,26 +116,6 @@ function Block({ title, note, children }: { title: string; note?: string; childr
       {note && <p className="muted small">{note}</p>}
       {children}
     </section>
-  );
-}
-
-function TrainingSection() {
-  const settings = useApp((s) => s.settings);
-  return (
-    <>
-      <Block title="Ablauf" note="Gilt für alle Trainings – auch im Training über das Regler-Symbol oben rechts erreichbar.">
-        <TrainingSettings />
-      </Block>
-      <Block title="Standard-Ansicht" note="So startet das Kamera-Training. Im Training jederzeit über „Ansicht“ wechselbar.">
-        <ViewGroups
-          value={settings.defaultView}
-          onPick={(v) => {
-            actions.updateSettings({ defaultView: v });
-            useApp.setState({ viewMode: v });
-          }}
-        />
-      </Block>
-    </>
   );
 }
 

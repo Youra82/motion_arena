@@ -105,7 +105,7 @@ const NAV: Array<{ id: NavId; label: string; icon: string; also?: NavId[] }> = [
   { id: "home", label: "Heute", icon: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", also: ["workout", "analysis"] },
   { id: "programs", label: "Programme", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
   { id: "progress", label: "Fortschritt", icon: "M5 20V13M10 20V8M15 20v-5M20 20V4" },
-  { id: "profile", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0", also: ["studio"] },
+  { id: "profile", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
 
 function NavIcon({ d }: { d: string }) {
@@ -155,7 +155,6 @@ export const ICONS = {
   blocks: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM17 14v6M14 17h6",
   list: "M4 6h16M4 12h16M4 18h10",
   analysis: "M3 12h4l2-6 4 12 2-6h6",
-  studio: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0",
   tv: "M3 5h18v12H3zM8 21h8M12 17v4",
   check: "M5 12l5 5 9-10",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",

@@ -67,3 +67,11 @@ export async function startSet(page: Page): Promise<void> {
   await page.locator(".live").getByRole("button", { name: "Jetzt starten" }).click({ timeout: 30_000 });
   await guidedNumber(page).filter({ hasText: /^[1-9]/ }).waitFor({ timeout: 20_000 });
 }
+
+/** Baukasten öffnen und die Arena für das nächste Training wählen (Karte „Trainer und Arena“). */
+export async function chooseRoom(page: Page, room: RegExp): Promise<void> {
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
+  await page.getByRole("button", { name: /^Selbst bauen/ }).click();
+  await page.getByRole("button", { name: /^Arena: .* – ändern/ }).click();
+  await page.getByRole("dialog", { name: "Arena wählen" }).getByRole("button", { name: room }).click();
+}

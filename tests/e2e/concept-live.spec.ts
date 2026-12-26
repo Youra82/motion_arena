@@ -1,17 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { chooseView } from "./stage-colors";
+import { chooseRoom, chooseView, startSquat } from "./stage-colors";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
 test("Konzept-Katalog und gewählter Raum sind mit dem Live-Renderer verbunden", async ({ page }) => {
   await page.goto("/");
   const asset = page.waitForResponse((response) => response.url().endsWith("/concepts/rooms/07.webp"));
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
-  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
-  await expect(page.locator(".studio-grid.rooms .studio-card")).toHaveCount(20);
   const liveArt = page.waitForResponse((response) => response.url().endsWith("/concepts/live/07.webp"));
-  await page.getByRole("button", { name: /^Ice Lab,/ }).click();
-  await page.getByRole("button", { name: "Demo im Raum ansehen" }).click();
+  await chooseRoom(page, /Ice Lab/);
+  await startSquat(page, "demo");
+  await chooseView(page, "Hologramm");
   const canvas = page.getByLabel("Live-Ansicht mit Körpererkennung");
   await expect(canvas).toHaveAttribute("data-live-visual", "hologramm", { timeout: 25_000 });
   await expect(canvas).toHaveAttribute("data-studio-room", "ice-lab");

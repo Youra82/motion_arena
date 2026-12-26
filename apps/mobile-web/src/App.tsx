@@ -5,7 +5,6 @@ import { ProgressScreen } from "./screens/ProgressScreen";
 import { ProfileScreen } from "./screens/ProfileScreen";
 import { LiveScreen } from "./screens/LiveScreen";
 import { ResultScreen } from "./screens/ResultScreen";
-import { StudioScreen } from "./screens/StudioScreen";
 import { ProgramsScreen } from "./screens/ProgramsScreen";
 import { PlannerScreen } from "./screens/PlannerScreen";
 import { ProgramScreen } from "./screens/ProgramScreen";
@@ -47,8 +46,6 @@ export function App() {
     case "profile":
       // neuer Schlüssel bei jedem Antippen der Leiste → Untermenüs gehen zurück zum Hauptmenü des Bereichs
       return <ProfileScreen key={navSeq} />;
-    case "studio":
-      return <StudioScreen />;
     case "programs":
       return <ProgramsScreen key={navSeq} />;
     case "planner":
