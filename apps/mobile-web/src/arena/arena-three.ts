@@ -17,7 +17,7 @@ import { JOINTS, TrainerRig } from "./trainer-rig";
 import { trainerFootwear } from "./trainer-footwear";
 import { JumpTracker } from "./jump";
 import { TrainerPhoto } from "./trainer-photo";
-import { Atmosphere } from "./atmosphere";
+import { createVignette } from "./atmosphere";
 import { QualityGuard } from "./quality-guard";
 import { clipView } from "../render/trainer-clips";
 
@@ -336,7 +336,7 @@ export class ArenaThree {
   private readonly shadow = runwayGlow("#090b10", 1);
   private readonly footShadows = Array.from({ length: 4 }, () => runwayGlow("#151007", 0.91));
   private readonly roomBounce = new THREE.DirectionalLight("#ffc27a", 0.74);
-  private readonly atmosphere = new Atmosphere();
+  private readonly vignette = createVignette();
   private readonly quality = new QualityGuard();
   private readonly screen = new THREE.Vector3();
   private readonly dots: THREE.InstancedMesh;
@@ -405,12 +405,12 @@ export class ArenaThree {
     // Der spiegelnde 3D-Boden soll Foto-Trainer (eigenes, weiches Spiegelbild) und Bildschirm-Effekte nicht mitspiegeln
     const mirrorFloor = this.floor.onBeforeRender;
     this.floor.onBeforeRender = (...args) => {
-      const hidden = [this.atmosphere.object, this.trainerPhoto?.object].filter((o): o is THREE.Group => !!o?.visible);
+      const hidden = [this.vignette, this.trainerPhoto?.object].filter((o): o is NonNullable<typeof o> => !!o?.visible);
       hidden.forEach((o) => { o.visible = false; });
       mirrorFloor.apply(this.floor, args);
       hidden.forEach((o) => { o.visible = true; });
     };
-    this.scene.add(this.loft, this.floor, this.ring.group, this.shadow, ...this.footShadows, this.atmosphere.object, this.motion);
+    this.scene.add(this.loft, this.floor, this.ring.group, this.shadow, ...this.footShadows, this.vignette, this.motion);
     this.motion.renderOrder = -1000;
     this.motion.frustumCulled = false;
     this.motion.visible = false;
@@ -914,7 +914,6 @@ export class ArenaThree {
     });
     this.useRoom(frame);
     this.moveRoom(frame.now, calm);
-    this.atmosphere.update(calm ? 0 : frame.now / 1000, frame.studioRoom?.light ?? "#ffd9b0", bufferH);
     this.renderer.render(this.scene, this.camera);
     if (!kitShown && this.player.root.visible) this.renderFloorMirror(this.player.root, this.reflectOf(frame));
     compositeArena(ctx, this.renderer.domElement, frame.capture ?? false);
