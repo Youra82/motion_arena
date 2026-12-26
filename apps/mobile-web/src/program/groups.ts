@@ -14,3 +14,6 @@ export function exercisesIn(title: string): Exercise[] {
   const g = EXERCISE_GROUPS.find((x) => x.title === title);
   return g ? EXERCISES.filter((e) => g.areas.includes(e.area)) : [];
 }
+
+/** Kleines Bild der Übung für die Auswahl (tools/figuren/uebungsbilder.py). */
+export const exercisePicture = (id: string) => `${import.meta.env.BASE_URL}menu/uebungen/${id}.webp`;

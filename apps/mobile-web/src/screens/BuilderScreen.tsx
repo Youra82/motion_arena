@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ICONS, Icon, MainLayout } from "../components/common";
 import { actions, useApp } from "../store";
 import { CUSTOM_MAX_STEPS, exerciseById, type Exercise } from "../program/catalog";
-import { EXERCISE_GROUPS, exercisesIn } from "../program/groups";
+import { EXERCISE_GROUPS, exercisePicture, exercisesIn } from "../program/groups";
 import { Sheet } from "../components/Sheet";
 import { sessionMinutes, type Step } from "../program/planner";
 import type { CustomWorkout } from "../persist";
@@ -187,20 +187,21 @@ export function BuilderScreen() {
           {EXERCISE_GROUPS.map((g) => (
             <section key={g.title} className="add-group">
               <h3>{g.title}</h3>
-              <div className="nx-addchips" role="group" aria-label={`Übungen: ${g.title}`}>
+              <div className="ex-tiles" role="group" aria-label={`Übungen: ${g.title}`}>
                 {exercisesIn(g.title).map((e) => {
                   const on = used.has(e.id);
                   return (
-                    <button key={e.id} aria-pressed={on} disabled={full && !on} onClick={() => toggle(e)}>
-                      <span aria-hidden="true">{on ? "✓" : "+"}</span>
-                      {e.name}
+                    <button key={e.id} aria-label={e.name} aria-pressed={on} disabled={full && !on} onClick={() => toggle(e)}>
+                      <img src={exercisePicture(e.id)} alt="" width={360} height={300} decoding="async" />
+                      <b>{hyphenate(e.name)}</b>
+                      {on && <i aria-hidden="true">✓</i>}
                     </button>
                   );
                 })}
               </div>
             </section>
           ))}
-          <button className="btn btn-primary nx-wide" onClick={() => setAdding(false)}>
+          <button className="btn btn-primary nx-wide ex-tiles-done" onClick={() => setAdding(false)}>
             Fertig · {w.steps.length} {w.steps.length === 1 ? "Übung" : "Übungen"}
           </button>
         </Sheet>

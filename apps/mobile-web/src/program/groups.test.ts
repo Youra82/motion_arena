@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { EXERCISES } from "./catalog";
-import { EXERCISE_GROUPS, exercisesIn } from "./groups";
+import { EXERCISE_GROUPS, exercisePicture, exercisesIn } from "./groups";
 import { sessionMinutes } from "./planner";
 
 it("jede Übung steht in genau einer Gruppe", () => {
@@ -16,4 +18,11 @@ it("„Aufwärmen“ steht zuerst; eigene Aufwärm-Übungen ersetzen die pauscha
   const main = [{ exerciseId: "squat", sets: 3, reps: 10 }];
   expect(sessionMinutes(main)).toBe(5); // 2 min pauschal + 3 × (30 s + 30 s Pause)
   expect(sessionMinutes([{ exerciseId: "march", sets: 1, seconds: 45 }, ...main])).toBe(4); // 75 s + 180 s
+});
+
+it("jede Übung hat ein Bild für die Auswahl (tools/figuren/uebungsbilder.py)", () => {
+  for (const e of EXERCISES) {
+    const file = exercisePicture(e.id).replace(/^.*menu\//, "/../../public/menu/");
+    expect(existsSync(fileURLToPath(import.meta.url).replace(/[\\/][^\\/]*$/, "") + file), e.id).toBe(true);
+  }
 });

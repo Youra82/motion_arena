@@ -9,7 +9,11 @@
   width: min(560px, 100%);
   max-height: 88vh;
   border-radius: 24px 24px 0 0;
-  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+  /* oben kein Innenabstand: sonst schaut beim Blättern Inhalt über der Titelzeile heraus */
+  padding: 0 16px max(16px, env(safe-area-inset-bottom));
+}
+.picker-dialog.sheet .picker-head {
+  padding-top: 28px;
 }
 @media (min-width: 700px) {
   .sheet-backdrop {
@@ -292,15 +296,77 @@
   justify-content: center;
 }
 
-/* Gewählte Übung im Auswahlfenster: bleibt stehen, deutlich markiert */
-.add-group .nx-addchips button[aria-pressed="true"] {
+/* ---------- Übungsauswahl: Kacheln mit Bild ---------- */
+.ex-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ex-tiles button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid #2e5d67;
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+}
+.ex-tiles img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 6 / 5;
+  padding: 4px 4px 0;
+  box-sizing: border-box;
+  background: radial-gradient(75% 75% at 50% 48%, #4a7f88 0%, #2c525b 60%, #203c44 100%);
+}
+.ex-tiles b {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 5px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ex-tiles i {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
   background: var(--motion);
+  color: #062a29;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+/* Gewählt: bleibt stehen, deutlich markiert */
+.ex-tiles button[aria-pressed="true"] {
   border-color: var(--motion);
+  background: var(--motion);
   color: #062a29;
 }
-.add-group .nx-addchips button[aria-pressed="true"] span {
-  color: #062a29;
-}
-.add-group .nx-addchips button:disabled {
+.ex-tiles button:disabled {
   opacity: 0.45;
+}
+@media (min-width: 560px) {
+  .ex-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* „Fertig“ bleibt beim Blättern unten stehen */
+.ex-tiles-done {
+  position: sticky;
+  margin-top: 8px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 2;
+  box-shadow: 0 0 0 10px var(--surface), 0 40px 0 10px var(--surface);
 }
