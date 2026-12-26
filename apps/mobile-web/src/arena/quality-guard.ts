@@ -8,6 +8,8 @@ export class QualityGuard {
   static readonly SLOW_MS = 55;
   static readonly WINDOW = 45;
   private step = 0;
+  /** `slowMs`: ab diesem mittleren Bildabstand gilt das Gerät als überfordert. */
+  constructor(private readonly slowMs = QualityGuard.SLOW_MS) {}
   private last = 0;
   private samples: number[] = [];
   private before: number | null = null;
@@ -33,7 +35,7 @@ export class QualityGuard {
       return true;
     }
     this.before = null;
-    if (median <= QualityGuard.SLOW_MS || this.step === QualityGuard.STEPS.length - 1) return false;
+    if (median <= this.slowMs || this.step === QualityGuard.STEPS.length - 1) return false;
     this.before = median;
     this.step++;
     return true;

@@ -1,3 +1,4 @@
+import { QualityGuard } from "../arena/quality-guard";
 /**
  * Bewegte Stellen in den Raumbildern: ein kleiner Shader. Feuer und Wasserfall verformen ihren kleinen Ausschnitt des
  * Fotos; große Flächen (Lava, Meer, Schneefall, Unterwasserlicht) bekommen nur bewegtes Licht darüber – das Foto
@@ -36,8 +37,13 @@ export const ROOM_MOTION: Record<number, MotionSpot> = {
 };
 const KINDS: MotionSpot["kind"][] = ["fire", "water", "lava", "sea", "snow", "deep"];
 
-/** Neues Bild höchstens alle … ms (rund 24/s reichen für Feuer und Wasser und schonen den Akku). */
-const STEP_MS = 40;
+/**
+ * Bewegung im Bildschirmtakt (60/s) – jede gröbere Taktung sieht man als Ruckeln. Nur auf Bildschirmen mit
+ * 120 Bildern/s und mehr wird jedes zweite Bild ausgelassen.
+ */
+const STEP_MS = 10;
+/** Kommt ein Gerät nicht mit (unter ~45 Bilder/s), wird die Leinwand gröber gezeichnet, nicht seltener. */
+const SLOW_MS = 22;
 /** Längste Seite der Leinwand: fein genug für Flocken und Glitzern auf scharfen Bildschirmen. */
 const MAX_SIDE = 960;
 
@@ -181,6 +187,7 @@ class MotionPainter {
   private program: WebGLProgram | null = null;
   private shown = "";
   private paintedAt = -Infinity;
+  private readonly guard = new QualityGuard(SLOW_MS);
   /** Zählt gezeichnete Bilder – die 3D-Arena lädt ihre Textur nur bei einem neuen. */
   version = 0;
 
@@ -228,12 +235,13 @@ class MotionPainter {
 
   paint(image: HTMLImageElement, spot: MotionSpot, now: number): void {
     const { gl } = this;
+    if (this.guard.frame(now)) this.shown = "";
     if (this.shown !== image.src) {
       this.shown = image.src;
       this.paintedAt = -Infinity;
       const w = spot.region[2] * image.naturalWidth;
       const h = spot.region[3] * image.naturalHeight;
-      const k = Math.min(1, MAX_SIDE / Math.max(w, h));
+      const k = Math.min(1, (MAX_SIDE * this.guard.scale) / Math.max(w, h));
       this.canvas.width = Math.round(w * k);
       this.canvas.height = Math.round(h * k);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);

@@ -160,8 +160,15 @@ export class TrainerPhoto {
     return true;
   }
 
+  private shown: ReadySet | null = null;
+
   private show(set: ReadySet, index: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light: THREE.Color | undefined, flip: boolean, leftBound?: number): void {
     const material = this.mesh.material;
+    if (this.shown !== set) {
+      // Grafikspeicher der vorigen Übung freigeben (eine Übung belegt bis zu ~150 MB); die Bilder selbst bleiben geladen
+      for (const t of this.shown?.textures ?? []) t.dispose();
+      this.shown = set;
+    }
     if (this.mesh.geometry !== set.geometry) this.mesh.geometry = set.geometry;
     if (material.map !== set.textures[index]) {
       material.map = set.textures[index]!;

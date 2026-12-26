@@ -1,3 +1,4 @@
+import { FramePacer } from "./frame-pacer";
 import type { ArenaFrame, ArenaScene } from "./arena-scene";
 import type { ArenaThree } from "./arena-three";
 
@@ -11,7 +12,7 @@ export class ArenaRenderer {
   private active = false;
   private three: ArenaThree | null = null;
   private threeGeneration = 0;
-  private nextFrame = 0;
+  private readonly pacer = new FramePacer();
   private lastSize = "";
   /** 3D lässt sich hier nicht starten (kein WebGL2 o. Ä.) – dann nicht auf die Bühne warten. */
   private threeFailed = false;
@@ -48,15 +49,12 @@ export class ArenaRenderer {
     }
     if (this.three?.status === "ready") {
       const size = `${frame.v.cw},${frame.v.ch},${frame.mode},${frame.studioRoom?.id},${frame.room}`;
-      if (!frame.v.cw || !frame.v.ch || (frame.now < this.nextFrame && size === this.lastSize)) return true;
+      if (!frame.v.cw || !frame.v.ch || (!this.pacer.due(frame.now) && size === this.lastSize)) return true;
       this.lastSize = size;
       const started = performance.now();
       try {
         if (this.three.draw(ctx, frame)) {
-          const finished = performance.now();
-          const cost = finished - started;
-          // Langsame Grafiktreiber lassen der Pose-Erkennung Takte zum Weiterarbeiten.
-          this.nextFrame = Math.max(frame.now + 31, finished + Math.min(92, cost * 0.55));
+          this.pacer.drawn(started, performance.now());
           return true;
         }
       } catch (error) {
@@ -93,7 +91,7 @@ export class ArenaRenderer {
     this.threeGeneration++;
     this.three?.dispose();
     this.three = null;
-    this.nextFrame = 0;
+    this.pacer.reset();
     this.scene?.reset();
     delete canvas.dataset.arena;
     delete canvas.dataset.arenaRenderer;
