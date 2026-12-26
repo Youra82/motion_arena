@@ -103,7 +103,7 @@ export function HeroFigure() {
 type NavId = Exclude<Screen, "live" | "result" | "tv">;
 const NAV: Array<{ id: NavId; label: string; icon: string; also?: NavId[] }> = [
   { id: "home", label: "Heute", icon: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", also: ["workout", "analysis"] },
-  { id: "programs", label: "Programme", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
+  { id: "programs", label: "Training", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
   { id: "progress", label: "Fortschritt", icon: "M5 20V13M10 20V8M15 20v-5M20 20V4" },
   { id: "profile", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];

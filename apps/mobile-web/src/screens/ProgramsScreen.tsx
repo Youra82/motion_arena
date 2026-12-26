@@ -36,7 +36,7 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
   return (
     <MainLayout className="nx-programs">
       <header>
-        <h1 className="page-title">Programme</h1>
+        <h1 className="page-title">Training</h1>
         <p className="muted">Ein Programm plant deine Wochen – du trainierst nur noch.</p>
       </header>
 
@@ -89,7 +89,7 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
 function PresetsPage({ onBack }: { onBack: () => void }) {
   return (
     <MainLayout className="nx-programs">
-      <SubHead title="Fertige Programme" onBack={onBack} backLabel="Zurück zu Programme" />
+      <SubHead title="Fertige Programme" onBack={onBack} backLabel="Zurück zu Training" />
       <p className="muted">Bewährte Programme für typische Ziele – antippen, und es geht los.</p>
       <div className="preset-list">
         {PRESETS.map((p) => {

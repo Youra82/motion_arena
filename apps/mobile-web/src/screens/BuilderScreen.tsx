@@ -68,7 +68,7 @@ export function BuilderScreen() {
   return (
     <MainLayout className="nx-builder">
       <div className="nx-builder-top">
-        <button className="nx-icon-btn" aria-label="Zurück zu Programme" onClick={() => actions.navigate("programs")}>
+        <button className="nx-icon-btn" aria-label="Zurück zu Training" onClick={() => actions.navigate("programs")}>
           <Icon d={ICONS.back} />
         </button>
         <h1 className="sr-only">Selbst bauen</h1>

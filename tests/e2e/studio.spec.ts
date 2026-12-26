@@ -26,7 +26,7 @@ test("Die Demo ändert die eigene Standard-Ansicht nicht; Arena-Auswahl zeigt al
   await startSquat(page, "demo");
   await chooseView(page, "Hologramm");
   await page.reload();
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training" }).click();
   await page.getByRole("button", { name: /^Selbst bauen/ }).click();
   await expect(page.getByRole("button", { name: "Ich: Echtbild – ändern" })).toBeVisible();
   await page.getByRole("button", { name: /^Arena: .* – ändern/ }).click();
@@ -40,7 +40,7 @@ test("Profil: Training (nur zwei Schalter), Fortschritt zurücksetzen, Fernseher
   for (const t of [/^Training/, /^Fortschritt zurücksetzen/, /^Fernseher/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
   await expect(list.getByRole("button")).toHaveCount(5);
   await list.getByRole("button", { name: /^Training/ }).click();
-  await expect(page.getByRole("heading", { name: "Training", level: 1 })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Training", level: 1, exact: true })).toBeFocused();
   await expect(page.getByRole("checkbox")).toHaveCount(2);
   await page.getByText("Signaltöne").click();
   await expect(page.getByRole("checkbox", { name: "Signaltöne" })).not.toBeChecked();

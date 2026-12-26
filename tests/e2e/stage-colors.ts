@@ -46,7 +46,7 @@ export async function openProfileGroup(page: Page, title: string): Promise<void>
  * Countdown anhalten, dann „Im Raum trainieren“ oder (nur im Test sichtbar) „Demo“.
  */
 export async function startSquat(page: Page, source: "camera" | "demo"): Promise<void> {
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training" }).click();
   await page.getByRole("button", { name: /^Selbst bauen/ }).click();
   await page.getByRole("button", { name: "Jetzt trainieren" }).click();
   await page.getByRole("button", { name: "Anhalten" }).click();
@@ -70,7 +70,7 @@ export async function startSet(page: Page): Promise<void> {
 
 /** Baukasten öffnen und die Arena für das nächste Training wählen (Karte „Trainer und Arena“). */
 export async function chooseRoom(page: Page, room: RegExp): Promise<void> {
-  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training" }).click();
   await page.getByRole("button", { name: /^Selbst bauen/ }).click();
   await page.getByRole("button", { name: /^Arena: .* – ändern/ }).click();
   await page.getByRole("dialog", { name: "Arena wählen" }).getByRole("button", { name: room }).click();

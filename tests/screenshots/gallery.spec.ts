@@ -48,7 +48,7 @@ test.describe("Startseite und Bereiche", () => {
     await shot(page, "02-start-ganze-seite", true);
 
     const nav = page.locator(".bottom-nav");
-    await nav.getByRole("button", { name: "Programme", exact: true }).click();
+    await nav.getByRole("button", { name: "Training", exact: true }).click();
     await page.getByRole("button", { name: /^Selbst bauen/ }).click();
     await shot(page, "30-workouts", true);
     await nav.getByRole("button", { name: "Fortschritt", exact: true }).click();

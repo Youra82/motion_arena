@@ -54,8 +54,8 @@ export function ProgramScreen() {
   return (
     <MainLayout className="nx-program nx-program-hero">
       <section className="nx-prog-hero">
-        <button className="nx-prog-back" aria-label="Zurück zu Programme" onClick={() => actions.navigate("programs")}>
-          <Icon d={ICONS.back} size={20} /> Programme
+        <button className="nx-prog-back" aria-label="Zurück zu Training" onClick={() => actions.navigate("programs")}>
+          <Icon d={ICONS.back} size={20} /> Training
         </button>
         <img className="nx-prog-hero-bg" src={backdrop} alt="" />
         <img className="nx-prog-hero-trainer" src={trainerPhoto(trainer.id)} alt="" />

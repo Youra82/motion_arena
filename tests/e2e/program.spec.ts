@@ -7,14 +7,14 @@ test.beforeEach(async ({ page }) => {
 });
 
 const programme = (page: import("@playwright/test").Page) =>
-  page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Programme" }).click();
+  page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training" }).click();
 
 test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen Bereich", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kniebeugen" })).toHaveCount(0);
   // Hauptgruppen stehen in der unteren Leiste, das Hauptmenü zeigt nur, was es dort nicht gibt (keine Doppelungen)
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
-  for (const t of ["Heute", "Programme", "Fortschritt", "Profil"]) {
+  for (const t of ["Heute", "Training", "Fortschritt", "Profil"]) {
     await expect(nav.getByRole("button", { name: t, exact: true })).toBeVisible();
   }
   await expect(nav.getByRole("button")).toHaveCount(4); // kein eigener Reiter „Training“ mehr
@@ -28,7 +28,7 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
   await page.getByRole("button", { name: "Zurück zu Heute" }).click();
   // „Training wählen“ führt zu Programme; einzelne Übungen stellt man sich über „Selbst bauen“ zusammen
   await page.getByRole("button", { name: "Training wählen" }).click();
-  await expect(page.getByRole("heading", { name: "Programme", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Training", level: 1, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Einzelne Übungen/ })).toHaveCount(0);
   await programme(page);
   await expect(page.getByRole("button", { name: /Für mich planen/ })).toBeVisible();
@@ -168,7 +168,7 @@ test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per 
   await page.getByRole("button", { name: /Fertig wählen/ }).click();
   await expect(page.getByRole("heading", { name: "Fertige Programme", level: 1 })).toBeFocused();
   // Zurück führt ins Menü, die Leiste ebenso
-  await page.getByRole("button", { name: "Zurück zu Programme" }).click();
+  await page.getByRole("button", { name: "Zurück zu Training" }).click();
   await expect(page.getByRole("button", { name: /Fertig wählen/ })).toBeVisible();
   await page.getByRole("button", { name: /Fertig wählen/ }).click();
   await programme(page);
