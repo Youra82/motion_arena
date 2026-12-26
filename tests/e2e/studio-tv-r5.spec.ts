@@ -12,7 +12,8 @@ test.beforeEach(async ({ context }) => {
 
 async function openStudio(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Trainingsraum" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trainingsraum" })).toBeFocused();
 }
 
@@ -131,7 +132,8 @@ test("Gewählter Neon-Raum und Hologramm sind ohne Video auf Handy und TV gerend
   await page.goto((await qr.getAttribute("data-pair-url"))!);
   await expect(page.getByText("Mit dem Fernseher verbunden")).toBeVisible();
   await page.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
-  await page.getByRole("button", { name: "Trainingsraum" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
   await page.getByRole("button", { name: /^Neon Arena,/ }).click();
   await page.getByRole("button", { name: "Demo im Raum ansehen" }).click();
   await expect(tv.locator(".tv-stage video")).toBeHidden();

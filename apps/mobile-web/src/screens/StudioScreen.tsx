@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { synthPose } from "@motion-arena/pose-engine";
 import type { Landmark } from "@motion-arena/shared";
 import { MainLayout } from "../components/common";
+import { SubHead } from "../components/Menu";
 import { avatarById, drawAvatar, type AvatarDef } from "../render/avatars";
 import { ROOMS, drawRoom, roomById, type RoomDef } from "../render/rooms";
 import { conceptArt, conceptImage, drawCover, roomBackdrop } from "../render/concept-art";
@@ -191,7 +192,7 @@ export function StudioScreen() {
 
   return (
     <MainLayout className="studio">
-      <h1 className="page-title">Trainingsraum</h1>
+      <SubHead title="Trainingsraum" onBack={() => actions.navigate("profile")} backLabel="Zurück zum Profil" />
 
       <section className="card studio-hero" aria-label="Vorschau">
         <Preview avatar={trainer} room={room} />

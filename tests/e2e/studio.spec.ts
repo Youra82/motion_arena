@@ -6,7 +6,8 @@ test("Raum wählen, nach Neuladen erhalten, Demo zeigt das Hologramm im Raum", a
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto("/");
-  await page.getByRole("button", { name: "Trainingsraum" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Trainingsraum" })).toBeFocused();
 
   // Nur noch Räume: Avatare und Trainerwahl gibt es nicht mehr
@@ -18,7 +19,8 @@ test("Raum wählen, nach Neuladen erhalten, Demo zeigt das Hologramm im Raum", a
   await page.screenshot({ path: "tests/e2e/.results/screens/15-avatar-raum.png", fullPage: true });
 
   await page.reload();
-  await page.getByRole("button", { name: "Trainingsraum" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
   await expect(page.getByRole("button", { name: /^Neon Arena,/ })).toHaveAttribute("aria-pressed", "true");
 
   // Demo: Live-Ansicht "Hologramm" aktiv, Bild zeigt Raumfarben (Neon-Magenta)

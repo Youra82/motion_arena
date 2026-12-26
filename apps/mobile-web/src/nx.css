@@ -609,7 +609,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: max(var(--s3), env(safe-area-inset-top)) var(--s5) max(var(--s5), env(safe-area-inset-bottom));
+  padding: max(var(--s3), var(--top-safe)) var(--s5) max(var(--s5), env(safe-area-inset-bottom));
 }
 .nx-planner-top {
   display: flex;
@@ -958,13 +958,13 @@
 }
 
 /* Programm-Seite */
-.page.nx-program {
+.page.nx-program-hero {
   padding-top: 0;
 }
 .nx-prog-hero {
   position: relative;
   margin: 0 calc(var(--s5) * -1);
-  min-height: 250px;
+  min-height: calc(250px + var(--top-safe));
   overflow: hidden;
   isolation: isolate;
   border-radius: 0 0 24px 24px;
@@ -991,10 +991,24 @@
   height: 92%;
   z-index: -1;
 }
+/* Zurück: gut lesbar mit Text, bleibt beim Blättern oben stehen (nimmt selbst keinen Platz ein) */
 .nx-prog-back {
-  position: absolute;
-  left: var(--s3);
-  top: max(var(--s3), env(safe-area-inset-top));
+  position: sticky;
+  top: max(var(--s3), var(--top-safe));
+  z-index: 5;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  margin: 0 0 calc(-44px - var(--s4)) calc(var(--s3) * -1);
+  padding: 0 16px 0 10px;
+  border-radius: 22px;
+  border: 1px solid rgba(244, 242, 236, 0.35);
+  background: rgba(16, 26, 29, 0.86);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
 }
 .nx-prog-hero-text {
   position: absolute;
@@ -1500,7 +1514,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--s4);
-  padding: max(var(--s3), env(safe-area-inset-top)) var(--s5) max(var(--s5), env(safe-area-inset-bottom));
+  padding: max(var(--s3), var(--top-safe)) var(--s5) max(var(--s5), env(safe-area-inset-bottom));
 }
 .nx-progressbar {
   height: 6px;

@@ -19,10 +19,10 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
   }
   await expect(nav.getByRole("button")).toHaveCount(4); // kein eigener Reiter „Training“ mehr
   const menu = page.getByRole("navigation", { name: "Hauptmenü" });
-  for (const t of ["Körperanalyse", "Trainingsraum", "Fernseher"]) {
+  for (const t of ["Körperanalyse", "Fernseher"]) {
     await expect(menu.getByRole("button", { name: new RegExp(`^${t}`) })).toBeVisible();
   }
-  await expect(menu.getByRole("button")).toHaveCount(3);
+  await expect(menu.getByRole("button")).toHaveCount(2);
   // Körperanalyse ist ein Untermenü von „Heute“
   await menu.getByRole("button", { name: /^Körperanalyse/ }).click();
   await expect(page.getByRole("heading", { name: "Körperanalyse", level: 1 })).toBeFocused();

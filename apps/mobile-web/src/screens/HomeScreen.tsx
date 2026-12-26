@@ -34,7 +34,6 @@ export function useStage() {
 
 const TILE_ICONS = {
   analysis: ICONS.analysis,
-  studio: ICONS.studio,
   tv: ICONS.tv,
 };
 
@@ -135,7 +134,6 @@ export function HomeScreen() {
       <nav aria-label="Hauptmenü">
         <ul className="group-list">
           <HubRow icon={TILE_ICONS.analysis} title="Körperanalyse" text="Haltung und Bewegung live (geschätzt)" onClick={() => actions.navigate("analysis")} />
-          <HubRow icon={TILE_ICONS.studio} title="Trainingsraum" text={roomName} onClick={() => actions.navigate("studio")} />
           <HubRow icon={TILE_ICONS.tv} title="Fernseher" text={tvStatus === "connected" ? "Verbunden" : "Groß auf dem TV zeigen"} onClick={() => setTvOpen(true)} />
         </ul>
       </nav>

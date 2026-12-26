@@ -15,6 +15,8 @@
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
+  /* Oberkante für Bedienelemente: frei von Uhrzeit/Notch UND vom Weichzeichner, den iOS noch ein Stück darunter legt */
+  --top-safe: calc(env(safe-area-inset-top) * 1.6);
   --s4: 16px;
   --s5: 24px;
   --s6: 32px;
@@ -84,7 +86,7 @@ button:disabled {
 /* ---------- Start ---------- */
 .page {
   min-height: 100%;
-  padding: max(var(--s5), calc(env(safe-area-inset-top) + 12px)) var(--s5) calc(96px + env(safe-area-inset-bottom));
+  padding: max(var(--s5), var(--top-safe)) var(--s5) calc(96px + env(safe-area-inset-bottom));
   max-width: 560px;
   margin: 0 auto;
   display: flex;

@@ -6,7 +6,8 @@ test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 test("Konzept-Katalog und gewählter Raum sind mit dem Live-Renderer verbunden", async ({ page }) => {
   await page.goto("/");
   const asset = page.waitForResponse((response) => response.url().endsWith("/concepts/rooms/07.webp"));
-  await page.getByRole("button", { name: "Trainingsraum" }).click();
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await page.getByRole("button", { name: /Trainer & Arena/ }).click();
   await expect(page.locator(".studio-grid.rooms .studio-card")).toHaveCount(20);
   const liveArt = page.waitForResponse((response) => response.url().endsWith("/concepts/live/07.webp"));
   await page.getByRole("button", { name: /^Ice Lab,/ }).click();

@@ -77,13 +77,13 @@ export function ProgramScreen() {
   }
 
   return (
-    <MainLayout className="nx-program">
+    <MainLayout className="nx-program nx-program-hero">
+      <button className="nx-prog-back" aria-label="Zurück zu Programme" onClick={() => actions.navigate("programs")}>
+        <Icon d={ICONS.back} size={20} /> Programme
+      </button>
       <section className="nx-prog-hero">
         <img className="nx-prog-hero-bg" src={backdrop} alt="" />
         <img className="nx-prog-hero-trainer" src={trainerPhoto(trainer.id)} alt="" />
-        <button className="nx-round nx-prog-back" aria-label="Zurück zu Programme" onClick={() => actions.navigate("programs")}>
-          <Icon d={ICONS.back} size={20} />
-        </button>
         <div className="nx-prog-hero-text">
           <span className="nx-kicker">
             {v.finished ? "Abgeschlossen" : `Woche ${v.week} von ${v.plan.weeks}`} · mit {trainer.name}
