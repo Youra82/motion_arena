@@ -8,7 +8,7 @@ describe("Bewegte Räume", () => {
   });
 
   it("Bereiche liegen im Bild, die Bewegung in ihrer Leinwand und über der Standfläche", () => {
-    for (const [key, { area, region }] of Object.entries(ROOM_MOTION)) {
+    for (const [key, { kind, area, region }] of Object.entries(ROOM_MOTION)) {
       const nr = Number(key);
       for (const [x, y, w, h] of [area, region]) {
         expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);
@@ -19,7 +19,7 @@ describe("Bewegte Räume", () => {
       expect(area[0] + area[2]).toBeLessThanOrEqual(region[0] + region[2]);
       expect(area[1] + area[3]).toBeLessThanOrEqual(region[1] + region[3]);
       const ground = nr < 0 ? PORTRAIT_GROUND[-nr]! : ROOM_GROUND[nr]!;
-      expect(area[1] + area[3]).toBeLessThan(ground.trainer);
+      if (kind !== "snow") expect(area[1] + area[3]).toBeLessThan(ground.trainer); // Schnee fällt im ganzen Raum
     }
   });
 });
