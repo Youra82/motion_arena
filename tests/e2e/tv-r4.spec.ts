@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { guidedNumber, startSet, startSquat } from "./stage-colors";
+import { guidedNumber, startSet, startSquat, openAnalysis } from "./stage-colors";
 
 let qrLink = "";
 async function openTv(tv: Page) {
@@ -37,7 +37,7 @@ test("Lokale Kopplung überträgt Live-Werte, Analyse, Demo-Kennzeichnung und Ho
   await phone.getByRole("button", { name: "Training beenden" }).click();
   await expect(tv.locator(".tv-stage")).toHaveCount(0);
   await phone.getByRole("button", { name: /^Training verlassen/ }).click();
-  await phone.getByRole("button", { name: "Körperanalyse" }).click();
+  await openAnalysis(phone);
   await phone.getByRole("button", { name: "Analyse-Demo ohne Kamera" }).click();
   await expect.poll(async () => {
     const [handy, fernseher] = await Promise.all([phone, tv].map(async (page) => {

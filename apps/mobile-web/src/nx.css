@@ -17,7 +17,8 @@
 .nx-stage {
   position: relative;
   margin: 0 calc(var(--s5) * -1);
-  min-height: min(76vh, 600px);
+  /* mindestens so hoch, dass Sprechblase, Überschrift und vier Karten untereinander passen */
+  min-height: max(min(76vh, 600px), calc(max(var(--s4), env(safe-area-inset-top)) + 590px));
   overflow: hidden;
   border-radius: 0 0 28px 28px;
   isolation: isolate;
@@ -1728,7 +1729,7 @@
     max-width: 760px;
   }
   .nx-stage {
-    min-height: 560px;
+    min-height: 606px;
   }
   .nx-ex-grid,
   .nx-hub {
@@ -2016,7 +2017,7 @@
 .nx-deck-text b {
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 250px;
+  max-width: min(250px, 100%);
 }
 .nx-deck-card.front .nx-deck-text b {
   font-size: 18px;
@@ -2028,7 +2029,7 @@
   opacity: 0.85;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 230px;
+  max-width: min(230px, 100%);
 }
 /* 3D-Drehung: vordere Karte kippt nach oben weg und taucht hinten wieder auf */
 .nx-deck-face.to-back {

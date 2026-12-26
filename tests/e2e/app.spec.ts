@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseView, guidedNumber, openProfileGroup, startSet, startSquat, viewButton } from "./stage-colors";
+import { chooseView, guidedNumber, openProfileGroup, startSet, startSquat, viewButton, openAnalysis } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -100,13 +100,13 @@ test("Navigation: Fortschritt und Profil; Einstellungen bleiben nach Neuladen er
   await expect(page.getByRole("list", { name: "Einstellungen" })).toBeVisible();
   // Körperanalyse ist eine Unterseite von „Heute“; die Leiste markiert dort „Heute“
   await nav.getByRole("button", { name: "Heute" }).click();
-  await page.getByRole("navigation", { name: "Hauptmenü" }).getByRole("button", { name: /^Körperanalyse/ }).click();
+  await openAnalysis(page);
   await expect(nav.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-current", "page");
 });
 
 test("Körper-Check: führt durch alle Tests, Ergebnis mit empfohlener Stufe, die der Regler markiert", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Körperanalyse" }).click();
+  await openAnalysis(page);
   await page.getByRole("group", { name: "Alter" }).getByRole("button", { name: "40–59" }).click();
   await page.getByRole("button", { name: "Check-Demo ohne Kamera" }).click();
   await expect(page.locator(".check-hud")).toContainText("Test 1 von 6", { timeout: 15_000 });
@@ -148,7 +148,7 @@ test("Profil: Fortschritt zurücksetzen löscht den Verlauf erst nach Rückfrage
 
 test("Analyse-Demo erkennt Stehen, Kniebeuge und Einbeinstand nacheinander; Beenden führt zur Startseite", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Körperanalyse" }).click();
+  await openAnalysis(page);
   await page.getByRole("button", { name: "Analyse-Demo ohne Kamera" }).first().click();
   const mv = page.locator(".analysis-movement");
   await expect(mv).toHaveText("Stehen", { timeout: 5_000 });

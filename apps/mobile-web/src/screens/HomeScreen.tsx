@@ -1,4 +1,4 @@
-import { ICONS, Icon, MainLayout, trainerPhoto } from "../components/common";
+import { ICONS, MainLayout, trainerPhoto } from "../components/common";
 import { actions, useApp } from "../store";
 import { InstallCard } from "./InstallCard";
 import { TvLinkCard, TvVideoConsent } from "../components/TvLink";
@@ -33,7 +33,7 @@ export function useStage() {
 
 /**
  * Startseite: Begrüßung in der eigenen Arena mit dem eigenen Trainer, ein klarer nächster Schritt (Training fortsetzen,
- * nächste Programm-Einheit oder Training wählen) und darunter das Hauptmenü mit allen Bereichen. Alle Zahlen stammen
+ * nächste Programm-Einheit, Training wählen oder Körperanalyse) als Kartenstapel. Alle Zahlen stammen
  * aus Programm und gespeichertem Verlauf.
  */
 export function HomeScreen() {
@@ -96,6 +96,7 @@ export function HomeScreen() {
             else if (view && !view.finished) options.push({ title: `Weiter: ${view.next.title}`, sub: `${view.name} · Woche ${view.week} · Tag ${view.dayInWeek} · ${view.next.minutes} Min`, icon: ICONS.play, run: () => actions.startProgramSession() });
             if (restart) options.push({ title: restart.label, icon: ICONS.restart, run: restart.run });
             options.push({ title: running || (view && !view.finished) ? "Anderes Training" : "Training wählen", sub: "Programm, fertig oder selbst gebaut", icon: ICONS.next, run: () => actions.navigate("programs") });
+            options.push({ title: "Körperanalyse", sub: checkText, icon: ICONS.analysis, run: () => actions.navigate("analysis") });
             return <CardDeck options={options} />;
           })()}
         </div>
@@ -126,13 +127,6 @@ export function HomeScreen() {
         </button>
       )}
 
-      {/* Programme, Fortschritt und Profil stehen in der unteren Leiste – hier nur, was es dort nicht gibt */}
-      <h2 className="nx-section-title nx-hub-title">Mehr entdecken</h2>
-      <nav aria-label="Hauptmenü">
-        <ul className="group-list">
-          <HubRow icon={ICONS.analysis} title="Körperanalyse" text={checkText} onClick={() => actions.navigate("analysis")} />
-        </ul>
-      </nav>
       {history.length > 0 && (
         <p className="nx-hub-stats muted small">
           Bisher {history.length} {history.length === 1 ? "Training" : "Trainings"} · {totalReps} Wiederholungen
@@ -151,23 +145,5 @@ export function HomeScreen() {
         </span>
       </p>
     </MainLayout>
-  );
-}
-
-/** Zeile im Menü „Mehr entdecken“ – gleiche Bauart wie die Gruppen im Profil. */
-function HubRow({ icon, title, text, onClick }: { icon: string; title: string; text: string; onClick: () => void }) {
-  return (
-    <li>
-      <button className="group-row" onClick={onClick}>
-        <span className="group-icon">
-          <Icon d={icon} size={20} />
-        </span>
-        <span className="group-text">
-          <b>{title}</b>
-          <small>{text}</small>
-        </span>
-        <Icon d={ICONS.next} size={18} className="group-go" />
-      </button>
-    </li>
   );
 }

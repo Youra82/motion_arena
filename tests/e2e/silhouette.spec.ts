@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, expect, test } from "@playwright/test";
-import { chooseView, startSquat } from "./stage-colors";
+import { chooseView, startSquat, openAnalysis } from "./stage-colors";
 
 /**
  * Silhouette mit einer Testkamera, die eine echte Person zeigt.
@@ -83,7 +83,7 @@ test("Körperanalyse mit Personenbild (Krieger-II-Haltung): Ausfallschritt, vord
   const ctx = await browser.newContext({ permissions: ["camera"], viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(baseURL!);
-  await page.getByRole("button", { name: "Körperanalyse" }).click();
+  await openAnalysis(page);
   await page.getByRole("button", { name: /^Muskeln live ansehen/ }).first().click();
   await expect(page.getByText("Erkennung gut")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".analysis-movement")).toHaveText("Ausfallschritt", { timeout: 10_000 });

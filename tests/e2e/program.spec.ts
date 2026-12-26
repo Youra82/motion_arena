@@ -1,3 +1,4 @@
+import { openAnalysis } from "./stage-colors";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -18,10 +19,8 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
     await expect(nav.getByRole("button", { name: t, exact: true })).toBeVisible();
   }
   await expect(nav.getByRole("button")).toHaveCount(4); // kein eigener Reiter „Training“ mehr
-  const menu = page.getByRole("navigation", { name: "Hauptmenü" });
-  await expect(menu.getByRole("button")).toHaveCount(1); // Fernseher steht im Profil
-  // Körperanalyse ist ein Untermenü von „Heute“
-  await menu.getByRole("button", { name: /^Körperanalyse/ }).click();
+  // Körperanalyse ist eine Karte im Stapel und eine Unterseite von „Heute“
+  await openAnalysis(page);
   await expect(page.getByRole("heading", { name: "Körperanalyse", level: 1 })).toBeFocused();
   await expect(page.getByRole("button", { name: "Körper-Check starten" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-current", "page");
