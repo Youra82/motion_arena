@@ -26,6 +26,8 @@ function arcPath(fromDeg: number, toDeg: number, r: number): string {
 /**
  * Stufe 1–10 als analoger Drehregler (gleiches Aussehen wie der Pausen-Regler): Der Knopf folgt dem Finger stufenlos,
  * beim Loslassen gleitet er weich auf die nächste Stufe; „−“/„+“ gleiten ebenso; per Tastatur mit den Pfeiltasten.
+ * Der Regler steht mitten auf einer Seite zum Blättern: Mit dem Finger dreht nur der Knopf selbst, Antippen einer Zahl
+ * wählt sie, Wischen über den Rest blättert weiter (sonst würde sich die Stufe beim Blättern verstellen).
  */
 export function LevelDial({ value, names, onChange }: { value: number; names: string[]; onChange: (level: number) => void }) {
   const max = names.length;
@@ -70,74 +72,88 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
 
   return (
     <div className="nx-dial">
-      <svg
-        ref={svg}
-        viewBox="0 0 200 200"
-        role="slider"
-        tabIndex={0}
-        aria-label="Stufe wählen"
-        aria-valuemin={1}
-        aria-valuemax={max}
-        aria-valuenow={value}
-        aria-valuetext={`Stufe ${value} – ${names[value - 1] ?? ""}`}
+      <div
+        className="nx-dial-face"
+        onMouseDown={(e) => e.preventDefault()} // kein Fokusrahmen nach dem Antippen
         onPointerDown={(e) => {
+          if (e.pointerType !== "mouse" && !(e.target as Element).closest(".nx-dial-grip")) return;
           e.preventDefault(); // kein Fokusrahmen/keine Textauswahl beim Drehen mit dem Finger
-          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          e.currentTarget.setPointerCapture?.(e.pointerId);
           dragRef.current = null;
           pick(e.clientX, e.clientY);
         }}
         onPointerMove={(e) => dragRef.current !== null && pick(e.clientX, e.clientY)}
         onPointerUp={end}
         onPointerCancel={end}
-        onKeyDown={(e) => {
-          const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
-          if (!d) return;
-          e.preventDefault();
-          onChange(Math.max(1, Math.min(max, value + d)));
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          // Mitte (Zahl und Name) ist keine Stufe
+          if (Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * 0.2) return;
+          pick(e.clientX, e.clientY);
+          end();
         }}
       >
-        <defs>
-          <radialGradient id="nx-level-face" cx="50%" cy="40%" r="60%">
-            <stop offset="0" stopColor="#24393f" />
-            <stop offset="1" stopColor="#14232a" />
-          </radialGradient>
-        </defs>
-        <circle cx={C} cy={C} r={96} fill="url(#nx-level-face)" stroke="rgba(244,242,236,0.12)" />
-        {/* Striche und Zahlen je Stufe, bis zur gewählten in ihrer Farbe */}
-        {names.map((_, i) => {
-          const level = i + 1;
-          const deg = angleOf(level);
-          const [x1, y1] = point(deg, 87);
-          const [x2, y2] = point(deg, 94);
-          const [tx, ty] = point(deg, 55);
-          const on = deg <= shown + 0.5;
-          const c = `hsl(${levelHue(level, max)} 68% 58%)`;
-          return (
-            <g key={level}>
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? c : "rgba(244,242,236,0.28)"} strokeWidth={2.2} strokeLinecap="round" />
-              <text x={tx} y={ty + 4} textAnchor="middle" className={`nx-dial-label${level === value ? " cur" : ""}`} style={level === value ? { fill: c } : undefined}>
-                {level}
-              </text>
-            </g>
-          );
-        })}
-        <path d={arcPath(START, START + SWEEP, R)} fill="none" stroke="rgba(244,242,236,0.1)" strokeWidth={12} strokeLinecap="round" />
-        {/* gefüllter Bogen als Farbverlauf: jedes Teilstück in der Farbe seiner Stufe */}
-        {Array.from({ length: max - 1 }, (_, i) => {
-          const from = angleOf(i + 1);
-          const to = Math.min(angleOf(i + 2), shown);
-          if (to <= from + 0.01) return null;
-          return <path key={i} d={arcPath(from, to, R)} fill="none" stroke={`hsl(${levelHue(i + 1.5, max)} 68% 58%)`} strokeWidth={12} strokeLinecap="round" />;
-        })}
-        {shown <= START + 0.5 && <circle cx={kx} cy={ky} r={6} fill={knobColor} />}
-        <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke={knobColor} strokeWidth={3} className="nx-dial-knob" />
-        <text x={C} y={C + 6} textAnchor="middle" className="nx-dial-value" style={{ fill: color }}>
-          {value}
-        </text>
-        <text x={C} y={C + 26} textAnchor="middle" className="nx-dial-unit">
-          {name}
-        </text>
-      </svg>
+        <svg
+          ref={svg}
+          viewBox="0 0 200 200"
+          role="slider"
+          tabIndex={0}
+          aria-label="Stufe wählen"
+          aria-valuemin={1}
+          aria-valuemax={max}
+          aria-valuenow={value}
+          aria-valuetext={`Stufe ${value} – ${names[value - 1] ?? ""}`}
+          onKeyDown={(e) => {
+            const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+            if (!d) return;
+            e.preventDefault();
+            onChange(Math.max(1, Math.min(max, value + d)));
+          }}
+        >
+          <defs>
+            <radialGradient id="nx-level-face" cx="50%" cy="40%" r="60%">
+              <stop offset="0" stopColor="#24393f" />
+              <stop offset="1" stopColor="#14232a" />
+            </radialGradient>
+          </defs>
+          <circle cx={C} cy={C} r={96} fill="url(#nx-level-face)" stroke="rgba(244,242,236,0.12)" />
+          {/* Striche und Zahlen je Stufe, bis zur gewählten in ihrer Farbe */}
+          {names.map((_, i) => {
+            const level = i + 1;
+            const deg = angleOf(level);
+            const [x1, y1] = point(deg, 87);
+            const [x2, y2] = point(deg, 94);
+            const [tx, ty] = point(deg, 55);
+            const on = deg <= shown + 0.5;
+            const c = `hsl(${levelHue(level, max)} 68% 58%)`;
+            return (
+              <g key={level}>
+                <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? c : "rgba(244,242,236,0.28)"} strokeWidth={2.2} strokeLinecap="round" />
+                <text x={tx} y={ty + 4} textAnchor="middle" className={`nx-dial-label${level === value ? " cur" : ""}`} style={level === value ? { fill: c } : undefined}>
+                  {level}
+                </text>
+              </g>
+            );
+          })}
+          <path d={arcPath(START, START + SWEEP, R)} fill="none" stroke="rgba(244,242,236,0.1)" strokeWidth={12} strokeLinecap="round" />
+          {/* gefüllter Bogen als Farbverlauf: jedes Teilstück in der Farbe seiner Stufe */}
+          {Array.from({ length: max - 1 }, (_, i) => {
+            const from = angleOf(i + 1);
+            const to = Math.min(angleOf(i + 2), shown);
+            if (to <= from + 0.01) return null;
+            return <path key={i} d={arcPath(from, to, R)} fill="none" stroke={`hsl(${levelHue(i + 1.5, max)} 68% 58%)`} strokeWidth={12} strokeLinecap="round" />;
+          })}
+          {shown <= START + 0.5 && <circle cx={kx} cy={ky} r={6} fill={knobColor} />}
+          <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke={knobColor} strokeWidth={3} className="nx-dial-knob" />
+          <text x={C} y={C + 6} textAnchor="middle" className="nx-dial-value" style={{ fill: color }}>
+            {value}
+          </text>
+          <text x={C} y={C + 26} textAnchor="middle" className="nx-dial-unit">
+            {name}
+          </text>
+        </svg>
+        <span className="nx-dial-grip" aria-hidden="true" style={{ left: `${kx / 2}%`, top: `${ky / 2}%` }} />
+      </div>
       <div className="nx-dial-fine">
         <button type="button" aria-label="Eine Stufe leichter" disabled={value <= 1} onClick={() => onChange(value - 1)}>
           −

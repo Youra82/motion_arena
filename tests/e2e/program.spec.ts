@@ -178,12 +178,16 @@ test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per 
   await expect(page.getByRole("heading", { name: "Fertige Programme" })).toHaveCount(0);
   await page.getByRole("button", { name: /Fertig wählen/ }).click();
   await page.getByRole("button", { name: /^Kraft-Start/ }).click();
-  // Dein Programm: Stufe und „Warum so?“ als Untermenüs
-  await page.getByRole("list", { name: "Programm anpassen" }).getByRole("button", { name: /^Stufe/ }).click();
-  await expect(page.getByRole("heading", { name: "Stufe", level: 1 })).toBeFocused();
+  // Dein Programm: Schwierigkeit direkt auf der Seite, „Neu starten“ mit Rückfrage
+  const dial = page.getByRole("slider", { name: "Stufe wählen" });
+  await expect(dial).toHaveAttribute("aria-valuenow", "5");
   await page.getByRole("button", { name: "Eine Stufe schwerer" }).click();
-  await page.getByRole("button", { name: "Zurück zu Dein Programm" }).click();
-  await expect(page.getByRole("button", { name: /^Stufe Stufe 6/ })).toBeVisible();
+  await expect(dial).toHaveAttribute("aria-valuenow", "6");
+  await expect(page.getByText("Warum so?")).toHaveCount(0);
+  await page.getByRole("button", { name: "Neu starten" }).click();
+  await page.getByRole("button", { name: "Wirklich ab Woche 1?" }).click();
+  await expect(page.getByText(/Neu gestartet/)).toBeVisible();
+  await expect(dial).toHaveAttribute("aria-valuenow", "6"); // Stufe bleibt
   await programme(page);
   const row = page.locator(".swipe-content").first();
   await row.evaluate((e) => e.scrollIntoView({ block: "center" }));

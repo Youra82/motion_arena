@@ -40,3 +40,17 @@ describe("Verlauf", () => {
     expect(useApp.getState().history).toHaveLength(0);
   });
 });
+
+describe("Programm neu starten", () => {
+  it("beginnt wieder bei Woche 1 und behält Name, Antworten und Stufe", () => {
+    const answers = { goal: "kraft", level: "neu", days: 3 } as unknown as NonNullable<ReturnType<typeof useApp.getState>["program"]>["answers"];
+    useApp.setState({ program: { answers, done: 7, level: 6, startedAt: "2026-01-01T00:00:00.000Z", name: "Kraft-Start" } });
+    actions.restartProgram();
+    const p = useApp.getState().program!;
+    expect(p).toMatchObject({ answers, done: 0, level: 6, name: "Kraft-Start" });
+    expect(p.startedAt > "2026-01-01").toBe(true);
+    useApp.setState({ program: null });
+    actions.restartProgram();
+    expect(useApp.getState().program).toBeNull();
+  });
+});

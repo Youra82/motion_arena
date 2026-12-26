@@ -374,6 +374,15 @@ export const actions = {
     saveProgram(null);
     useApp.setState({ program: null });
   },
+  /** Programm von vorn: wieder Woche 1, gleiche Antworten und Stufe. */
+  restartProgram() {
+    useApp.setState((s) => {
+      if (!s.program) return {};
+      const program = { ...s.program, done: 0, startedAt: new Date().toISOString() };
+      saveProgram(program);
+      return { program };
+    });
+  },
   /** Stufe 1–10: Belastung ab der nächsten Einheit anpassen. */
   setProgramLevel(level: number) {
     useApp.setState((s) => {

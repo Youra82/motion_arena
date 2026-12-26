@@ -295,6 +295,23 @@
 .prog-end {
   justify-content: center;
 }
+.prog-end .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.prog-level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.prog-level .nx-dial {
+  margin-top: 0;
+}
+.prog-level .nx-note {
+  margin: 0;
+}
 
 /* ---------- Übungsauswahl: Kacheln mit Bild ---------- */
 .ex-tiles {

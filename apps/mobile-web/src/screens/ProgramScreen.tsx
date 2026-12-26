@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { ICONS, Icon, MainLayout, trainerPhoto } from "../components/common";
 import { actions, useApp } from "../store";
-import { explain, phaseOf } from "../program/planner";
+import { phaseOf } from "../program/planner";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
 import { LevelDial } from "../components/LevelDial";
-import { MenuList, MenuRow, SubHead } from "../components/Menu";
 
 /** Kurzer Name je Stufe 1–10. */
 const LEVEL_NAME = ["sehr leicht", "sehr leicht", "leicht", "leicht", "mittel", "mittel", "schwer", "schwer", "sehr schwer", "sehr schwer"];
@@ -21,12 +20,13 @@ function levelNote(level: number): string {
     : `${head}: ${n} ${n === 1 ? "Wiederholung" : "Wiederholungen"} mehr und ${n * 5} s länger halten als Stufe 5${sets}.`;
 }
 
-/** Dein Programm: Steigerung über die Wochen, diese Woche, Anpassen. */
+/** Dein Programm: Steigerung über die Wochen, diese Woche, Schwierigkeit, neu starten. */
 export function ProgramScreen() {
   const program = useApp((s) => s.program);
   const { trainer, backdrop } = useStage();
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  const [sub, setSub] = useState<"stufe" | "warum" | null>(null);
+  // Rückfrage vor „Neu starten“ bzw. „Programm beenden“ (nur eine offen)
+  const [confirm, setConfirm] = useState<"neu" | "ende" | null>(null);
+  const [restarted, setRestarted] = useState(false);
 
   if (!program) {
     return (
@@ -48,40 +48,13 @@ export function ProgramScreen() {
   }
 
   const v = programView(program);
-  const why = explain(v.plan);
-  const back = () => setSub(null);
-
-  if (sub === "stufe") {
-    return (
-      <MainLayout className="nx-program">
-        <SubHead title="Stufe" onBack={back} backLabel="Zurück zu Dein Programm" />
-        <p className="muted">Gilt ab der nächsten Einheit. Stufe 5 ist die Vorgabe des Plans.</p>
-        <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} />
-        <p className="nx-note" role="status">
-          {levelNote(program.level)}
-        </p>
-      </MainLayout>
-    );
-  }
-  if (sub === "warum") {
-    return (
-      <MainLayout className="nx-program">
-        <SubHead title="Warum so?" onBack={back} backLabel="Zurück zu Dein Programm" />
-        <ul className="nx-why">
-          {why.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
-        </ul>
-      </MainLayout>
-    );
-  }
 
   return (
     <MainLayout className="nx-program nx-program-hero">
-      <button className="nx-prog-back" aria-label="Zurück zu Programme" onClick={() => actions.navigate("programs")}>
-        <Icon d={ICONS.back} size={20} /> Programme
-      </button>
       <section className="nx-prog-hero">
+        <button className="nx-prog-back" aria-label="Zurück zu Programme" onClick={() => actions.navigate("programs")}>
+          <Icon d={ICONS.back} size={20} /> Programme
+        </button>
         <img className="nx-prog-hero-bg" src={backdrop} alt="" />
         <img className="nx-prog-hero-trainer" src={trainerPhoto(trainer.id)} alt="" />
         <div className="nx-prog-hero-text">
@@ -144,29 +117,47 @@ export function ProgramScreen() {
         </ul>
       </section>
 
-      <h2 className="nx-section-title">Anpassen</h2>
-      <MenuList label="Programm anpassen">
-        <MenuRow icon={ICONS.settings} title="Stufe" value={`Stufe ${program.level} – ${LEVEL_NAME[program.level - 1]}`} onClick={() => setSub("stufe")} />
-        <MenuRow icon={ICONS.list} title="Warum so?" value="So ist dein Plan aufgebaut" onClick={() => setSub("warum")} />
-        <MenuRow icon={ICONS.restart} title="Neu planen" value="Ziel, Zeit und Körper neu wählen" onClick={() => actions.navigate("planner")} />
-      </MenuList>
+      <section aria-labelledby="schwierigkeit">
+        <h2 id="schwierigkeit" className="nx-section-title">
+          Schwierigkeit
+        </h2>
+        <div className="card prog-level">
+          <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} />
+          <p className="nx-note" role="status">
+            {levelNote(program.level)} Gilt ab der nächsten Einheit.
+          </p>
+        </div>
+      </section>
 
       <div className="actions prog-end">
-        {confirmEnd ? (
-          <button
-            className="btn btn-ghost"
-            onClick={() => {
-              actions.removeProgram();
-              actions.navigate("programs");
-            }}
-          >
-            Wirklich beenden?
-          </button>
-        ) : (
-          <button className="btn btn-ghost" onClick={() => setConfirmEnd(true)}>
-            Programm beenden
-          </button>
+        {restarted && (
+          <p className="nx-note good" role="status">
+            Neu gestartet – du beginnst wieder bei Woche 1.
+          </p>
         )}
+        <button
+          className="btn btn-ghost"
+          onClick={() => {
+            if (confirm === "neu") actions.restartProgram();
+            setRestarted(confirm === "neu");
+            setConfirm(confirm === "neu" ? null : "neu");
+          }}
+        >
+          <Icon d={ICONS.restart} size={18} /> {confirm === "neu" ? "Wirklich ab Woche 1?" : "Neu starten"}
+        </button>
+        <button className="btn btn-ghost" onClick={() => actions.navigate("planner")}>
+          <Icon d={ICONS.settings} size={18} /> Neu planen
+        </button>
+        <button
+          className="btn btn-ghost"
+          onClick={() => {
+            if (confirm !== "ende") return setConfirm("ende");
+            actions.removeProgram();
+            actions.navigate("programs");
+          }}
+        >
+          {confirm === "ende" ? "Wirklich beenden?" : "Programm beenden"}
+        </button>
       </div>
     </MainLayout>
   );

@@ -991,17 +991,16 @@
   height: 92%;
   z-index: -1;
 }
-/* Zurück: gut lesbar mit Text, bleibt beim Blättern oben stehen (nimmt selbst keinen Platz ein) */
+/* Zurück: gut lesbar mit Text, unterhalb von Uhrzeit und iOS-Weichzeichner; scrollt mit dem Bild weg */
 .nx-prog-back {
-  position: sticky;
+  position: absolute;
+  left: var(--s3);
   top: max(var(--s3), var(--top-safe));
-  z-index: 5;
-  align-self: flex-start;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   height: 44px;
-  margin: 0 0 calc(-44px - var(--s4)) calc(var(--s3) * -1);
   padding: 0 16px 0 10px;
   border-radius: 22px;
   border: 1px solid rgba(244, 242, 236, 0.35);
@@ -2261,6 +2260,25 @@
 .nx-dial svg:focus-visible {
   outline: 2px solid #f4f2ec;
   outline-offset: 4px;
+}
+/* Stufen-Regler mitten auf der Seite: Wischen blättert, nur der Knopf (groß genug für den Finger) dreht */
+.nx-dial-face {
+  position: relative;
+  width: 210px;
+  height: 210px;
+}
+.nx-dial-face svg {
+  display: block;
+  touch-action: pan-y;
+}
+.nx-dial-grip {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: grab;
 }
 .nx-dial-value {
   fill: #f4f2ec;
