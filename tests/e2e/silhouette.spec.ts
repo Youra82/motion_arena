@@ -84,7 +84,7 @@ test("Körperanalyse mit Personenbild (Krieger-II-Haltung): Ausfallschritt, vord
   const page = await ctx.newPage();
   await page.goto(baseURL!);
   await page.getByRole("button", { name: "Körperanalyse" }).click();
-  await page.getByRole("button", { name: "Analyse starten" }).first().click();
+  await page.getByRole("button", { name: /^Muskeln live ansehen/ }).first().click();
   await expect(page.getByText("Erkennung gut")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator(".analysis-movement")).toHaveText("Ausfallschritt", { timeout: 10_000 });
   const zone = (name: string) => page.locator(".body-diagram path title", { hasText: name });

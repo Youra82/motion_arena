@@ -1,4 +1,4 @@
-import type { TrainingEntry } from "@motion-arena/motion-scoring";
+import { isCheckData, type AgeGroup, type CheckData, type CheckPain, type TrainingEntry } from "@motion-arena/motion-scoring";
 import { isViewMode, type ViewMode } from "./view-modes";
 import { DEFAULT_ROOM, isRoomId } from "./render/rooms";
 import { DEFAULT_AVATAR, isAvatarId } from "./render/avatars";
@@ -226,6 +226,38 @@ export function loadCustom(): CustomWorkout | null {
 
 export function saveCustom(c: CustomWorkout): boolean {
   return write(CUSTOM_KEY, c);
+}
+
+/** Körper-Checks: nur Messwerte und die zwei Angaben – Bewertung und Empfehlung werden daraus jedes Mal neu berechnet. */
+const CHECK_KEY = "motion-arena.check.v1";
+export const MAX_CHECKS = 50;
+
+export interface CheckEntry {
+  date: string;
+  age: AgeGroup;
+  pain: CheckPain;
+  data: CheckData;
+}
+
+export function loadChecks(): CheckEntry[] {
+  const v = read<unknown>(CHECK_KEY);
+  if (!Array.isArray(v)) return [];
+  return v
+    .filter((e): e is CheckEntry => {
+      if (!e || typeof e !== "object") return false;
+      const x = e as Record<string, unknown>;
+      return (
+        typeof x.date === "string" && Number.isFinite(Date.parse(x.date)) &&
+        ["u40", "40-59", "60+"].includes(x.age as string) &&
+        ["keine", "knie", "ruecken", "schultern"].includes(x.pain as string) &&
+        isCheckData(x.data)
+      );
+    })
+    .slice(-MAX_CHECKS);
+}
+
+export function saveChecks(checks: CheckEntry[]): boolean {
+  return write(CHECK_KEY, checks);
 }
 
 /**

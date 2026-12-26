@@ -19,14 +19,11 @@ test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen 
   }
   await expect(nav.getByRole("button")).toHaveCount(4); // kein eigener Reiter „Training“ mehr
   const menu = page.getByRole("navigation", { name: "Hauptmenü" });
-  for (const t of ["Körperanalyse", "Fernseher"]) {
-    await expect(menu.getByRole("button", { name: new RegExp(`^${t}`) })).toBeVisible();
-  }
-  await expect(menu.getByRole("button")).toHaveCount(2);
+  await expect(menu.getByRole("button")).toHaveCount(1); // Fernseher steht im Profil
   // Körperanalyse ist ein Untermenü von „Heute“
   await menu.getByRole("button", { name: /^Körperanalyse/ }).click();
   await expect(page.getByRole("heading", { name: "Körperanalyse", level: 1 })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Analyse starten" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Körper-Check starten" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Zurück zu Heute" }).click();
   // „Training wählen“ führt zu Programme; einzelne Übungen stellt man sich über „Selbst bauen“ zusammen

@@ -6,10 +6,11 @@ import { TvLinkCard } from "../components/TvLink";
 import { FlowSwitches } from "../components/TrainingSettings";
 import { usePhoneLink } from "../tv/phone-link";
 
-type Section = "training" | "tv" | "camera" | "data";
+type Section = "training" | "progress" | "tv" | "camera" | "data";
 
 const TITLES: Record<Section, string> = {
   training: "Training",
+  progress: "Fortschritt zurücksetzen",
   tv: "Fernseher",
   camera: "Kamera & Erkennung",
   data: "Daten & Datenschutz",
@@ -22,7 +23,8 @@ const TITLES: Record<Section, string> = {
 export function ProfileScreen() {
   const [section, setSection] = useState<Section | null>(null);
   const settings = useApp((s) => s.settings);
-  const count = useApp((s) => s.history.length);
+  const history = useApp((s) => s.history);
+  const count = history.length;
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
   const tvStatus = usePhoneLink((s) => s.status);
@@ -54,6 +56,7 @@ export function ProfileScreen() {
             <FlowSwitches />
           </section>
         )}
+        {section === "progress" && <ProgressReset />}
         {section === "tv" && <TvLinkCard />}
         {section === "camera" && <CameraSection />}
         {section === "data" && <DataSection />}
@@ -78,6 +81,12 @@ export function ProfileScreen() {
           value={`${settings.autoFlow ? "Automatisch weiter" : "Von Hand weiter"} · Signaltöne ${settings.beeps ? "an" : "aus"}`}
           onClick={() => setSection("training")}
         />
+        <GroupRow
+          icon={ICONS.restart}
+          title="Fortschritt zurücksetzen"
+          value={count ? `${count} ${count === 1 ? "Training" : "Trainings"} · ${history.reduce((t, e) => t + e.points, 0)} Punkte` : "Noch kein Training gespeichert"}
+          onClick={() => setSection("progress")}
+        />
         <GroupRow icon={ICONS.tv} title="Fernseher" value={tvStatus === "connected" ? "Verbunden" : "Nicht gekoppelt"} onClick={() => setSection("tv")} />
         <GroupRow
           icon={ICONS.lens}
@@ -85,7 +94,7 @@ export function ProfileScreen() {
           value={settings.modelVariant === "lite" ? "Schnell (lite)" : "Genauer (full)"}
           onClick={() => setSection("camera")}
         />
-        <GroupRow icon={ICONS.lock} title="Daten & Datenschutz" value={`${count} ${count === 1 ? "Training" : "Trainings"} gespeichert`} onClick={() => setSection("data")} />
+        <GroupRow icon={ICONS.lock} title="Daten & Datenschutz" value="Alles bleibt auf diesem Gerät" onClick={() => setSection("data")} />
       </ul>
       <p className="muted small profile-version">Motion Arena {VERSION_LABEL}</p>
     </MainLayout>
@@ -139,24 +148,11 @@ function DataSection() {
   const count = useApp((s) => s.history.length);
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
-  const [confirm, setConfirm] = useState(false);
-  const [deleteFailed, setDeleteFailed] = useState(false);
-  const dataRef = useRef<HTMLParagraphElement>(null);
-  // Fokus folgt dem Dialog: beim Öffnen auf "Abbrechen", beim Schließen zurück auf "Verlauf löschen".
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const openRef = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (confirm) cancelRef.current?.focus();
-    else if (wasOpen.current) (openRef.current?.disabled ? dataRef.current : openRef.current)?.focus(); // nach dem Löschen ist der Knopf deaktiviert
-    wasOpen.current = confirm;
-  }, [confirm]);
-
   return (
     <>
       <section className="card">
         <p className="eyebrow">Verlauf</p>
-        <p className="muted" ref={dataRef} tabIndex={-1} role="status">
+        <p className="muted">
           {count} {count === 1 ? "Training" : "Trainings"} auf diesem Gerät gespeichert (höchstens die letzten 1000). Der
           Verlauf wird nicht hochgeladen.
         </p>
@@ -170,31 +166,6 @@ function DataSection() {
           <p className="error-text" role="alert">
             Einstellungen konnten nicht dauerhaft gespeichert werden – sie gelten nur bis zum Schließen der App.
           </p>
-        )}
-        {deleteFailed && (
-          <p className="error-text" role="alert">
-            Löschen hat nicht geklappt – der Browser verweigert den Zugriff auf den Speicher. Bitte erneut versuchen.
-          </p>
-        )}
-        {!confirm ? (
-          <button ref={openRef} className="btn btn-ghost" disabled={count === 0} onClick={() => setConfirm(true)}>
-            Verlauf löschen
-          </button>
-        ) : (
-          <div className="actions" role="group" aria-label="Löschen bestätigen">
-            <button
-              className="btn btn-danger"
-              onClick={() => {
-                setDeleteFailed(!actions.clearHistory());
-                setConfirm(false);
-              }}
-            >
-              Ja, Verlauf endgültig löschen
-            </button>
-            <button ref={cancelRef} className="btn btn-ghost" onClick={() => setConfirm(false)}>
-              Abbrechen
-            </button>
-          </div>
         )}
       </section>
 
@@ -211,5 +182,58 @@ function DataSection() {
         </a>
       </section>
     </>
+  );
+}
+
+/** Fortschritt auf null: Trainings, Punkte, Serie und Challenge. Programm, eigenes Training und Körper-Checks bleiben. */
+function ProgressReset() {
+  const count = useApp((s) => s.history.length);
+  const [confirm, setConfirm] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+  const dataRef = useRef<HTMLParagraphElement>(null);
+  // Fokus folgt dem Dialog: beim Öffnen auf "Abbrechen", beim Schließen zurück auf "Fortschritt zurücksetzen".
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (confirm) cancelRef.current?.focus();
+    else if (wasOpen.current) (openRef.current?.disabled ? dataRef.current : openRef.current)?.focus(); // nach dem Löschen ist der Knopf deaktiviert
+    wasOpen.current = confirm;
+  }, [confirm]);
+
+  return (
+    <section className="card">
+      <p ref={dataRef} tabIndex={-1} role="status">
+        {count === 0
+          ? "Dein Fortschritt steht auf null."
+          : `Setzt ${count === 1 ? "dein Training" : `deine ${count} Trainings`} mit Wiederholungen, Punkten, Serie und Challenge auf null.`}
+      </p>
+      <p className="muted small">Dein Programm, deine Einstellungen und deine Körper-Checks bleiben erhalten.</p>
+      {deleteFailed && (
+        <p className="error-text" role="alert">
+          Das hat nicht geklappt – der Browser verweigert den Zugriff auf den Speicher. Bitte erneut versuchen.
+        </p>
+      )}
+      {!confirm ? (
+        <button ref={openRef} className="btn btn-danger" disabled={count === 0} onClick={() => setConfirm(true)}>
+          Fortschritt zurücksetzen
+        </button>
+      ) : (
+        <div className="actions" role="group" aria-label="Zurücksetzen bestätigen">
+          <button
+            className="btn btn-danger"
+            onClick={() => {
+              setDeleteFailed(!actions.clearHistory());
+              setConfirm(false);
+            }}
+          >
+            Ja, endgültig zurücksetzen
+          </button>
+          <button ref={cancelRef} className="btn btn-ghost" onClick={() => setConfirm(false)}>
+            Abbrechen
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

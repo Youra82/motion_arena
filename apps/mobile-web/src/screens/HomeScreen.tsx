@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from "react";
 import { ICONS, Icon, MainLayout, trainerPhoto } from "../components/common";
 import { actions, useApp } from "../store";
 import { InstallCard } from "./InstallCard";
 import { TvLinkCard, TvVideoConsent } from "../components/TvLink";
+import { checkDue, evaluate } from "../program/check";
 import { avatarById } from "../render/avatars";
 import { roomById } from "../render/rooms";
 import { roomBackdrop } from "../render/concept-art";
-import { usePhoneLink } from "../tv/phone-link";
 import { VERSION_LABEL } from "../version";
 import { programView } from "../program/view";
 import { CardDeck, type DeckOption } from "../components/CardDeck";
@@ -32,11 +31,6 @@ export function useStage() {
   };
 }
 
-const TILE_ICONS = {
-  analysis: ICONS.analysis,
-  tv: ICONS.tv,
-};
-
 /**
  * Startseite: Begrüßung in der eigenen Arena mit dem eigenen Trainer, ein klarer nächster Schritt (Training fortsetzen,
  * nächste Programm-Einheit oder Training wählen) und darunter das Hauptmenü mit allen Bereichen. Alle Zahlen stammen
@@ -46,8 +40,7 @@ export function HomeScreen() {
   const program = useApp((s) => s.program);
   const workout = useApp((s) => s.workout);
   const history = useApp((s) => s.history);
-  const tvStatus = usePhoneLink((s) => s.status);
-  const [tvOpen, setTvOpen] = useState(false);
+  const checks = useApp((s) => s.checks);
   const { trainer, backdrop, roomName } = useStage();
   const view = program ? programView(program) : null;
   const running = workout && workout.index < workout.steps.length ? workout : null;
@@ -59,9 +52,13 @@ export function HomeScreen() {
     : lastSquat
       ? { label: `Neu starten: Kniebeugen ${lastSquat.targetReps}×`, run: () => actions.openLive("camera", lastSquat.targetReps) }
       : null;
-  useEffect(() => {
-    if (tvStatus === "connected") setTvOpen(false);
-  }, [tvStatus]);
+
+  const lastCheck = checks.at(-1);
+  const checkText = !lastCheck
+    ? "Welche Schwierigkeit passt zu dir?"
+    : checkDue(checks)
+      ? "Zeit für einen neuen Check"
+      : `Check vom ${new Date(lastCheck.date).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })} · ${evaluate(lastCheck).total ?? "–"} von 100`;
 
   const coach = running
     ? `Wir waren bei ${running.title} – machen wir weiter?`
@@ -133,8 +130,7 @@ export function HomeScreen() {
       <h2 className="nx-section-title nx-hub-title">Mehr entdecken</h2>
       <nav aria-label="Hauptmenü">
         <ul className="group-list">
-          <HubRow icon={TILE_ICONS.analysis} title="Körperanalyse" text="Haltung und Bewegung live (geschätzt)" onClick={() => actions.navigate("analysis")} />
-          <HubRow icon={TILE_ICONS.tv} title="Fernseher" text={tvStatus === "connected" ? "Verbunden" : "Groß auf dem TV zeigen"} onClick={() => setTvOpen(true)} />
+          <HubRow icon={ICONS.analysis} title="Körperanalyse" text={checkText} onClick={() => actions.navigate("analysis")} />
         </ul>
       </nav>
       {history.length > 0 && (
@@ -145,7 +141,7 @@ export function HomeScreen() {
 
       <InstallCard />
       <TvVideoConsent />
-      {!tvOpen && <TvLinkCard compact />}
+      <TvLinkCard compact />
 
       <p className="privacy">
         <span aria-hidden="true">🔒</span>
@@ -154,8 +150,6 @@ export function HomeScreen() {
           Bewertungen sind Schätzungen aus dem Kamerabild – keine medizinische Beurteilung.
         </span>
       </p>
-
-      {tvOpen && <TvDialog onClose={() => setTvOpen(false)} />}
     </MainLayout>
   );
 }
@@ -175,33 +169,5 @@ function HubRow({ icon, title, text, onClick }: { icon: string; title: string; t
         <Icon d={ICONS.next} size={18} className="group-go" />
       </button>
     </li>
-  );
-}
-
-/** Fernseher koppeln – eigenes Fenster statt langer Erklärung mitten im Menü. */
-function TvDialog({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>("input, button")?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    addEventListener("keydown", onKey);
-    return () => {
-      removeEventListener("keydown", onKey);
-      prev?.focus();
-    };
-  }, [onClose]);
-  return (
-    <div className="picker-backdrop" onClick={onClose}>
-      <div className="picker-dialog tv-dialog" role="dialog" aria-modal="true" aria-label="Fernseher koppeln" ref={ref} onClick={(e) => e.stopPropagation()}>
-        <div className="picker-head">
-          <h2>Fernseher koppeln</h2>
-          <button className="btn btn-ghost" onClick={onClose}>
-            Schließen
-          </button>
-        </div>
-        <TvLinkCard />
-      </div>
-    </div>
   );
 }

@@ -100,10 +100,10 @@ export function LiveScreen() {
       <canvas ref={canvasRef} aria-label="Live-Ansicht mit Körpererkennung" />
 
       <h1 className="sr-only">
-        {liveMode === "analysis" ? "Live-Körperanalyse" : liveMode === "guided" ? `Live-Training ${guidedName ?? ""}`.trim() : "Live-Training Kniebeugen"}
+        {liveMode === "analysis" ? "Live-Körperanalyse" : liveMode === "check" ? "Körper-Check" : liveMode === "guided" ? `Live-Training ${guidedName ?? ""}`.trim() : "Live-Training Kniebeugen"}
       </h1>
       <div className="topbar">
-        <button className="icon-btn" aria-label={liveMode === "analysis" ? "Analyse beenden" : "Training beenden"} onClick={() => actions.finish(now())}>
+        <button className="icon-btn" aria-label={liveMode === "analysis" ? "Analyse beenden" : liveMode === "check" ? "Check beenden" : "Training beenden"} onClick={() => actions.finish(now())}>
           ✕
         </button>
         {source === "demo" && <span className="chip chip-demo" title="Synthetische Bewegungsdaten, keine Kamera">DEMO</span>}
@@ -117,7 +117,7 @@ export function LiveScreen() {
         {engineStatus === "running" && <span className="chip muted" title="Bilder pro Sekunde der Körpererkennung">{hud.fps} fps</span>}
       </div>
 
-      {(liveMode !== "analysis" || hasLiveStage(viewMode, avatar)) && <StagePicker />}
+      {liveMode !== "check" && (liveMode !== "analysis" || hasLiveStage(viewMode, avatar)) && <StagePicker />}
 
       <div className="live-consent">
         <TvVideoConsent />
@@ -127,6 +127,7 @@ export function LiveScreen() {
         view={view}
         arena={arena}
         collapsible
+        check={liveMode === "check"}
         bannerAction={
           <button className="btn btn-ghost" style={{ marginTop: 8, minHeight: 40 }} onClick={() => actions.recalibrate(now())}>
             Neu kalibrieren
@@ -155,11 +156,11 @@ export function LiveScreen() {
             {error.kind === "camera-denied" && (
               <p>In den Browser-Einstellungen die Kamera für diese Seite erlauben und neu laden.</p>
             )}
-            <button className="btn btn-primary" onClick={() => actions.openLive(source, session.targetReps)}>
+            <button className="btn btn-primary" onClick={() => actions.openLive(source, session.targetReps, liveMode)}>
               Erneut versuchen
             </button>
             {SHOW_DEMO && (
-              <button className="btn" onClick={() => actions.openLive("demo", session.targetReps)}>
+              <button className="btn" onClick={() => actions.openLive("demo", session.targetReps, liveMode)}>
                 Demo ohne Kamera
               </button>
             )}
@@ -199,7 +200,7 @@ export function LiveScreen() {
               setViewOpen(false);
             }}
             available={(v) => ({
-              hidden: liveMode === "analysis" && v === "arena",
+              hidden: (liveMode === "analysis" || liveMode === "check") && v === "arena",
               disabled: VIEW_MODES.find((m) => m.id === v)!.needsCamera && source === "demo" ? "Im Demo-Modus nicht verfügbar" : undefined,
             })}
           />
@@ -222,7 +223,7 @@ export function LiveScreen() {
       )}
 
       <div className="bottombar">
-        {stage === "guided" && <GuidedRunner />}
+        {stage === "guided" && liveMode === "guided" && <GuidedRunner />}
         <div className="controls">
           <button className="btn view-btn" aria-haspopup="dialog" onClick={() => setViewOpen(true)}>
             <small>Ansicht</small> {viewLabel(viewMode)}
@@ -236,6 +237,11 @@ export function LiveScreen() {
             <span className="muted" style={{ alignSelf: "center", flex: 1, fontSize: 13 }}>
               Aufrecht und ruhig stehen – der ganze Körper muss sichtbar sein.
             </span>
+          )}
+          {liveMode === "check" && engineStatus === "running" && stageReady && (
+            <button className="btn" onClick={() => actions.skipCheckTest()}>
+              Test auslassen
+            </button>
           )}
           {stage === "analysis" && (
             <button className="btn" onClick={() => actions.finish(now())}>

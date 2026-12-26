@@ -65,7 +65,7 @@ function ProgressRing({ value }: { value: number }) {
  * Wird am Handy UND am Fernseher mit denselben Daten gerendert – deshalb sieht beides gleich aus.
  * Bedienelemente (Knöpfe) liegen außerhalb, nur am Handy.
  */
-export function LiveHud({ view, bannerAction, arena = false, collapsible = false }: { view: HudView; bannerAction?: React.ReactNode; arena?: boolean; collapsible?: boolean }) {
+export function LiveHud({ view, bannerAction, arena = false, collapsible = false, check = false }: { view: HudView; bannerAction?: React.ReactNode; arena?: boolean; collapsible?: boolean; check?: boolean }) {
   const depthPct = view.depth === null ? 0 : Math.min(100, Math.max(0, (view.depth / 1.2) * 100));
   const goodPct = (DEFAULT_SQUAT_OPTIONS.goodDepth / 1.2) * 100;
   const countPct = (DEFAULT_SQUAT_OPTIONS.minCountDepth / 1.2) * 100;
@@ -73,7 +73,8 @@ export function LiveHud({ view, bannerAction, arena = false, collapsible = false
   return (
     <>
       {arena && view.stage !== "guided" && <ArenaHud view={view} />}
-      {view.stage === "guided" && view.guided && <GuidedPanel g={view.guided} collapsible={collapsible} />}
+      {view.stage === "guided" && view.guided && check && <CheckPanel g={view.guided} />}
+      {view.stage === "guided" && view.guided && !check && <GuidedPanel g={view.guided} collapsible={collapsible} />}
       {!arena && view.stage === "training" && (
         <>
           <div className="hud" aria-live="polite">
@@ -195,6 +196,33 @@ function GuidedPanel({ g, collapsible }: { g: NonNullable<HudView["guided"]>; co
           ))}
         </ol>
       )}
+    </div>
+  );
+}
+
+/** Körper-Check am Handy: große Anweisung oben (aus 2–3 m lesbar), Fortschritt und Zahl. */
+function CheckPanel({ g }: { g: NonNullable<HudView["guided"]> }) {
+  const [n, of] = (g.set.match(/\d+/g) ?? ["1", "6"]).map(Number) as [number, number];
+  return (
+    <div className={`check-hud ${g.phase}`}>
+      <div className="check-dots" aria-hidden="true">
+        {Array.from({ length: of }, (_, i) => (
+          <span key={i} className={i + 1 < n ? "done" : i + 1 === n ? "now" : ""} />
+        ))}
+      </div>
+      <div className="check-main">
+        <div>
+          <span className="guided-set">{g.set}</span>
+          <b className="check-title">{g.name}</b>
+          <p aria-live="polite">{g.caption}</p>
+        </div>
+        {g.big !== "" && (
+          <div className="guided-big" role="timer" aria-live="off">
+            <b>{g.big}</b>
+            {g.unit && <small>{g.unit}</small>}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

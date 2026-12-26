@@ -53,10 +53,10 @@ export async function startSquat(page: Page, source: "camera" | "demo"): Promise
   await page.getByRole("button", source === "camera" ? { name: /Im Raum trainieren/ } : { name: "Demo", exact: true }).click();
 }
 
-/** Hauptmenü: Fernseher-Kopplung über die Kachel „Fernseher“ öffnen (falls die Code-Eingabe nicht schon offen ist). */
+/** Fernseher-Kopplung über Profil › Fernseher öffnen (falls die Code-Eingabe nicht schon offen ist). */
 export async function openTvPanel(page: Page): Promise<void> {
   if (await page.getByRole("textbox", { name: "Code vom Fernseher" }).isVisible()) return;
-  await page.getByRole("navigation", { name: "Hauptmenü" }).getByRole("button", { name: /^Fernseher/ }).click();
+  await openProfileGroup(page, "Fernseher");
 }
 
 /** Große Zahl im Raum: geschaffte Wiederholungen im Takt des Trainers (vorher Countdown in Sekunden). */
