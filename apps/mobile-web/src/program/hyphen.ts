@@ -10,6 +10,7 @@ const SPLITS = [
   "Berg|steiger",
   "Brust|presse",
   "Eis|schnell|läufer",
+  "Herab|schauender",
   "Hüft|kreisen",
   "Liege|stütz",
   "Mar|schie|ren",

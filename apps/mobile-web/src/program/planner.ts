@@ -88,12 +88,12 @@ const POOL: Record<SlotKind, string[]> = {
 
 /** Fordernde Übungen – kommen nur bei „Regelmäßig aktiv“ zur Auswahl dazu. */
 const POOL_PLUS: Record<SlotKind, string[]> = {
-  beine: ["jump-squat", "calf-raise", "jump-lunge"],
-  rumpf: ["leg-raise", "russian-twist", "bicycle-crunch", "sit-up"],
+  beine: ["jump-squat", "calf-raise", "jump-lunge", "prisoner-squat", "table-bridge"],
+  rumpf: ["leg-raise", "russian-twist", "bicycle-crunch", "sit-up", "side-plank-arm"],
   oberkoerper: ["pushup"],
   ganzkoerper: ["burpee", "pushup", "leg-raise"],
   ausdauer: ["burpee", "jump-squat"],
-  mobilitaet: [],
+  mobilitaet: ["down-dog"],
 };
 
 /** Ersatz, wenn eine Übung wegen Beschwerden entfällt. */
@@ -105,6 +105,10 @@ const SWAP: Record<string, string[]> = {
   "knee-pushup": ["bird-dog", "arm-circles"],
   pushup: ["knee-pushup", "bird-dog"],
   "jump-squat": ["squat", "half-squat"],
+  "prisoner-squat": ["half-squat", "glute-bridge"],
+  "table-bridge": ["glute-bridge"],
+  "side-plank-arm": ["bird-dog", "dead-bug"],
+  "down-dog": ["cat-cow"],
   "jump-lunge": ["side-leg-raise", "glute-bridge"],
   "sit-up": ["dead-bug", "bird-dog"],
   "bicycle-crunch": ["dead-bug", "bird-dog"],
