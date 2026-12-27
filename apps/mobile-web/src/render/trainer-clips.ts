@@ -16,6 +16,8 @@ export interface ClipMeta {
   mode?: "loop" | "pingpong" | "hold";
   /** Dauer einer Schleife in Sekunden (Wiederholungsübungen: eine Wiederholung im Takt) */
   cycle?: number;
+  /** Haltung (nur pingpong): so viele Sekunden von `cycle` bleibt der Trainer in der Endstellung (Yoga). */
+  hold?: number;
   /** Radius des Leuchtrings unter dem Trainer in Bildpixeln (wie weit die Füße sich von der Fußmitte entfernen) */
   ringPx?: number;
 }
@@ -45,12 +47,27 @@ export function clipFile(clip: string, frame: number): string {
   return clip === SQUAT_CLIP ? `squat_${String(frame).padStart(3, "0")}.webp` : `f_${String(frame).padStart(2, "0")}.webp`;
 }
 
+/** Beim Halten einer Haltung: ruhiger Atemzug (s) und wie viele Bilder der Trainer dabei sacht zurückgeht. */
+const BREATH_S = 4.5;
+const BREATH_FRAMES = 5;
+
 /** Bild der Schleife zur Bewegungszeit `ms` (Index in meta.frames). */
-export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle">, ms: number): number {
+export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle" | "hold">, ms: number): number {
   const n = meta.frames.length;
   if (n <= 1 || meta.mode === "hold") return 0;
   const cycle = Math.max(0.1, meta.cycle ?? 1) * 1000;
   const p = (((ms % cycle) + cycle) % cycle) / cycle;
+  if (meta.mode === "pingpong" && meta.hold) {
+    const t = (p * cycle) / 1000;
+    const move = Math.max(0.1, (cycle / 1000 - meta.hold) / 2);
+    if (t < move) return Math.round((t / move) * (n - 1));
+    if (t < move + meta.hold) {
+      const breaths = Math.max(1, Math.round(meta.hold / BREATH_S));
+      const dip = (1 - Math.cos(((t - move) / meta.hold) * breaths * 2 * Math.PI)) / 2;
+      return Math.max(0, n - 1 - Math.round(dip * BREATH_FRAMES));
+    }
+    return Math.max(0, Math.round((1 - (t - move - meta.hold) / move) * (n - 1)));
+  }
   if (meta.mode === "pingpong") {
     const q = p < 0.5 ? p * 2 : 2 - p * 2;
     return Math.min(n - 1, Math.round(q * (n - 1)));

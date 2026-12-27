@@ -19,6 +19,16 @@ describe("Trainer-Bildschleifen", () => {
     expect([0, 500, 1000, 1500, 2000].map((ms) => clipIndex(meta, ms))).toEqual([0, 2, 4, 2, 0]);
   });
 
+  it("Haltung: hinein, in der Endstellung bleiben (nur sachtes Atmen) und wieder heraus", () => {
+    const meta = { frames: Array.from({ length: 101 }, (_, i) => i), mode: "pingpong" as const, cycle: 15, hold: 7 };
+    const at = Array.from({ length: 1500 }, (_, i) => clipIndex(meta, i * 10));
+    expect(at[0]).toBe(0);
+    expect(Math.min(...at.slice(400, 1100))).toBeGreaterThanOrEqual(95);
+    expect(at[400]).toBe(100);
+    expect(at[1499]).toBeLessThanOrEqual(1);
+    expect(Math.max(...at.slice(1).map((v, i) => Math.abs(v - at[i]!)))).toBeLessThanOrEqual(1); // kein Sprung
+  });
+
   it("Halten zeigt immer dasselbe Bild", () => {
     expect(clipIndex({ frames: [0], mode: "hold", cycle: 1 }, 12345)).toBe(0);
   });

@@ -14,9 +14,10 @@ it("jede Übung steht in genau einem Körperbereich", () => {
 
 it("„Yoga“ zeigt vorhandene Haltungen zusätzlich, ohne sie aus ihrem Bereich zu nehmen", () => {
   const yoga = exercisesIn("Yoga").map((e) => e.id);
-  expect(yoga.sort()).toEqual(["cat-cow", "child-pose", "cobra", "down-dog", "forward-fold"]);
-  const mobil = exercisesIn("Mobilität").map((e) => e.id);
-  expect(yoga.every((id) => mobil.includes(id))).toBe(true);
+  expect(yoga).toHaveLength(20);
+  expect(yoga).toEqual(expect.arrayContaining(["cat-cow", "child-pose", "cobra", "down-dog", "forward-fold", "warrior-two", "tree-pose"]));
+  const bereiche = EXERCISE_GROUPS.filter((g) => !g.ids).flatMap((g) => exercisesIn(g.title).map((e) => e.id));
+  expect(yoga.every((id) => bereiche.includes(id))).toBe(true);
 });
 
 it("„Aufwärmen“ steht zuerst; eigene Aufwärm-Übungen ersetzen die pauschalen 2 Minuten", () => {

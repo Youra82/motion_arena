@@ -10,6 +10,6 @@ it("einseitige Übungen wechseln nach der Hälfte des Satzes die Seite", () => {
   expect(sideSwitchMs({ reps: 20 }, true, 3625)).toBe(36_250); // Takt des Trainers: 10 Ausfallschritte à 3,625 s
   expect(sideSwitchMs({ seconds: 30 }, false)).toBeNull();
   expect(EXERCISES.filter((e) => e.sides).map((e) => e.id).sort()).toEqual(
-    ["bird-dog", "donkey-kick", "fire-hydrant", "greatest-stretch", "hip-flexor", "lateral-lunge", "leg-swings", "lunge", "side-leg-raise", "side-plank", "side-plank-arm", "single-leg-bridge", "standing-scale"],
+    ["bird-dog", "donkey-kick", "fire-hydrant", "gate-pose", "greatest-stretch", "hip-flexor", "lateral-lunge", "leg-swings", "lunge", "pigeon-pose", "seated-twist", "side-angle", "side-leg-raise", "side-plank", "side-plank-arm", "single-leg-bridge", "standing-scale", "tree-pose", "triangle-pose", "warrior-one", "warrior-two"],
   );
 });
