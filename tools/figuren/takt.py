@@ -7,11 +7,13 @@ R = os.path.join(os.path.dirname(__file__), "../../apps/mobile-web/public/arena/
 TAKT = {  # Übung: (Dauer s, davon Halten s)
     "half-squat": (3.0, 0.3), "glute-bridge": (5.0, 1.2), "single-leg-bridge": (4.2, 0.6), "side-plank": (4.5, 0),
     "hollow-hold": (12, 8.5), "down-dog": (12, 7), "inchworm": (8, 0.3), "cat-cow": (5, 1.0),
-    "heel-touch": (3.4, 0),  # Rundlauf: links und rechts
+    "heel-touch": (3.6, 0),  # Rundlauf: links und rechts
 }
 YOGA = """mountain-pose warrior-one warrior-two triangle-pose side-angle tree-pose chair-pose goddess boat-pose pigeon-pose
 seated-twist camel-pose seated-fold dancer-pose garland-pose child-pose""".split()
 TAKT.update({u: (15, 8) for u in YOGA})
+# Blick von schräg oben: Bodenlinie zwischen vorderem Fuß und Hüfte (Clip-Pixel), sonst scheint der Trainer zu schweben
+LINIE = {"heel-touch": 352}
 for u, (cycle, hold) in TAKT.items():
     p = f"{R}/{u}/meta.json"
     if not os.path.exists(p):
@@ -22,6 +24,8 @@ for u, (cycle, hold) in TAKT.items():
         print("keine Hin-und-zurück-Schleife", u)
         continue
     m["cycle"] = cycle
+    if u in LINIE:
+        m["feetY"] = LINIE[u]
     m.pop("hold", None)
     if hold:
         m["hold"] = hold
