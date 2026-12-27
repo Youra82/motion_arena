@@ -149,6 +149,9 @@ export function GuidedRunner() {
   const total = phase === "work" ? (timed ? step?.seconds ?? 0 : repsMs / 1000) : Infinity;
   const moved = phase === "work" ? (timed ? (step?.seconds ?? 0) * 1000 - (deadline - now) : now - startAt) : 0;
 
+  /** Seitenwechsel, die in diesem Satz schon dran waren */
+  const turns = switchMs === null || moved < switchMs ? 0 : e?.sides === "each" ? Math.floor(moved / switchMs) : 1;
+
   // Töne und Übergänge
   useEffect(() => {
     if (!step || phaseKey !== setKey) return;
@@ -159,12 +162,12 @@ export function GuidedRunner() {
       if (leftMs <= 0) {
         beep("ende");
         actions.guidedSetDone();
-      } else if (switchMs !== null && moved >= switchMs && !signaled.current.has("side")) beepOnce("side", "seite");
+      } else if (turns > 0 && !signaled.current.has(`side${turns}`)) beepOnce(`side${turns}`, "seite");
       // Ticken nur beim Zeit-Countdown – bei Wiederholungen zählt die Anzeige mit dem Trainer
       else if (timed && remain <= 10 && remain < total - 2 && !(switchMs !== null && Math.abs(moved - switchMs) < 1500)) beepOnce(`w${remain}`, "tick");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remain, leftMs <= 0, phase, phaseKey, switchMs !== null && moved >= switchMs]);
+  }, [remain, leftMs <= 0, phase, phaseKey, turns]);
 
   const pause = () => {
     const t = Date.now();
@@ -198,7 +201,7 @@ export function GuidedRunner() {
           const base = {
             name: e.name, set: tr("Satz {x} von {sets}", { x: step.setsDone + 1, sets: step.sets }), phase, cues: e.cues.slice(0, 3),
             ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
-            ...(switchMs !== null ? { mirror: (phase === "work" || phase === "paused") && moveMs >= switchMs } : {}),
+            ...(switchMs !== null ? { side: { at: switchMs, each: e.sides === "each" } } : {}),
           };
           const pace = tr("Wiederholungen – im Takt mit {name}", { name: avatarById(trainer).name });
           switch (phase) {

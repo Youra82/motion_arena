@@ -1,38 +1,20 @@
-import { useState } from "react";
-import { ICONS, Icon, MainLayout, trainerPhoto } from "../components/common";
+import { MainLayout, trainerPhoto } from "../components/common";
 import { SwipeToDelete } from "../components/SwipeToDelete";
-import { SubHead } from "../components/Menu";
 import { actions, useApp } from "../store";
-import { createPlan, sessionAt, type Answers } from "../program/planner";
+import { roomBackdrop } from "../render/concept-art";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
 import { tr } from "../i18n";
 
-/** Fertige Programme – gleiche Planer-Logik, nur mit vorgegebenen Antworten. Bild: Max bei einer Übung des Programms. */
-export const PRESETS: Array<{ id: string; name: string; text: string; answers: Answers }> = [
-  { id: "kraft-start", name: "Kraft-Start", text: tr("Ganzkörper für Einsteiger"),
-    answers: { goal: "kraft", level: "neu", days: 3, minutes: 20, focus: ["ganzkoerper"], pain: "keine" } },
-  { id: "ruecken", name: "Rücken entlasten", text: tr("Rumpf stärken, Rücken schonen"),
-    answers: { goal: "beweglich", level: "neu", days: 4, minutes: 10, focus: ["rumpf"], pain: "ruecken" } },
-  { id: "beine-po", name: "Beine & Po", text: tr("Kniebeugen und Ausfallschritte"),
-    answers: { goal: "kraft", level: "manchmal", days: 3, minutes: 30, focus: ["beine"], pain: "keine" } },
-  { id: "puls", name: "Puls & Power", text: tr("Kurz, schweißtreibend"),
-    answers: { goal: "ausdauer", level: "manchmal", days: 4, minutes: 20, focus: ["ganzkoerper"], pain: "keine" } },
-];
+/** Zweiter Raum für „Selbst bauen“, damit sich die beiden Kacheln unterscheiden: City Gym, sonst Core Studio. */
+const BUILDER_ROOM = 11;
+const BUILDER_ROOM_ALT = 1;
 
-/**
- * Programme als Menü mit drei Wegen zu einem Plan – für mich planen, selbst bauen, fertig wählen – plus das aktive
- * Programm. „Fertig wählen“ ist ein eigenes Untermenü mit den fertigen Programmen.
- */
+/** Training als Menü mit zwei Wegen – für mich planen oder selbst bauen – plus das aktive Programm. */
 export function ProgramsScreen() {
-  const [sub, setSub] = useState<"fertig" | null>(null);
-  if (sub === "fertig") return <PresetsPage onBack={() => setSub(null)} />;
-  return <ProgramsMenu onPresets={() => setSub("fertig")} />;
-}
-
-function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
   const program = useApp((s) => s.program);
   const { trainer, backdrop } = useStage();
+  const builderRoom = roomBackdrop(BUILDER_ROOM);
   const view = program ? programView(program) : null;
   return (
     <MainLayout className="nx-programs">
@@ -70,55 +52,15 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
         </span>
       </button>
 
-      <div className="nx-actions">
-        <button className="nx-action" onClick={() => actions.navigate("builder")}>
-          <Icon d={ICONS.blocks} />
+      <button className="nx-plan-hero" onClick={() => actions.navigate("builder")}>
+        <img className="nx-plan-hero-bg" src={builderRoom === backdrop ? roomBackdrop(BUILDER_ROOM_ALT) : builderRoom} alt="" />
+        <img className="nx-plan-hero-trainer" src={`${import.meta.env.BASE_URL}menu/figures/selbst-bauen.webp`} alt="" />
+        <span className="nx-plan-hero-text">
           <b>{tr("Selbst bauen")}</b>
-          <span>{tr("Übungen wählen, Zeit wird mitgerechnet")}</span>
-        </button>
-        <button className="nx-action" onClick={onPresets}>
-          <Icon d={ICONS.list} />
-          <b>{tr("Fertig wählen")}</b>
-          <span>{tr("{n} bewährte Programme für typische Ziele", { n: PRESETS.length })}</span>
-        </button>
-      </div>
-    </MainLayout>
-  );
-}
-
-/** Untermenü „Fertige Programme“: alle Vorlagen untereinander, ein Tippen übernimmt das Programm. */
-function PresetsPage({ onBack }: { onBack: () => void }) {
-  return (
-    <MainLayout className="nx-programs">
-      <SubHead title={tr("Fertige Programme")} onBack={onBack} backLabel={tr("Zurück zu Training")} />
-      <p className="muted">{tr("Bewährte Programme für typische Ziele – antippen, und es geht los.")}</p>
-      <div className="preset-list">
-        {PRESETS.map((p) => {
-          const plan = createPlan(p.answers);
-          const first = sessionAt(plan, 0);
-          return (
-            <button
-              key={p.id}
-              className="nx-preset preset-row"
-              onClick={() => {
-                actions.createProgram(p.answers, p.name);
-                actions.navigate("program");
-              }}
-              aria-label={tr("{name}: {weeks} Wochen, {n} Mal pro Woche, {minutes} Minuten – auswählen", { name: tr(p.name), weeks: plan.weeks, n: plan.weekdays.length, minutes: first.minutes })}
-            >
-              <span className="nx-preset-img">
-                <img src={`${import.meta.env.BASE_URL}menu/programme/${p.id}.webp`} alt="" />
-              </span>
-              <span className="preset-text">
-                <b>{tr(p.name)}</b>
-                <span>{p.text}</span>
-                <span className="nx-preset-meta">{tr("{weeks} Wo · {n}× · {minutes} Min", { weeks: plan.weeks, n: plan.weekdays.length, minutes: first.minutes })}</span>
-              </span>
-              <Icon d={ICONS.next} size={18} className="group-go" />
-            </button>
-          );
-        })}
-      </div>
+          <span>{tr("Such dir deine Übungen aus und stell dein eigenes Training zusammen – die Zeit wird mitgerechnet.")}</span>
+          <span className="nx-plan-hero-go">{tr("Übungen wählen ›")}</span>
+        </span>
+      </button>
     </MainLayout>
   );
 }

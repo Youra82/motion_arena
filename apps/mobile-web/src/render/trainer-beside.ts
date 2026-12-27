@@ -1,5 +1,6 @@
 import type { Fit, Viewport } from "./draw";
-import { SQUAT_CLIP, clipFile, clipFolder, clipIndex, clipView, type ClipMeta, type TrainerClip } from "./trainer-clips";
+import { besideHeight, noteTrainerLeft, trainerBackPx } from "./beside-layout";
+import { SQUAT_CLIP, WIDEST_CLIP, clipFile, clipFolder, clipIndex, clipView, type ClipMeta, type TrainerClip } from "./trainer-clips";
 import { drawRing, ringRadius } from "./trainer-ring";
 
 /**
@@ -59,29 +60,26 @@ function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | 
 }
 
 /**
- * Fester Platz des Trainers im Kamerabild: am rechten Rand, die Bildmitte gehört dir. Er richtet sich nicht nach der
- * Person (kein Mitwandern, kein Seitenwechsel, keine Größenänderung). Die Hülle aller Bilder der Übung (meta.size) und
- * der Leuchtring bleiben ganz im Bild; breite Übungen (Arme zur Seite, liegend) werden kleiner statt zur Mitte zu rücken.
+ * Fester Platz des Trainers im Kamerabild: rechts, die Bildmitte gehört dir. Er richtet sich nicht nach der Person (kein
+ * Mitwandern, keine Größenänderung) und ist in jeder Übung gleich groß. Die Hülle aller Bilder der Übung (meta.size) und
+ * der Leuchtring bleiben ganz im Bild: Breite Übungen (liegend) rücken dafür so weit wie nötig nach links.
  * `bottom` = Oberkante der Knopfleiste: Füße und Ring stehen darüber.
  */
-export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | "oy" | "dw" | "dh"> & { camera?: boolean }, meta: Pick<ClipMeta, "size" | "standPx" | "anchorX" | "ringPx">, bottom = v.ch): { x: number; feetY: number; height: number } {
-  const portrait = v.cw < v.ch;
+export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | "oy" | "dw" | "dh"> & { camera?: boolean }, meta: Pick<ClipMeta, "size" | "standPx" | "anchorX" | "ringPx">, bottom = v.ch, flip = false): { x: number; feetY: number; height: number } {
   // Ausdehnung links/rechts der Fußmitte je Standhöhe (Bilder sind nicht mittig zugeschnitten; Ring samt Schein)
-  const ring = ringRadius(meta) * 1.1;
-  // beide Seiten gleich weit (größere Hälfte): bleibt beim Seitenwechsel einseitiger Übungen (gespiegelt) am selben Platz
-  const half = Math.max(meta.anchorX, meta.size[0] - meta.anchorX) / meta.standPx;
-  const left = Math.max(half, ring);
-  const right = left;
+  const ring = ringRadius(meta) * 1.08;
+  const before = meta.anchorX / meta.standPx;
+  const after = (meta.size[0] - meta.anchorX) / meta.standPx;
+  const left = Math.max(flip ? after : before, ring);
+  const right = Math.max(flip ? before : after, ring);
   const MARGIN = 0.03;
   const x0 = Math.max(0, f.ox);
   const x1 = Math.min(v.cw, f.ox + f.dw);
-  // höchstens dieser Anteil der Breite gehört dem Trainer
-  // (in der Arena stehst du links, dort darf er etwas breiter werden)
-  const share = portrait ? (f.camera === false ? 0.7 : 0.62) : 0.45;
   // (über den Kopf gehobene Arme brauchen bis zum 1,2-Fachen der Standhöhe – auch über einer hohen Knopfleiste)
-  const height = Math.min((bottom * 0.94) / 1.3, v.ch * (portrait ? 0.38 : 0.5), f.dh * 0.62, ((x1 - x0) * share) / (left + right + 2 * MARGIN));
+  const height = Math.min((bottom * 0.94) / 1.3, f.dh * 0.62, besideHeight(x1 - x0, v.ch));
   // Fußhöhe: über der Knopfleiste, der flache Ring ragt noch etwas unter die Füße
-  const feetY = Math.min(v.ch * 0.86, f.oy + f.dh * 0.92, bottom - height * (ring * 0.2 + 0.05));
+  // (für alle Übungen gleich: Platz für den größten Ring)
+  const feetY = Math.min(v.ch * 0.86, f.oy + f.dh * 0.92, bottom - height * ((WIDEST_CLIP / 2) * 0.2 + 0.05));
   const margin = height * MARGIN;
   const lo = x0 + margin + left * height;
   const hi = x1 - margin - right * height;
@@ -94,11 +92,13 @@ export function trainerSpot(v: Pick<Viewport, "cw" | "ch">, f: Pick<Fit, "ox" | 
  * `real` = Hintergrund ist dein echtes Kamerabild: dann Licht und Farbe des Trainers an das Bild anpassen, damit er
  * wirkt, als stünde er wirklich mit dir im Raum.
  */
-export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f: Fit, trainerId: string, flex: number, now: number, real = false, clip: TrainerClip | null = null, bottom = v.ch): void {
+export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f: Fit & { camera?: boolean }, trainerId: string, flex: number, now: number, real = false, clip: TrainerClip | null = null, bottom = v.ch): void {
   const frame = trainerFrame(trainerId, flex, clip);
   if (!frame) return;
   const { meta, img } = frame;
-  const spot = trainerSpot(v, f, meta, bottom);
+  const spot = trainerSpot(v, f, meta, bottom, clip?.mirror);
+  if (f.camera === false) spot.feetY -= trainerBackPx();
+  noteTrainerLeft((spot.x - (clip?.mirror ? meta.size[0] - meta.anchorX : meta.anchorX) * (spot.height / meta.standPx)) / v.cw);
   if (!(spot.height > 1) || !Number.isFinite(spot.x) || !Number.isFinite(spot.feetY)) return;
 
   const scale = spot.height / meta.standPx;
@@ -128,6 +128,7 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
   const person = prepared(img, dw, dh, look);
   // nie nach der Person gespiegelt – nur bei einseitigen Übungen in der zweiten Satzhälfte (andere Seite), um die Fußmitte
   ctx.save();
+  ctx.globalAlpha *= clip?.fade ?? 1;
   if (clip?.mirror) {
     ctx.translate(spot.x, 0);
     ctx.scale(-1, 1);

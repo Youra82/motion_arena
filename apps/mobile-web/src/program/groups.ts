@@ -3,7 +3,7 @@ import { EXERCISES, type Area, type Exercise } from "./catalog";
 /** Yoga-Haltungen: bleiben in ihrem Körperbereich und stehen zusätzlich in der Gruppe „Yoga“. */
 const YOGA_IDS = [
   "mountain-pose", "warrior-one", "warrior-two", "triangle-pose", "side-angle", "tree-pose", "chair-pose", "goddess", "forward-fold",
-  "down-dog", "cat-cow", "cobra", "child-pose", "gate-pose", "camel-pose", "pigeon-pose", "boat-pose", "seated-twist", "seated-fold", "happy-baby",
+  "down-dog", "cat-cow", "cobra", "child-pose", "dancer-pose", "camel-pose", "pigeon-pose", "boat-pose", "seated-twist", "seated-fold", "garland-pose",
 ];
 
 /** Gruppen der Übungsauswahl beim Selbstbauen: Körperbereiche, dazu Sammlungen (`ids`), die Übungen ein zweites Mal zeigen. */

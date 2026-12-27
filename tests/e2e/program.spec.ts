@@ -9,6 +9,16 @@ test.beforeEach(async ({ page }) => {
 const programme = (page: import("@playwright/test").Page) =>
   page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Training" }).click();
 
+/** Über „Für mich planen“ zum Programm „Kraft-Aufbau“ (3 Tage, 20 Minuten, 18 Einheiten). */
+async function startProgram(page: import("@playwright/test").Page) {
+  await page.getByRole("button", { name: /Für mich planen/ }).click();
+  for (const name of [/Kraft & Muskeln/, /Neu dabei/, /^3 Tage/, /^20 Minuten/, /Beine & Po/, "Weiter", /^Knie/]) {
+    await page.getByRole("button", { name }).click();
+  }
+  await page.getByRole("button", { name: "Programm starten" }).click({ timeout: 6_000 });
+  await expect(page.getByRole("heading", { name: "Kraft-Aufbau", level: 1 })).toBeVisible();
+}
+
 test("Startseite ist ein Hauptmenü ohne Demo – Programme haben einen eigenen Bereich", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Bereit fürs Training?", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kniebeugen" })).toHaveCount(0);
@@ -56,16 +66,14 @@ test("Planer: sechs Fragen → Programm mit Begründung → Startseite zeigt die
 
 test("Programm-Einheit durchklicken zählt eine Einheit", async ({ page }) => {
   await programme(page);
-  await page.getByRole("button", { name: /Fertig wählen/ }).click();
-  await page.getByRole("button", { name: /^Rücken entlasten/ }).click();
-  await expect(page.getByRole("heading", { name: "Rücken entlasten", level: 1 })).toBeVisible();
+  await startProgram(page);
   await page.getByRole("button", { name: "Starten", exact: true }).click();
   for (let i = 0; i < 40; i++) {
     if (await page.getByRole("heading", { name: "Geschafft!" }).isVisible()) break;
     await page.getByRole("button", { name: /Satz erledigt|Ohne Kamera abhaken/ }).first().click();
   }
   await expect(page.getByRole("heading", { name: "Geschafft!" })).toBeVisible();
-  await expect(page.getByText(/Einheit 1 von 24 erledigt/)).toBeVisible();
+  await expect(page.getByText(/Einheit 1 von 18 erledigt/)).toBeVisible();
   await page.getByRole("button", { name: "Fertig" }).click();
   await expect(page.getByText(/Woche 1 · Tag 2/)).toBeVisible();
 });
@@ -156,18 +164,11 @@ test("Alle Übungen laufen geführt im Raum mit Trainer – Satz für Satz, ohne
   await expect(panel).toHaveAttribute("aria-label", /^Kniebeugen, Satz 1/);
 });
 
-test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per Wischen löschen", async ({ page }) => {
+test("Programme: zwei Kacheln, aktives Programm per Wischen löschen", async ({ page }) => {
   await programme(page);
-  await page.getByRole("button", { name: /Fertig wählen/ }).click();
-  await expect(page.getByRole("heading", { name: "Fertige Programme", level: 1 })).toBeFocused();
-  // Zurück führt ins Menü, die Leiste ebenso
-  await page.getByRole("button", { name: "Zurück zu Training" }).click();
-  await expect(page.getByRole("button", { name: /Fertig wählen/ })).toBeVisible();
-  await page.getByRole("button", { name: /Fertig wählen/ }).click();
-  await programme(page);
-  await expect(page.getByRole("heading", { name: "Fertige Programme" })).toHaveCount(0);
-  await page.getByRole("button", { name: /Fertig wählen/ }).click();
-  await page.getByRole("button", { name: /^Kraft-Start/ }).click();
+  await expect(page.locator(".nx-plan-hero")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: /Fertig wählen/ })).toHaveCount(0);
+  await startProgram(page);
   // Dein Programm: Schwierigkeit direkt auf der Seite, „Neu starten“ mit Rückfrage
   const dial = page.getByRole("slider", { name: "Stufe wählen" });
   await expect(dial).toHaveAttribute("aria-valuenow", "5");
@@ -189,7 +190,7 @@ test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per 
   await page.mouse.move(box.x + box.width - 80, y, { steps: 6 });
   await page.mouse.move(box.x + box.width - 140, y, { steps: 6 });
   await page.mouse.up();
-  const del = page.getByRole("button", { name: "Programm Kraft-Start löschen" });
+  const del = page.getByRole("button", { name: "Programm Kraft-Aufbau löschen" });
   await expect(del).toBeInViewport();
   await page.waitForTimeout(400);
   const r = (await row.boundingBox())!;
@@ -198,7 +199,7 @@ test("Programme: „Fertig wählen“ zeigt die Programme, aktives Programm per 
   await expect(page.getByText(/^Aktiv$/)).toHaveCount(0);
   await page.reload();
   await programme(page);
-  await expect(page.getByRole("button", { name: "Programm Kraft-Start löschen" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Programm Kraft-Aufbau löschen" })).toHaveCount(0);
 });
 
 test("Baukasten: Arena vor dem Training wählen, Trainer ist Max", async ({ page }) => {

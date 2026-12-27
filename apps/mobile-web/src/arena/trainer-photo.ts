@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { SQUAT_CLIP, clipFile, clipIndex, type ClipMeta } from "../render/trainer-clips";
+import { noteTrainerLeft } from "../render/beside-layout";
+import { SQUAT_CLIP, WIDEST_CLIP, WIDEST_SHARE, clipFile, clipIndex, type ClipMeta } from "../render/trainer-clips";
 import { RING_LINE, ringImage, ringRadius } from "../render/trainer-ring";
 
 /** Ein Bildsatz (Kniebeuge oder eine Übung) mit eigener Tafel-Geometrie (Fußmitte im Ursprung). */
@@ -34,6 +35,8 @@ export class TrainerPhoto {
   span = 0;
   /** Spiegelung des Bodens im aktuellen Raum (0 = matt) */
   reflect = 0;
+  /** Sichtbarkeit beim Seitenwechsel (1 = ganz) */
+  fade = 1;
   private readonly sets = new Map<string, PhotoSet>();
   private disposed = false;
 
@@ -67,10 +70,10 @@ export class TrainerPhoto {
     };
     this.mirror = new THREE.Mesh(this.mesh.geometry, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
-      uniforms: { map: { value: null }, texel: this.look.texel, feet: { value: 0 }, perStand: { value: 1 }, strength: { value: 0 } },
+      uniforms: { map: { value: null }, texel: this.look.texel, feet: { value: 0 }, perStand: { value: 1 }, strength: { value: 0 }, fade: { value: 1 } },
       vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
       // Je weiter vom Fuß entfernt, desto unschärfer und schwächer – wie auf poliertem Beton
-      fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float feet; uniform float perStand; uniform float strength; varying vec2 at;
+      fragmentShader: `uniform sampler2D map; uniform vec2 texel; uniform float feet; uniform float perStand; uniform float strength; uniform float fade; varying vec2 at;
         void main() {
           float d = max(0., (at.y - feet) * perStand);
           vec2 r = texel * (1.5 + 26. * d);
@@ -84,7 +87,7 @@ export class TrainerPhoto {
           // nahe der Fußlinie steht nur die Silhouette der aufliegenden Körperteile → dunkler Kontakt
           float contact = sum.a * .85 * (1. - smoothstep(0., .075, d));
           float a = contact + mirror * (1. - contact);
-          gl_FragColor = vec4(sum.rgb / max(sum.a, .001) * mirror * (1. - contact) / max(a, .001), a);
+          gl_FragColor = vec4(sum.rgb / max(sum.a, .001) * mirror * (1. - contact) / max(a, .001), a * fade);
           #include <colorspace_fragment>
         }`,
     }));
@@ -191,6 +194,7 @@ export class TrainerPhoto {
     this.ring.position.set(this.mesh.position.x, ground.y + 0.012, this.mesh.position.z);
     this.ring.visible = !!this.ring.material.map;
     material.color.set(0xffffff);
+    material.opacity = this.fade;
     if (light) material.color.lerp(light, 0.12);
     this.look.rim.value.set(light ?? 0xffffff);
     this.look.texel.value.set(1 / size[0], 1 / size[1]);
@@ -207,13 +211,15 @@ export class TrainerPhoto {
     u.feet!.value = 1 - set.contactY / size[1];
     u.perStand!.value = size[1] / standPx;
     u.strength!.value = this.reflect;
+    u.fade!.value = this.fade;
     this.mirror.visible = true;
   }
 
   /**
-   * Breite Übungen (liegend, Ausfallschritt) ragen sonst über den Bildrand: Tafel seitlich verschieben, bis die
-   * Hülle aller Bilder der Übung (= meta.size) und der Leuchtring darunter im Bild liegen. Gleiche Hülle für alle
-   * Bilder → kein Ruckeln. `leftBound` = Bildschirm-x (−1…1), links davon steht der Spieler.
+   * Einheitliche Körpergröße: Der Trainer steht für jede Übung gleich weit hinten – so weit, dass auch die breiteste
+   * Übung (WIDEST_CLIP) neben den Spieler passt. Danach rückt die Tafel nur noch seitlich, bis die Hülle aller Bilder
+   * der Übung (= meta.size) und der Leuchtring im Bild liegen. Gleiche Hülle für alle Bilder → kein Ruckeln.
+   * `leftBound` = Bildschirm-x (−1…1), links davon steht der Spieler.
    */
   private keepInView(meta: ClipMeta, camera: THREE.Camera, leftBound?: number): void {
     const limit = 0.96;
@@ -222,28 +228,28 @@ export class TrainerPhoto {
     // Tafelkoordinaten: Fußlinie bei y = 0, oberer Bildrand bei feetY/h → Höhe etwa der Körpermitte
     const y = 0.4 * (meta.feetY / meta.size[1]);
     // Ringradius in Tafelbreiten (Tafel = size[0] px, Ring = ringRadius Standhöhen = ringRadius·standPx px)
-    const r = (ringRadius(meta) * 1.1 * meta.standPx) / meta.size[0]; // +10 % für den Schein außerhalb der Linie
+    const r = (ringRadius(meta) * 1.08 * meta.standPx) / meta.size[0]; // +8 % für den Schein außerhalb der Linie
     const at = (x: number, yy: number) => m.localToWorld(new THREE.Vector3(x, yy, 0));
     const ndc = (p: THREE.Vector3) => p.clone().project(camera).x;
-    const extent = () => {
+    // Hochformat: fester Anteil der Bildbreite (liegend reicht er dann bis hinter den Spieler), quer: rechts neben ihm
+    const portrait = camera instanceof THREE.PerspectiveCamera && camera.aspect < 1;
+    const span = portrait ? 2 * WIDEST_SHARE : limit - (leftBound ?? -limit);
+    const widest = (WIDEST_CLIP * meta.standPx) / meta.size[0]; // in Tafelbreiten
+    for (let i = 0; i < 3; i++) {
       m.updateMatrixWorld();
-      const pts = [at(x0, y), at(x0 + 1, y), at(-r, 0), at(r, 0)].map((p) => ({ p, n: ndc(p) }));
-      pts.sort((u, v) => u.n - v.n);
-      return { lo: pts[0]!.p, hi: pts[pts.length - 1]!.p, nlo: pts[0]!.n, nhi: pts[pts.length - 1]!.n };
-    };
-    let { lo, hi, nlo, nhi } = extent();
-    // Platz rechts neben dem Spieler zu schmal (liegende Übungen im Hochformat): auf dem Boden nach hinten rücken, bis
-    // Figur und Ring hineinpassen – weiter weg wirkt sie kleiner, statt seitlich in den Spieler zu ragen
-    const left = leftBound ?? -limit;
-    for (let i = 0; i < 3 && nhi - nlo > limit - left + 1e-3; i++) {
-      const k = (nhi - nlo) / (limit - left);
+      const k = Math.abs(ndc(at(widest / 2, 0)) - ndc(at(-widest / 2, 0))) / span;
+      if (k <= 1 + 1e-3) break;
       const cam = new THREE.Vector3(camera.position.x, m.position.y, camera.position.z);
       m.position.sub(cam).multiplyScalar(k).add(cam);
       facePlane(m, camera);
-      ({ lo, hi, nlo, nhi } = extent());
     }
-    if (nhi - nlo >= limit - left + 0.05) return; // immer noch zu breit – nichts zu retten
-    const over = nhi > limit ? limit - nhi : nlo < left ? left - nlo : 0;
+    m.updateMatrixWorld();
+    const pts = [at(x0, y), at(x0 + 1, y), at(-r, 0), at(r, 0)].map((p) => ({ p, n: ndc(p) })).sort((u, v) => u.n - v.n);
+    const lo = pts[0]!.p, hi = pts[pts.length - 1]!.p, nlo = pts[0]!.n, nhi = pts[pts.length - 1]!.n;
+    if (nhi - nlo >= 2 * limit) return; // breiter als das Bild – nichts zu retten
+    const over = nhi > limit ? limit - nhi : nlo < -limit ? -limit - nlo : 0;
+    const edge = Math.min(ndc(at(x0, y)), ndc(at(x0 + 1, y)));
+    noteTrainerLeft((edge + over + 1) / 2);
     if (!over) return;
     // Bildschirm-x je Meter entlang der Tafel-Waagerechten (lo/hi können auf verschiedener Höhe liegen: nur waagerecht
     // verschieben), ausgerichtet zur Seite steigender Bildschirm-x

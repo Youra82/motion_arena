@@ -12,6 +12,7 @@ import { actions, showFeedback, useApp, type EngineError, type Source, type View
 import { drawFrame, type Viewport } from "../render/draw";
 import { ArenaRenderer } from "../arena/arena-renderer";
 import { trainedLoad } from "../program/muscles";
+import { sideAt } from "../program/sides";
 import { GUIDE_CYCLE_MS, activeTimeMs, squatFlex } from "../arena/metrics";
 import { drawTrainerBeside } from "../render/trainer-beside";
 import { ClipClock, type TrainerClip } from "../render/trainer-clips";
@@ -396,7 +397,8 @@ export class LiveEngine {
       };
       // Geführte Übung: Trainer zeigt ihre Bildschleife im Takt des Satzes (zwischen den Anzeige-Takten weitergezählt)
       const g = state.liveMode === "guided" ? state.guidedView : null;
-      const clip: TrainerClip | null = g?.ex ? { id: g.ex, ms: this.clipClock.value(g.moveMs, g.moving, now), mirror: !!g.mirror } : null;
+      const ms = g?.ex ? this.clipClock.value(g.moveMs, g.moving, now) : 0;
+      const clip: TrainerClip | null = g?.ex ? { id: g.ex, ...sideAt(ms, g.side) } : null;
       if (hasLiveStage(state.viewMode, state.settings.avatar)) {
         const session = useApp.getState().session;
         const drawn = this.arena.draw(ctx, {
@@ -429,6 +431,7 @@ export class LiveEngine {
         jointSpeeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : null,
         ring: { depth, goodDepth: DEFAULT_SQUAT_OPTIONS.goodDepth, repFlashAt: this.repFlashAt, now },
         besideTrainer: true,
+        clearBottom: this.clearBottom(now),
       });
       // Training: Trainer steht auch in den Kamera-Ansichten neben dir und macht im Takt der Anleitung vor
       // (geführte Übungen: ihre Bildschleife; solange sie lädt, steht er ruhig daneben)

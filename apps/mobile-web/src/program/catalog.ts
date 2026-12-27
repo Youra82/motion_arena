@@ -32,8 +32,11 @@ export interface Exercise {
   strain: Strain;
   /** Ohne Geräte und ohne Lärm in der Wohnung machbar. */
   quiet: boolean;
-  /** Einseitig: nach der Hälfte jedes Satzes Seite wechseln (Trainer gespiegelt, Doppelton zum Seitenwechsel). */
-  sides?: boolean;
+  /**
+   * Einseitig: nach der Hälfte jedes Satzes Seite wechseln (Trainer gespiegelt, Doppelton zum Seitenwechsel);
+   * "each" = nach jeder Wiederholung (Übungen, deren Wiederholung einmal durch den ganzen Ablauf geht).
+   */
+  sides?: boolean | "each";
 }
 
 const ex = (e: Exercise): Exercise => ({ ...e, name: tr(e.name), cues: [tr(e.cues[0]), tr(e.cues[1]), tr(e.cues[2])] });
@@ -163,8 +166,8 @@ export const EXERCISES: Exercise[] = [
     cues: ["Aus dem Kniestand nach vorn beugen", "Po zu den Fersen, Arme weit nach vorn strecken", "Stirn zum Boden, ruhig atmen und loslassen"] }),
   ex({ id: "hip-flexor", name: "Tiefer Hüftbeuger-Dehner", area: "Mobilität", measure: "time", tracked: false, quiet: true, sides: true, strain: { knee: true },
     cues: ["Halber Kniestand, ein Fuß vorn", "Hüfte langsam nach vorn schieben, Oberkörper aufrecht", "Dehnung vorn an der Hüfte spüren, nach der Hälfte wechseln"] }),
-  ex({ id: "greatest-stretch", name: "Weltbeste Dehnung", area: "Mobilität", measure: "reps", tracked: false, quiet: true, sides: true, strain: { knee: true, shoulder: true },
-    cues: ["Weiter Ausfallschritt, eine Hand neben dem vorderen Fuß", "Ellbogen zum Boden, dann den Arm zur Decke aufdrehen", "Blick folgt der Hand, nach der Hälfte die Seite wechseln"] }),
+  ex({ id: "greatest-stretch", name: "Weltbeste Dehnung", area: "Mobilität", measure: "reps", tracked: false, quiet: true, sides: "each", strain: { knee: true, shoulder: true },
+    cues: ["Weiter Ausfallschritt, eine Hand neben dem vorderen Fuß", "Ellbogen zum Boden, dann den Arm zur Decke aufdrehen", "Blick folgt der Hand, nach jeder Wiederholung die Seite wechseln"] }),
   ex({ id: "forward-fold", name: "Vorbeuge im Stand", area: "Mobilität", measure: "reps", tracked: false, quiet: true, strain: { back: true },
     cues: ["Aufrecht stehen, Füße hüftbreit", "Langsam aus der Hüfte nach vorn beugen, Arme hängen lassen", "Kopf locker, dann Wirbel für Wirbel wieder aufrollen"] }),
   ex({ id: "hip-circles", name: "Hüftkreisen", area: "Mobilität", measure: "time", tracked: false, quiet: true, strain: {},
@@ -190,18 +193,18 @@ export const EXERCISES: Exercise[] = [
     cues: ["Weiter Stand, Beine gestreckt, Arme zur Seite", "Oberkörper zur Seite neigen, Hand zum Schienbein oder Knöchel", "Oberer Arm zur Decke, nach der Hälfte die Seite wechseln"] }),
   ex({ id: "side-angle", name: "Seitlicher Winkel", area: "Mobilität", measure: "time", tracked: false, quiet: true, sides: true, strain: { knee: true, shoulder: true },
     cues: ["Aus dem weiten Stand ein Knie beugen", "Hand neben den vorderen Fuß, oder Unterarm auf den Oberschenkel", "Oberen Arm lang über den Kopf, nach der Hälfte die Seite wechseln"] }),
-  ex({ id: "gate-pose", name: "Torhaltung", area: "Mobilität", measure: "time", tracked: false, quiet: true, sides: true, strain: { knee: true },
-    cues: ["Auf einem Knie stehen, das andere Bein zur Seite strecken", "Oberkörper über das gestreckte Bein neigen", "Oberer Arm lang über den Kopf, nach der Hälfte die Seite wechseln"] }),
+  ex({ id: "dancer-pose", name: "Tänzer", area: "Mobilität", measure: "time", tracked: false, quiet: true, sides: true, strain: { knee: true, back: true },
+    cues: ["Auf einem Bein stehen, den anderen Fuß hinten fassen", "Freien Arm nach oben strecken und langsam nach vorn neigen", "Blick auf einen festen Punkt, nach der Hälfte die Seite wechseln"] }),
   ex({ id: "camel-pose", name: "Kamel", area: "Mobilität", measure: "time", tracked: false, quiet: true, strain: { knee: true, back: true },
-    cues: ["Im Kniestand, Knie hüftbreit, Hände an die Hüfte", "Brust heben und langsam nach hinten beugen", "Nur so weit es angenehm ist, Hände zu den Fersen"] }),
+    cues: ["Im Kniestand, Knie hüftbreit, Hände an die Hüfte", "Brust heben und langsam nach hinten beugen", "Nur so weit es angenehm ist, Blick zur Decke"] }),
   ex({ id: "pigeon-pose", name: "Taube", area: "Mobilität", measure: "time", tracked: false, quiet: true, sides: true, strain: { knee: true },
     cues: ["Ein Bein angewinkelt vor dir ablegen, das andere lang nach hinten", "Hüfte sinken lassen, Oberkörper aufrichten", "Dehnung am Po spüren, nach der Hälfte die Seite wechseln"] }),
   ex({ id: "seated-twist", name: "Drehsitz", area: "Mobilität", measure: "time", tracked: false, quiet: true, sides: true, strain: { back: true },
     cues: ["Sitzen, einen Fuß über das andere Bein stellen", "Hand hinter dir aufstützen, Oberkörper zum Knie drehen", "Beim Einatmen aufrichten, beim Ausatmen etwas weiter drehen"] }),
   ex({ id: "seated-fold", name: "Sitzende Vorbeuge", area: "Mobilität", measure: "time", tracked: false, quiet: true, strain: { back: true },
     cues: ["Sitzen, Beine lang nach vorn", "Aus der Hüfte nach vorn beugen, Hände zu den Füßen", "Rücken lang, Knie dürfen leicht gebeugt sein"] }),
-  ex({ id: "happy-baby", name: "Glückliches Baby", area: "Mobilität", measure: "time", tracked: false, quiet: true, strain: {},
-    cues: ["Rückenlage, Knie Richtung Achseln ziehen", "Füße von außen fassen, Sohlen zeigen zur Decke", "Rücken bleibt am Boden, sanft atmen und loslassen"] }),
+  ex({ id: "garland-pose", name: "Girlande", area: "Mobilität", measure: "time", tracked: false, quiet: true, strain: { knee: true },
+    cues: ["Füße breiter als die Hüfte, Zehen zeigen nach außen", "Tief in die Hocke sinken, Handflächen vor der Brust zusammen", "Ellbogen drücken die Knie sanft nach außen, Rücken lang"] }),
 ];
 
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));

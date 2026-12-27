@@ -16,6 +16,7 @@ import numpy as np
 import torch
 from PIL import Image
 
+GERAET = os.environ.get("GERAET", "cuda")  # GERAET=cpu, wenn die Grafikkarte belegt ist
 quelle, ziel = sys.argv[1], sys.argv[2]
 nur = sys.argv[3].split(",") if len(sys.argv) > 3 else None
 sys.argv = sys.argv[:1]
@@ -25,14 +26,14 @@ from comfy_extras.nodes_frame_interpolation import FrameInterpolationModelLoader
 import comfy.utils  # noqa: E402
 
 gewichte = sorted(glob.glob(f"{COMFY}/models/frame_interpolation/*rife*.safetensors"))[-1]
-netz = FrameInterpolationModelLoader._detect_and_load(comfy.utils.load_torch_file(gewichte, safe_load=True)).eval().float().cuda()
+netz = FrameInterpolationModelLoader._detect_and_load(comfy.utils.load_torch_file(gewichte, safe_load=True)).eval().float().to(GERAET)
 
 
 def lade(pfad):
     a = np.asarray(Image.open(pfad).convert("RGBA")).astype(np.float32) / 255
     a = a.copy()
     a[..., :3] *= a[..., 3:]
-    return torch.from_numpy(a).permute(2, 0, 1)[None].cuda()
+    return torch.from_numpy(a).permute(2, 0, 1)[None].to(GERAET)
 
 
 @torch.no_grad()
@@ -76,7 +77,7 @@ for ordner in sorted(glob.glob(f"{quelle}/*/meta.json")):
     if (nur and name not in nur) or meta.get("mode") == "hold" or n < 2:
         continue
     dauer = meta["cycle"] / (2 if meta["mode"] == "pingpong" else 1)
-    if n / dauer > 20:
+    if n / dauer > 20 and not os.environ.get("ERNEUT"):  # ERNEUT=1: noch einmal verdoppeln (kurze, langsam gespielte Bewegung)
         print(name, "hat schon Zwischenbilder")
         continue
     dst = f"{ziel}/{name}"

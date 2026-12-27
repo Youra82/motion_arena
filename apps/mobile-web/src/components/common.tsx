@@ -153,7 +153,6 @@ export const ICONS = {
   next: "M9 5l7 7-7 7",
   play: "M7 4v16l13-8z",
   sparkle: "M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
-  blocks: "M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM17 14v6M14 17h6",
   list: "M4 6h16M4 12h16M4 18h10",
   check: "M5 12l5 5 9-10",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",

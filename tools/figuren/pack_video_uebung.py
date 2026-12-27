@@ -10,6 +10,8 @@ Aufruf: python tools/figuren/pack_video_uebung.py <muster *.png> <ziel-ordner> [
    boden=pin: jedes Bild so verschieben, dass sein tiefster Punkt auf der Linie steht (Quelle hüpft, Übung soll nicht),
    boden=pin_glatt: wie pin, aber nur nach unten und zeitlich geglättet (gleitendes Maximum, dann Mittel über 9 Bilder –
    das Mittel liegt so nie unter dem echten Abstand): kein Ruck, wenn Wan eine Phase (Burpee-Stütz) etwas höher setzt.
+   boden=min: Linie am höchsten Auflagepunkt des Clips (Dehnung: Füße stehen fest, die Hand setzt zeitweise weiter vorn,
+   also tiefer im Bild auf – die Füße bestimmen den Boden, sonst schweben sie ohne Hand am Boden),
    boden=max: tiefster Punkt überhaupt (echte Sprünge wie Hampelmann – Füße heben vom Boden ab).
    kipp=auto (Bodenübungen): Wan rendert Füße/Knie oft etwas „weiter hinten“, also höher als die Hände – sie schweben.
    Vorderes und hinteres Kontaktende (je äußere 40 %, tiefster Stand über den Clip = 90-%-Quantil) bestimmen einen
@@ -124,7 +126,7 @@ bottoms, heights = [], []
 for a in alpha:
     ys, xs = np.nonzero(a)
     bottoms.append(ys.max())
-floor = int(max(bottoms)) if boden == "max" else int(round(np.median(bottoms)))
+floor = int(max(bottoms)) if boden == "max" else int(np.percentile(bottoms, 4)) if boden == "min" else int(round(np.median(bottoms)))
 if boden == "pin":
     for i, b in zip(loop, bottoms):
         dy = floor - int(b)

@@ -28,9 +28,19 @@ export interface TrainerClip {
   ms: number;
   /** andere Seite zeigen (einseitige Übung, zweite Satzhälfte) – gespiegelt um die Fußmitte */
   mirror?: boolean;
+  /** Sichtbarkeit beim Seitenwechsel (1 = ganz, 0 = im Moment des Umdrehens) */
+  fade?: number;
 }
 
 export const SQUAT_CLIP = "squat";
+
+/**
+ * Der Trainer ist in jeder Übung gleich groß (Körpergröße), egal ob er steht oder liegt. Damit auch die breiteste Übung
+ * samt Leuchtring hineinpasst (liegend mit gestreckten Armen), richtet sich seine Größe nach dieser festen Breite in
+ * Körperhöhen – nicht nach der einzelnen Übung. Am Hochformat-Handy belegt sie höchstens `WIDEST_SHARE` der Bildbreite.
+ */
+export const WIDEST_CLIP = 1.35;
+export const WIDEST_SHARE = 0.8;
 
 /**
  * Übung → Ordner ihrer Bildschleife, wo er anders heißt: die Kniebeuge im Training läuft als Video-Schleife
@@ -51,6 +61,9 @@ export function clipFile(clip: string, frame: number): string {
 const BREATH_S = 4.5;
 const BREATH_FRAMES = 5;
 
+/** Weich anfahren und abbremsen (0…1): an den Umkehrpunkten ruckartig umzudrehen sieht mechanisch aus. */
+const ease = (x: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, x)))) / 2;
+
 /** Bild der Schleife zur Bewegungszeit `ms` (Index in meta.frames). */
 export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle" | "hold">, ms: number): number {
   const n = meta.frames.length;
@@ -60,17 +73,17 @@ export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle" | "ho
   if (meta.mode === "pingpong" && meta.hold) {
     const t = (p * cycle) / 1000;
     const move = Math.max(0.1, (cycle / 1000 - meta.hold) / 2);
-    if (t < move) return Math.round((t / move) * (n - 1));
+    if (t < move) return Math.round(ease(t / move) * (n - 1));
     if (t < move + meta.hold) {
       const breaths = Math.max(1, Math.round(meta.hold / BREATH_S));
       const dip = (1 - Math.cos(((t - move) / meta.hold) * breaths * 2 * Math.PI)) / 2;
       return Math.max(0, n - 1 - Math.round(dip * BREATH_FRAMES));
     }
-    return Math.max(0, Math.round((1 - (t - move - meta.hold) / move) * (n - 1)));
+    return Math.round(ease(1 - (t - move - meta.hold) / move) * (n - 1));
   }
   if (meta.mode === "pingpong") {
     const q = p < 0.5 ? p * 2 : 2 - p * 2;
-    return Math.min(n - 1, Math.round(q * (n - 1)));
+    return Math.round(ease(q) * (n - 1));
   }
   return Math.min(n - 1, Math.floor(p * n));
 }

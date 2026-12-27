@@ -75,13 +75,6 @@ for (const L of LANGS) {
 
       await nav("Training");
       await look("Training");
-      await press("Fertig wählen");
-      await look("Fertige Programme");
-      await press("Kraft-Start");
-      await look("Programm");
-
-      await page.goto("/");
-      await nav("Training");
       await press("Für mich planen");
       await look("Frage 1");
       for (const k of ["Kraft & Muskeln", "Neu dabei", "3 Tage", "20 Minuten"]) {

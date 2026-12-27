@@ -3,6 +3,7 @@ import { drawRoom, withAlpha, type RoomDef } from "./rooms";
 import { PORTRAIT_GROUND, ROOM_GROUND, conceptImage, portraitCrop, roomBackdrop, usesPortrait, wideFit } from "./concept-art";
 import { drawAvatar, type AvatarDef } from "./avatars";
 import type { ViewMode } from "../store";
+import { PersonSpot, besideHeight, measurePerson, splitLower } from "./beside-layout";
 import { bodyMesh, bodyShape, type Pt } from "./body-shapes";
 import type { BodyLoadResult, LoadLevel, ZoneId } from "@motion-arena/motion-scoring";
 
@@ -90,6 +91,8 @@ export interface DrawInput {
   ring: RingState;
   /** Training: rechts neben dir steht der Trainer – du stehst dann links der Mitte. */
   besideTrainer?: boolean;
+  /** Oberkante der Knöpfe: so weit nach unten darf die Person liegen */
+  clearBottom?: number;
   /** Zeitpunkt der Maske: Ausschnitt und Kamerabild stammen dann aus demselben Moment (kein nachlaufender Rand). */
   maskAt?: number;
 }
@@ -209,8 +212,8 @@ const smooth = { fit: null as Fit | null, at: 0, fullAt: -1e9 };
  * Wohin mit der ausgeschnittenen Person? Ganz im Bild: auf den Raumboden neben den Trainer. Nur teilweise zu sehen (nah
  * am Handy): groß im Vordergrund, unten am Bildrand – so schwebt kein abgeschnittener Oberkörper im Raum.
  */
-function cutoutFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, now: number): Fit & { standing: boolean } {
-  let target = roomFit(v, base, lms, room, now, true);
+function cutoutFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, now: number, clearBottom?: number): Fit & { standing: boolean } {
+  let target = roomFit(v, base, lms, room, now, true, clearBottom);
   let standing = target !== base;
   const fresh = !smooth.fit || now - smooth.at > 600 || now < smooth.at;
   if (standing) smooth.fullAt = now;
@@ -865,35 +868,30 @@ export function roomFloorY(room: RoomDef, w: number, h: number): number {
   return wideFit(room.nr, img.naturalWidth, img.naturalHeight, w, h).floor;
 }
 
-/** Standhöhe der Person (Pixel bei Grund-Zuschnitt): Höchstwert der letzten 3 s – Kniebeugen und Abstand ändern die Größe nicht. */
-let standSamples: Array<{ at: number; px: number }> = [];
+const personSpot = new PersonSpot();
 
 /**
  * Raum-Ansichten (z. B. Silhouette vor dem Raumbild): Die Person wird auf den Boden des Raumbilds gestellt, in fester
  * Größe – statt dort, wo sie zufällig im Kamerabild steht (sonst schwebt sie im Raum).
  */
-export function roomFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, now: number, beside: boolean): Fit {
-  const seen = (i: number) => (lms[i] && lms[i]!.visibility >= VIS ? toPx(lms[i]!, v, base) : null);
-  const feet = [seen(LM.LEFT_ANKLE), seen(LM.RIGHT_ANKLE)].filter((p): p is [number, number] => !!p);
-  const hips = [seen(LM.LEFT_HIP), seen(LM.RIGHT_HIP)].filter((p): p is [number, number] => !!p);
-  const nose = seen(LM.NOSE);
-  if (!feet.length || !hips.length || !nose) return base;
-  const ankleY = Math.max(...feet.map((p) => p[1]));
-  const soles = [seen(LM.LEFT_HEEL), seen(LM.RIGHT_HEEL), seen(LM.LEFT_FOOT_INDEX), seen(LM.RIGHT_FOOT_INDEX)].filter((p): p is [number, number] => !!p);
-  standSamples = [...standSamples.filter((s) => now - s.at < 3000), { at: now, px: (ankleY - nose[1]) * 1.12 }];
-  // Sohle auf den Raumboden (nicht den Knöchel)
-  const feetY = soles.length ? Math.max(ankleY, ...soles.map((p) => p[1])) : ankleY + (ankleY - nose[1]) * 0.045;
-  const stand = Math.max(...standSamples.map((s) => s.px));
-  if (stand < 8) return base;
+export function roomFit(v: Viewport, base: Fit, lms: Landmark[], room: RoomDef, now: number, beside: boolean, clearBottom = v.ch): Fit {
+  const m = measurePerson(lms, (p) => toPx(p, v, base));
+  if (!m) return base;
   const portrait = v.cw < v.ch;
-  const k = (v.ch * (portrait ? 0.36 : 0.5)) / stand;
-  const personX = hips.reduce((t, p) => t + p[0], 0) / hips.length;
-  const nx = (personX - base.ox) / base.dw;
-  const ny = (feetY - base.oy) / base.dh;
+  // im Training genauso groß wie der Trainer
+  const height = beside ? besideHeight(v.cw, v.ch) : v.ch * (portrait ? 0.36 : 0.5);
+  const spot = personSpot.update(m, v.cw, v.ch, height, now);
+  if (spot.stand < 8) return base;
+  const k = height / spot.stand;
+  const nx = (m.hipX - base.ox) / base.dw;
+  // tiefster Körperpunkt auf den Raumboden (Sohle, nicht der Knöchel; im Liegen Hände oder Hüfte)
+  const ny = (m.bottom - base.oy) / base.dh;
   const dw = base.dw * k;
   const dh = base.dh * k;
-  const targetX = v.cw * (beside ? (portrait ? 0.27 : 0.34) : 0.5);
-  return { ox: targetX - nx * dw, oy: roomFloorY(room, v.cw, v.ch) - ny * dh, dw, dh };
+  const targetX = beside ? spot.x : v.cw * 0.5;
+  const floor = roomFloorY(room, v.cw, v.ch);
+  const lower = beside ? splitLower(spot.lower, clearBottom - 0.05 * height - floor) : 0;
+  return { ox: targetX - nx * dw, oy: floor + lower - ny * dh, dw, dh };
 }
 
 /**
@@ -917,10 +915,10 @@ export function drawFrame(d: DrawInput): Fit & { camera?: boolean } {
     const floor = { ox: 0, oy: roomFloorY(d.room, v.cw, v.ch) - v.ch * 0.92, dw: v.cw, dh: v.ch, camera: false };
     const person = lms && d.mask ? personCutout(d.mask, video!, d.maskAt ?? d.ring.now, d.room.light) : null;
     if (!lms || !person) return floor;
-    const at = cutoutFit(v, f, lms, d.room, d.ring.now);
+    const at = cutoutFit(v, f, lms, d.room, d.ring.now, d.clearBottom);
     if (at.standing) {
       const x = (toPx(lms[LM.LEFT_ANKLE]!, v, at)[0] + toPx(lms[LM.RIGHT_ANKLE]!, v, at)[0]) / 2;
-      const y = roomFloorY(d.room, v.cw, v.ch);
+      const y = Math.max(roomFloorY(d.room, v.cw, v.ch), ...[LM.LEFT_ANKLE, LM.RIGHT_ANKLE].map((i) => toPx(lms[i]!, v, at)[1]));
       const r = v.ch * (v.cw < v.ch ? 0.11 : 0.16);
       ctx.save();
       ctx.translate(x, y);
@@ -944,7 +942,7 @@ export function drawFrame(d: DrawInput): Fit & { camera?: boolean } {
   }
   // Hintergrund ist das Raumbild (nicht das Kamerabild): Person auf den Raumboden stellen
   const roomBackground = !!d.room && !((mode === "echtbild" || mode === "hybrid") && hasVideo && !splitImage);
-  if (lms && roomBackground) f = roomFit(v, f, lms, d.room!, d.ring.now, beside);
+  if (lms && roomBackground) f = roomFit(v, f, lms, d.room!, d.ring.now, beside, d.clearBottom);
   if (!roomBackground && hasVideo && beside) f = besideFit(v);
   if ((mode === "echtbild" || mode === "hybrid") && hasVideo && !splitImage) drawVideo(ctx, video!, v, f);
   else if (d.room) drawRoom(ctx, d.room, v.cw, v.ch, roomLight(d.ring), reducedMotion() ? undefined : d.ring.now);

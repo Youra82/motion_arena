@@ -40,7 +40,7 @@ const SPLITS = [
   "Sprung|knie|beuge",
   "Stand|waage",
   "Stuhl|haltung",
-  "Tor|haltung",
+  "Gir|lande",
   "Um|gekehrter",
   "Unter|arm|stütz",
   "Vier|füßler|stand",

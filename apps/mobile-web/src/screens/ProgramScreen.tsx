@@ -37,7 +37,7 @@ export function ProgramScreen() {
           <p>{tr("Du hast noch kein Programm. In einer Minute ist eins fertig – passend zu Ziel, Zeit und Körper.")}</p>
           <div className="actions">
             <button className="btn btn-primary" onClick={() => actions.navigate("planner")}>{tr("Programm erstellen")}</button>
-            <button className="btn btn-ghost" onClick={() => actions.navigate("programs")}>{tr("Fertige Programme")}</button>
+            <button className="btn btn-ghost" onClick={() => actions.navigate("builder")}>{tr("Selbst bauen")}</button>
           </div>
         </section>
       </MainLayout>

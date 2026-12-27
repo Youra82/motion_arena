@@ -1,6 +1,6 @@
 """Kleine Übungsbilder für die Auswahl „Übung hinzufügen“ aus den Clips des Trainers.
 
-Aufruf: python tools/figuren/uebungsbilder.py   (im Repo-Ordner)
+Aufruf: python tools/figuren/uebungsbilder.py [übung,übung]   (im Repo-Ordner)
 Je Übung die Haltung, an der man sie erkennt (Bildnummern unten), freigestellt auf 360×300, unten bündig. Zwei Bilder =
 zwei Phasen nebeneinander. Wo ein Standbild die Bewegung nicht zeigt, kommt ein Pfeil dazu:
   ("kreis", x, y, rx, ry) Drehpfeil um einen Punkt, ("hoch"|"runter", x, y, länge) gerader Pfeil –
@@ -9,6 +9,7 @@ zwei Phasen nebeneinander. Wo ein Standbild die Bewegung nicht zeigt, kommt ein 
 """
 import math
 import os
+import sys
 
 from PIL import Image, ImageDraw
 
@@ -18,21 +19,25 @@ W, H, RAND, S = 360, 300, 8, 3
 FARBE = (64, 224, 208, 255)
 
 BILDER = {
-    "march": [0], "arm-circles": [0], "torso-twist": [21], "leg-swings": [16], "squat": [44], "half-squat": [27],
+    "march": [0], "arm-circles": [0], "torso-twist": [21], "leg-swings": [16], "squat": [44], "half-squat": [36],
     "prisoner-squat": [36], "lunge": [52], "jump-squat": [28], "jump-lunge": [26], "calf-raise": [18],
-    "side-leg-raise": [32], "glute-bridge": [64], "table-bridge": [50], "plank": [0], "dead-bug": [22],
-    "side-plank": [56], "side-plank-arm": [31], "bird-dog": [47], "sit-up": [23], "bicycle-crunch": [27],
+    "side-leg-raise": [32], "glute-bridge": [88], "table-bridge": [50], "plank": [0], "dead-bug": [50],
+    "side-plank": [0], "side-plank-arm": [58], "bird-dog": [47], "sit-up": [23], "bicycle-crunch": [27],
     "russian-twist": [129], "leg-raise": [12], "knee-pushup": [70], "pushup": [51], "jumping-jack": [21],
-    "step-jack": [33], "high-knees": [0], "burpee-light": [4, 98], "burpee": [72, 24], "mountain-climber": [35],
-    "skater-step": [29], "cat-cow": [41], "down-dog": [48], "hip-circles": [20], "shoulder-circles": [58],
+    "step-jack": [33], "high-knees": [0], "burpee-light": [4, 98], "burpee": [72, 24], "mountain-climber": [28],
+    "skater-step": [29], "cat-cow": [54], "down-dog": [66], "hip-circles": [20], "shoulder-circles": [58],
     # neu 27.12. (Clip-Bild × 2, weil zwischenbilder.py verdoppelt)
-    "reverse-lunge": [6], "lateral-lunge": [6], "sumo-squat": [6], "single-leg-bridge": [56], "donkey-kick": [38],
-    "fire-hydrant": [34], "standing-scale": [30], "superman": [28], "crunch": [0], "heel-touch": [70],
-    "standing-crunch": [70], "hollow-hold": [0], "shoulder-tap": [40], "close-pushup": [4], "wide-pushup": [28],
-    "pike-pushup": [0], "inchworm": [28, 84], "butt-kicks": [20], "plank-jack": [40],
-    "shadow-boxing": [94], "cobra": [74], "child-pose": [78], "hip-flexor": [54], "greatest-stretch": [74],
+    "reverse-lunge": [39], "lateral-lunge": [6], "sumo-squat": [6], "single-leg-bridge": [50], "donkey-kick": [38],
+    "fire-hydrant": [34], "standing-scale": [30], "superman": [28], "crunch": [0], "heel-touch": [52],
+    "standing-crunch": [29], "hollow-hold": [52], "shoulder-tap": [40], "close-pushup": [4], "wide-pushup": [28],
+    "pike-pushup": [0], "inchworm": [22, 84], "butt-kicks": [20], "plank-jack": [40],
+    "shadow-boxing": [94], "cobra": [74], "child-pose": [150], "hip-flexor": [54], "greatest-stretch": [97],
     "forward-fold": [110], "air-bike": [24], "reverse-crunch": [14], "flutter-kicks": [8], "scissor-legs": [8],
     "v-up": [42],
+    # Yoga: Endhaltung
+    "mountain-pose": [118], "warrior-one": [70], "warrior-two": [110], "triangle-pose": [100], "side-angle": [130],
+    "tree-pose": [86], "chair-pose": [110], "goddess": [100], "boat-pose": [80], "pigeon-pose": [88],
+    "seated-twist": [110], "camel-pose": [88], "seated-fold": [72], "dancer-pose": [148], "garland-pose": [82],
 }
 PFEILE = {
     "arm-circles": [("kreis", 0.03, 0.29, 0.09, 0.13), ("kreis", 0.97, 0.29, 0.09, 0.13)],
@@ -72,7 +77,10 @@ def pfeil(d, p, x0, y0, b, h):
 
 
 os.makedirs(DST, exist_ok=True)
+nur = sys.argv[1].split(",") if len(sys.argv) > 1 else list(BILDER)
 for uebung, nrn in BILDER.items():
+    if uebung not in nur:
+        continue
     teile = [figur(uebung, n) for n in nrn]
     # gemeinsamer Maßstab: alle Phasen nebeneinander (leicht überlappend) passen in das Bild
     ueber = 0.06 * W * (len(teile) - 1)
@@ -95,4 +103,4 @@ for uebung, nrn in BILDER.items():
             pfeil(d, p, x0 * S, (H - RAND - h0) * S, breite * S, h0 * S)
         bild = Image.alpha_composite(bild, gross.resize((W, H), Image.LANCZOS))
     bild.save(f"{DST}/{uebung}.webp", quality=82, method=6)
-print(len(BILDER), "Bilder,", sum(os.path.getsize(f"{DST}/{u}.webp") for u in BILDER) // 1024, "KB")
+print(len(nur), "Bilder,", sum(os.path.getsize(f"{DST}/{u}.webp") for u in nur) // 1024, "KB")

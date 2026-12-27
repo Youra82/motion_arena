@@ -4,7 +4,8 @@ import { trainerSpot } from "./trainer-beside";
 import { ringRadius } from "./trainer-ring";
 
 const shadowBoxing = { size: [364, 763] as [number, number], standPx: 670, anchorX: 267.2, ringPx: 240.6 };
-const wide = { size: [900, 500] as [number, number], standPx: 300, anchorX: 450, ringPx: 400 };
+// breiteste Übung: liegend, Arme über den Kopf gestreckt (Schiffchen, Superman)
+const wide = { size: [630, 280] as [number, number], standPx: 505, anchorX: 315, ringPx: 303 };
 
 describe("Trainer im Kamerabild", () => {
   it("steht fest an seinem Platz: gleiche Ansicht → immer dieselbe Stelle", () => {
@@ -23,7 +24,7 @@ describe("Trainer im Kamerabild", () => {
     for (const meta of [shadowBoxing, armCircles, wide]) {
       const p = trainerSpot(v, f, meta, bar);
       const ring = ringRadius(meta) * p.height;
-      expect(p.x).toBeGreaterThan(v.cw * 0.64);
+      expect(p.x).toBeGreaterThan(v.cw * (meta === wide ? 0.5 : 0.64)); // liegend so weit nach links wie nötig
       expect(p.feetY + ring * 0.2).toBeLessThan(bar);
       expect(p.feetY - p.height * 1.2).toBeGreaterThan(0);
     }
@@ -38,6 +39,19 @@ describe("Trainer im Kamerabild", () => {
     expect(f.dh).toBeGreaterThanOrEqual(v.ch - 1);
     const landscape = { ...v, sw: 1280, sh: 720 };
     expect(besideFit(landscape)).toEqual(coverFit(landscape));
+  });
+
+  it("in jeder Übung gleich groß und auf derselben Bodenlinie, auch gespiegelt", () => {
+    for (const [v, f] of [
+      [{ cw: 828, ch: 1792 }, { ox: 0, oy: 160, dw: 828, dh: 1472 }],
+      [{ cw: 1600, ch: 900 }, { ox: 0, oy: 0, dw: 1600, dh: 900 }],
+    ] as const) {
+      const a = trainerSpot(v, f, shadowBoxing);
+      for (const p of [trainerSpot(v, f, wide), trainerSpot(v, f, wide, v.ch, true), trainerSpot(v, f, shadowBoxing, v.ch, true)]) {
+        expect(p.height).toBeCloseTo(a.height);
+        expect(p.feetY).toBeCloseTo(a.feetY);
+      }
+    }
   });
 
   it("Figur und Leuchtring bleiben ganz im Bild, auch bei breiten Übungen", () => {

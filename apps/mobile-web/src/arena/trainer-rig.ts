@@ -267,7 +267,10 @@ export class TrainerRig {
     const feet = this.legs.map(({ foot }) => foot.getWorldPosition(new Vector3()).y);
     const floor = Math.min(...feet);
     const head = this.bone("Head").getWorldPosition(new Vector3()).y;
-    this.root.position.y -= Math.min(floor - 0.115, head - 0.32);
+    // Stütz, Sitzen, Liegen: dann tragen Hände, Knie oder Hüfte – der tiefste Punkt liegt auf dem Boden
+    const low = (bone: Bone, thick: number) => bone.getWorldPosition(new Vector3()).y - thick;
+    const others = [low(this.hips, 0.13), ...this.arms.map((a) => low(a.lower.child, 0.05)), ...this.legs.map((l) => low(l.lower.bone, 0.07))];
+    this.root.position.y -= Math.min(floor - 0.115, head - 0.32, ...others);
     return true;
   }
 

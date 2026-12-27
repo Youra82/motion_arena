@@ -20,6 +20,7 @@ import { TrainerPhoto } from "./trainer-photo";
 import { createVignette } from "./atmosphere";
 import { QualityGuard } from "./quality-guard";
 import { clipView } from "../render/trainer-clips";
+import { PersonSpot, besideHeight, measurePerson } from "../render/beside-layout";
 
 /** Trainer mit vorab gerenderter Kniebeuge in Fotoqualität (tools/figuren/render_squat.py + pack_frames.py). */
 const TRAINER_PHOTOS: Record<string, string> = Object.fromEntries(
@@ -39,7 +40,6 @@ const TRAINER_BEHIND = 0;
 const VIEW_ZOOM_PORTRAIT = 1.3;
 const VIEW_ZOOM_WIDE = 1.12;
 /** Zeitfenster für die Standhöhe im Kamerabild (Kniebeugen-Tiefpunkt dauert kürzer). */
-const STAND_WINDOW_MS = 3000;
 const JOINT_COLOR = new THREE.Color(0.34, 2.6, 2.34);
 
 /**
@@ -389,7 +389,9 @@ export class ArenaThree {
   private trail: Array<{ at: number; flex: number; joints: Landmark[] | null; metric: boolean }> = [];
   private nextTrailAt = 0;
   /** Standhöhe (Kopf–Fuß) im Kamerabild: Höchstwert der letzten Sekunden – Abstand zur Kamera ändert die Figur nicht. */
-  private standSamples: Array<{ at: number; v: number }> = [];
+  /** dein Platz neben dem Trainer (Anteil der Bildbreite) und wie viel weiter vorn (Anteil der Bildhöhe) */
+  private readonly spot = new PersonSpot();
+  private spotAt: { x: number; lower: number; at: number } | null = null;
   /** Heranzoomen der ganzen Szene (Raumbild + Figuren gemeinsam), damit man aus 2 m Abstand genug sieht. */
   private viewZoom = 1;
   private cameraTrail: Array<{ at: number; pose: Landmark[]; fit: Fit }> = [];
@@ -784,7 +786,9 @@ export class ArenaThree {
     const side = !solo || !!frame.squat;
     // Standhöhe je Raumbild: um den Abstand zum Core Studio verschieben (dessen Feinabstimmung bleibt erhalten)
     const ground = this.groundShift(frame);
-    const playerX = !side ? 0.50 : compact ? 0.26 : 0.36;
+    if (this.spotAt && Math.abs(frame.now - this.spotAt.at) > 1500) this.spotAt = null;
+    const spot = side ? this.spotAt : null;
+    const playerX = !side ? 0.50 : spot?.x ?? (compact ? 0.26 : 0.36);
     const playerY = Math.min(0.95, (!side ? (compact ? 0.73 : 0.82) : compact ? 0.66 : 0.714) + ground.player);
     const trainerX = compact ? 0.74 : 0.70;
     const trainerY = Math.min(0.93, (compact ? 0.64 : 0.662) + ground.trainer);
@@ -803,7 +807,13 @@ export class ArenaThree {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
 
-    const baseDepth = compact ? -0.48 : side ? 0.05 : soloAvatar ? 1.36 : 0.45;
+    let baseDepth = compact ? -0.48 : side ? 0.05 : soloAvatar ? 1.36 : 0.45;
+    if (compact && side) {
+      // Hochformat: so weit hinten, dass du und der Trainer gleich groß nebeneinander passen
+      const now = this.projectedHeight(new THREE.Vector3(0, 0, baseDepth), this.trainerHeight, h);
+      const eye = this.camera.position.z;
+      baseDepth = eye - (eye - baseDepth) * Math.max(1, now / besideHeight(w, h));
+    }
     const playerPoint = this.place(playerX, playerY, baseDepth).clone();
     // Trainer steht neben dem Spieler auf (fast) derselben Tiefe – so haben beide im Raum dieselbe Körpergröße.
     // (Früher stand er auf der weiter hinten liegenden Bodenlinie des Raumbilds und wirkte dadurch deutlich kleiner.)
@@ -812,13 +822,26 @@ export class ArenaThree {
     this.camera.position.y -= playerPoint.y;
     this.camera.updateMatrixWorld();
     const trainerXWorld = trainerPoint.x;
-    this.player.root.position.set(playerPoint.x, 0, baseDepth);
+    // Liegen beide (hochkant), bist du etwas weiter vorn: tiefer im Bild auf demselben Boden, aber gleich groß
+    let near = 1;
+    if (spot && spot.lower > 1e-3) {
+      const ray = this.screen.set(playerX * 2 - 1, 1 - 2 * (playerY + spot.lower), 0).unproject(this.camera).sub(this.camera.position);
+      if (ray.y < -1e-6) {
+        const front = ray.multiplyScalar(-this.camera.position.y / ray.y).add(this.camera.position);
+        near = (this.camera.position.z - front.z) / (this.camera.position.z - baseDepth);
+        playerPoint.set(front.x, 0, front.z);
+      }
+    }
+    const playerZ = near === 1 ? baseDepth : playerPoint.z;
+    this.player.root.scale.setScalar(near);
+    this.ring.group.scale.setScalar(near);
+    this.player.root.position.set(playerPoint.x, 0, playerZ);
     this.player.root.rotation.y = guidedAvatar ? 0.56 : solo ? 0 : 0.42;
     this.trainer.root.position.set(trainerXWorld, 0, trainerZ);
     this.shadow.position.set(!side ? playerPoint.x : trainerXWorld, 0.009, !side ? baseDepth : trainerZ);
     this.shadow.material.uniforms.alpha!.value = soloAvatar ? 0.64 : 1;
     this.ring.group.visible = !soloAvatar;
-    this.ring.group.position.set(playerPoint.x, 0.011, baseDepth);
+    this.ring.group.position.set(playerPoint.x, 0.011, playerZ);
     this.ring.ticks.forEach((tick, i) => {
       const lit = frame.precision !== null && i < Math.ceil(frame.precision * 0.16);
       tick.material.opacity = lit ? 1 : 0.40;
@@ -847,6 +870,7 @@ export class ArenaThree {
       // nie nach dem Spieler spiegeln – nur bei einseitigen Übungen in der zweiten Satzhälfte (andere Seite)
       const flip = !!frame.clip?.mirror;
       photo.reflect = this.reflectOf(frame);
+      photo.fade = frame.clip?.fade ?? 1;
       // rechte Kante des Spielers (Hüfthöhe, mit etwas Luft) – der Trainer soll nicht in ihn hineinragen
       const leftBound = new THREE.Vector3(this.player.root.position.x + 0.32, 0.5, this.player.root.position.z).project(this.camera).x;
       // Übung mit eigener Bildschleife; solange sie lädt (oder fehlt), steht der Trainer ruhig
@@ -882,6 +906,10 @@ export class ArenaThree {
     if (sourcePose) this.player.root.rotation.y = 0;
     const follows = sourcePose && !!joints && this.player.follow(joints, aspect, !!frame.worldPose, frame.demo, frame.v.mirror);
     // Sprünge: Weltkoordinaten sind hüftzentriert – die Sprunghöhe kommt aus dem Bild (Füße über ihrem Bodenstand)
+    if (follows && side) {
+      const dx = JOINTS.map((name) => (this.player!.joint(name, this.screen).x - this.player!.root.position.x) / near);
+      this.settle(this.spot.update({ stand: this.trainerHeight, bottom: 0, hipX: 0, left: -Math.min(...dx), right: Math.max(...dx) }, w, h, this.projectedHeight(new THREE.Vector3(0, 0, baseDepth), this.trainerHeight, h), frame.now), w, h, frame.now);
+    }
     if (follows) this.player.root.position.y += this.jump.update(frame.pose, frame.now);
     else this.jump.reset();
     this.player.root.visible = sourcePose ? follows : flex !== null && !filmed;
@@ -908,7 +936,8 @@ export class ArenaThree {
       const sample = this.trail[i];
       ghost.root.visible = !!sample && frame.now - sample.at < 420;
       if (!sample) return;
-      ghost.root.position.set(playerPoint.x - (i + 1) * 0.146, 0, baseDepth - (i + 1) * 0.12);
+      ghost.root.scale.setScalar(near);
+      ghost.root.position.set(playerPoint.x - (i + 1) * 0.146, 0, playerZ - (i + 1) * 0.12);
       ghost.root.rotation.y = this.player!.root.rotation.y;
       if (sample.joints) ghost.follow(sample.joints, aspect, sample.metric, frame.demo);
       else ghost.pose(sample.flex);
@@ -920,7 +949,7 @@ export class ArenaThree {
     compositeArena(ctx, this.renderer.domElement);
     if (frame.mode === "skelett" && this.player.root.visible) this.drawRigSkeleton(ctx, this.player, w, h);
     // Hologramm genau so groß wie eine Person mit Trainergröße an der Spielerposition im Raum
-    if (filmed) this.drawCameraPlayer(ctx, frame, playerX * w, playerY * h, this.projectedHeight(this.player.root.position, this.trainerHeight, h), calm);
+    if (filmed) this.drawCameraPlayer(ctx, frame, playerY * h, this.projectedHeight(new THREE.Vector3(playerPoint.x, 0, baseDepth), this.trainerHeight, h), calm);
     else this.cameraTrail = [];
     ctx.canvas.dataset.arena = frame.room;
     ctx.canvas.dataset.arenaLight = frame.room === "loft" && frame.studioRoom?.id === "core-studio" && this.environment.coreLightReady ? "core-hdr" : "studio";
@@ -994,21 +1023,28 @@ export class ArenaThree {
     ctx.restore();
   }
 
-  private drawCameraPlayer(ctx: CanvasRenderingContext2D, frame: ArenaFrame, x: number, y: number, height: number, calm: boolean): void {
+  private settle(s: { x: number; lower: number }, w: number, h: number, now: number): void {
+    this.spotAt = { x: s.x / w, lower: s.lower / h, at: now };
+  }
+
+  private drawCameraPlayer(ctx: CanvasRenderingContext2D, frame: ArenaFrame, y: number, height: number, calm: boolean): void {
     const { v, mask } = frame;
     const aspect = v.sw / v.sh;
     const pose = usablePose(frame.pose, v, { ox: 0, oy: 0, dw: aspect * height, dh: height });
     if (!pose) return;
     const feet = [pose[LM.LEFT_ANKLE]!, pose[LM.RIGHT_ANKLE]!].filter((p) => p.visibility >= 0.5);
     if (!feet.length) return;
-    const footX = feet.reduce((sum, p) => sum + (v.mirror ? 1 - p.x : p.x), 0) / feet.length;
-    const footY = Math.max(...feet.map((p) => p.y));
-    const seen = clamp(footY - pose[LM.NOSE]!.y + 0.065, 0.16, 1.1);
-    this.standSamples = [...this.standSamples.filter((s) => frame.now - s.at < STAND_WINDOW_MS), { at: frame.now, v: seen }];
-    const stand = Math.max(...this.standSamples.map((s) => s.v));
-    const dh = height / stand;
+    // in Bildhöhen der Quelle messen (Seitenverhältnis berücksichtigt), damit Liegen und Stehen gleich groß bleiben
+    const m = measurePerson(pose, (p) => [(v.mirror ? 1 - p.x : p.x) * aspect, p.y]);
+    if (!m) return;
+    const spot = this.spot.update(m, v.cw, v.ch, height, frame.now);
+    this.settle(spot, v.cw, v.ch, frame.now);
+    const dh = height / clamp(spot.stand, 0.16, 1.6);
     const dw = dh * aspect;
-    const fit = { ox: x - footX * dw, oy: y - footY * dh, dw, dh };
+    // Boden: Knöchel wie bisher, im Liegen der tiefste Punkt (Hände, Hüfte)
+    const footY = Math.max(...feet.map((p) => p.y));
+    const lying = Math.max(...[LM.LEFT_WRIST, LM.RIGHT_WRIST, LM.LEFT_HIP, LM.RIGHT_HIP, LM.LEFT_ELBOW, LM.RIGHT_ELBOW].map((i) => (pose[i]!.visibility >= 0.5 ? pose[i]!.y : 0)));
+    const fit = { ox: spot.x - (m.hipX / aspect) * dw, oy: y + spot.lower - Math.max(footY, lying) * dh, dw, dh };
     if (calm || !frame.running) this.cameraTrail = [];
     else {
       this.cameraTrail = this.cameraTrail.filter((sample) => frame.now - sample.at < 400);

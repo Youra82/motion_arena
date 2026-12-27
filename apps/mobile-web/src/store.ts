@@ -33,6 +33,7 @@ import {
 } from "./persist";
 import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
 import { unlockAudio } from "./audio";
+import type { SideSwitch } from "./program/sides";
 import { CUSTOM_MAX_STEPS, exerciseById } from "./program/catalog";
 
 /** Hauptbereiche (untere Navigation), Programm-Seiten, Live-Training und Ergebnis. */
@@ -107,8 +108,8 @@ export interface GuidedView {
   moveMs: number;
   /** Satz läuft gerade (Bewegungszeit zählt weiter) */
   moving: boolean;
-  /** Einseitige Übung, zweite Hälfte des Satzes: Trainer zeigt die andere Seite (gespiegelt) */
-  mirror?: boolean;
+  /** Einseitige Übung: wann der Trainer im Satz die andere Seite zeigt (gespiegelt) */
+  side?: SideSwitch;
 }
 
 export interface Hud {
