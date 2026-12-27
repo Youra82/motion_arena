@@ -349,3 +349,13 @@
   box-shadow: 0 0 0 10px var(--surface), 0 40px 0 10px var(--surface);
 }
 
+/* ---------- Daten & Datenschutz ---------- */
+.privacy-list {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
+  padding-left: 20px;
+}
+.privacy-list li::marker {
+  color: var(--motion);
+}

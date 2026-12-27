@@ -556,16 +556,20 @@ motion_arena/
 
 - Kamerabilder werden **im Browser auf dem Gerät** verarbeitet und nicht gespeichert. Nichts davon verlässt
   das Gerät (Browsertest mit Netzwerkmitschnitt).
-- **Trainingsverlauf und Einstellungen** liegen nur im Speicher des Browsers (localStorage) und werden nie gesendet;
-  im Profil löschbar.
+  Das Mikrofon wird nie angefordert.
+- **Trainingsverlauf, Programm (mit den Antworten auf die Planungsfragen, auch zu Beschwerden), eigene und angefangene
+  Trainings, Sprache und Einstellungen** liegen nur im Speicher des Browsers (localStorage) und werden nie gesendet.
+  Verlauf im Profil löschbar, Programm durch Wischen, alles zusammen über die Website-Daten des Browsers.
 - Modelle und WASM werden vom eigenen Server ausgeliefert, nicht von einem CDN. Auf GitHub Pages liefert GitHub
-  nur die statischen Dateien aus – es gibt kein Backend, keine Anmeldung, keine Analyse-Tools.
+  nur die statischen Dateien aus und erhält dabei technische Daten wie die IP-Adresse ([Datenschutz bei GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
+  Es gibt kein Backend, keine Anmeldung, keine Werbung, keine Cookies, keine Analyse-Tools.
 - Nach der Installation hält ein Service Worker App und Modell auf dem Gerät vor; es werden dabei nur die
   App-Dateien selbst gespeichert, keine Kamerabilder oder Ergebnisse.
 - **MediaPipe-Telemetrie blockiert:** `@mediapipe/tasks-vision` 1.2.3 versucht beim Schließen, Nutzungsmetriken an
   `odml.pa.googleapis.com` zu senden. Eine **Content-Security-Policy** ([`vite.config.ts`](apps/mobile-web/vite.config.ts))
   erlaubt nur Verbindungen zum eigenen Server und blockiert das. Ein Browsertest zeichnet den gesamten Netzwerkverkehr
   auf (Start, Silhouette, Beenden) und schlägt fehl, sobald eine Anfrage das Gerät verlassen würde.
+- Dieselben Angaben stehen in der App in allen fünf Sprachen unter **Profil → Daten & Datenschutz**.
 - „Posen aufnehmen“ speichert nur Gelenkkoordinaten als Datei-Download auf dem Gerät.
 
 ---

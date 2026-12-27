@@ -158,26 +158,50 @@ function CameraSection() {
   );
 }
 
+/** Datum der letzten inhaltlichen Änderung an den Datenschutz-Angaben. */
+const PRIVACY_DATE = new Date(2026, 11, 27);
+
+/** Datenschutz: was die Kamera sieht, was auf dem Gerät liegt, was übertragen wird und wie man löscht. */
 function DataSection() {
   const count = useApp((s) => s.history.length);
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
   return (
     <>
-      <section className="card">
-        <p className="eyebrow">{tr("Verlauf")}</p>
-        <p className="muted">{tr("{count} {x} auf diesem Gerät gespeichert (höchstens die letzten 1000). Der Verlauf wird nicht hochgeladen.", { count, x: trn(count, "Training", "Trainings") })}</p>
+      <Block title={tr("Deine Kamera")}>
+        <p>{tr("Das Kamerabild wird nur auf diesem Gerät ausgewertet, um deine Haltung zu erkennen. Es wird nicht gespeichert und nicht übertragen. Das Mikrofon wird nie benutzt.")}</p>
+        <p className="muted small">{tr("Die Kamera läuft nur im Training. Die Erlaubnis kannst du jederzeit in den Einstellungen deines Geräts oder Browsers zurücknehmen.")}</p>
+      </Block>
+
+      <Block title={tr("Was gespeichert wird")}>
+        <p>{tr("Nur auf diesem Gerät, nichts davon wird hochgeladen:")}</p>
+        <ul className="privacy-list">
+          <li>{tr("Trainingsverlauf: Datum, Wiederholungen, Punkte und Bewertung – {count} {x}, höchstens die letzten 1000", { count, x: trn(count, "Training", "Trainings") })}</li>
+          <li>{tr("Dein Programm mit deinen Antworten, zum Beispiel Ziel und Beschwerden")}</li>
+          <li>{tr("Selbst gebaute und angefangene Trainings")}</li>
+          <li>{tr("Sprache und Einstellungen")}</li>
+          <li>{tr("Körperpunkte nur dann, wenn du sie im Training selbst als Datei aufnimmst")}</li>
+        </ul>
         {historySaveFailed && (
           <p className="error-text" role="alert">{tr("Das letzte Training konnte nicht gespeichert werden (Speicher voll oder gesperrt) – es geht beim Schließen der App verloren.")}</p>
         )}
         {settingsSaveFailed && (
           <p className="error-text" role="alert">{tr("Einstellungen konnten nicht dauerhaft gespeichert werden – sie gelten nur bis zum Schließen der App.")}</p>
         )}
-      </section>
+      </Block>
+
+      <Block title={tr("Was übertragen wird")}>
+        <p>{tr("Kein Konto, keine Werbung, keine Cookies, keine Auswertung deiner Nutzung. Wenn die App geladen oder aktualisiert wird, kommen ihre Dateien von GitHub. Dabei erhält GitHub technische Daten wie deine IP-Adresse, aber nichts aus deinem Training.")}</p>
+        <a className="small" href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noreferrer">{tr("Datenschutz bei GitHub")}</a>
+      </Block>
+
+      <Block title={tr("Daten löschen")}>
+        <p>{tr("Den Trainingsverlauf löschst du im Profil unter „Fortschritt zurücksetzen“, dein Programm durch Wischen nach links. Alles auf einmal löschst du, indem du im Browser die Website-Daten von Motion Arena entfernst.")}</p>
+      </Block>
 
       <section className="card muted-card">
         <p className="eyebrow">{tr("Über")}</p>
-        <p className="muted small">{tr("Motion Arena {VERSION_LABEL}. Kamerabilder werden auf diesem Gerät verarbeitet und nicht gespeichert, nichts wird hochgeladen. Bewertungen sind Schätzungen aus dem Kamerabild und keine medizinische Beurteilung.", { VERSION_LABEL })}</p>
+        <p className="muted small">{tr("Motion Arena {VERSION_LABEL}. Bewertungen sind Schätzungen aus dem Kamerabild und keine medizinische Beurteilung. Stand der Datenschutz-Angaben: {date}.", { VERSION_LABEL, date: PRIVACY_DATE.toLocaleDateString(currentLang(), { day: "numeric", month: "long", year: "numeric" }) })}</p>
         <a className="small" href="https://github.com/Youra82/motion_arena" target="_blank" rel="noreferrer">{tr("Projekt auf GitHub")}</a>
       </section>
     </>
