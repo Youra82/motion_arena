@@ -92,7 +92,7 @@ const POOL_PLUS: Record<SlotKind, string[]> = {
   rumpf: ["leg-raise", "russian-twist", "bicycle-crunch", "sit-up", "side-plank-arm", "crunch", "hollow-hold", "air-bike", "reverse-crunch", "flutter-kicks", "scissor-legs", "v-up"],
   oberkoerper: ["pushup", "shoulder-tap", "wide-pushup", "close-pushup", "pike-pushup", "inchworm"],
   ganzkoerper: ["burpee", "pushup", "leg-raise"],
-  ausdauer: ["burpee", "jump-squat", "bear-crawl", "plank-jack"],
+  ausdauer: ["burpee", "jump-squat", "plank-jack"],
   mobilitaet: ["down-dog", "greatest-stretch"],
 };
 
@@ -135,7 +135,6 @@ const SWAP: Record<string, string[]> = {
   "pike-pushup": ["bird-dog", "arm-circles"],
   inchworm: ["bird-dog", "arm-circles"],
   "butt-kicks": ["step-jack", "high-knees"],
-  "bear-crawl": ["high-knees", "step-jack"],
   "plank-jack": ["step-jack", "high-knees"],
   "child-pose": ["cat-cow"],
   "hip-flexor": ["hip-circles", "cobra"],

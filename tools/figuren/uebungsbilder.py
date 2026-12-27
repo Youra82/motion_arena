@@ -29,7 +29,7 @@ BILDER = {
     "reverse-lunge": [6], "lateral-lunge": [6], "sumo-squat": [6], "single-leg-bridge": [56], "donkey-kick": [38],
     "fire-hydrant": [34], "standing-scale": [30], "superman": [28], "crunch": [0], "heel-touch": [70],
     "standing-crunch": [70], "hollow-hold": [0], "shoulder-tap": [40], "close-pushup": [4], "wide-pushup": [28],
-    "pike-pushup": [0], "inchworm": [28, 84], "butt-kicks": [20], "bear-crawl": [40], "plank-jack": [40],
+    "pike-pushup": [0], "inchworm": [28, 84], "butt-kicks": [20], "plank-jack": [40],
     "shadow-boxing": [94], "cobra": [74], "child-pose": [78], "hip-flexor": [54], "greatest-stretch": [74],
     "forward-fold": [110], "air-bike": [24], "reverse-crunch": [14], "flutter-kicks": [8], "scissor-legs": [8],
     "v-up": [42],

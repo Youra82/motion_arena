@@ -145,8 +145,6 @@ export const EXERCISES: Exercise[] = [
     cues: ["In die Hocke, Hände auf den Boden, Füße nach hinten springen", "Im Stütz kurz fest bleiben, dann Füße wieder nach vorn", "Aufrichten und mit den Armen über dem Kopf hochspringen"] }),
   ex({ id: "mountain-climber", name: "Bergsteiger", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { shoulder: true },
     cues: ["Hoher Stütz, Hände unter den Schultern", "Knie abwechselnd zügig zur Brust ziehen", "Hüfte bleibt tief, Rücken gerade"] }),
-  ex({ id: "bear-crawl", name: "Bärengang", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { shoulder: true },
-    cues: ["Vierfüßlerstand, Knie knapp über dem Boden", "Hand und gegenüberliegenden Fuß gleichzeitig versetzen", "Rücken flach halten – vor und zurück oder auf der Stelle"] }),
   ex({ id: "plank-jack", name: "Stütz-Hampelmann", area: "Kondition", measure: "time", tracked: false, quiet: false, strain: { shoulder: true, back: true, jump: true },
     cues: ["Hoher Stütz, Hände unter den Schultern", "Beine auseinander und wieder zusammen springen", "Hüfte bleibt auf einer Höhe, Bauch fest"] }),
   ex({ id: "skater-step", name: "Eisschnellläufer-Schritt", area: "Kondition", measure: "time", tracked: false, quiet: true, strain: { knee: true },
@@ -176,10 +174,10 @@ export const EXERCISES: Exercise[] = [
 const BY_ID = new Map(EXERCISES.map((e) => [e.id, e]));
 
 /**
- * Entfernte Übungen (ihre Vorlage arbeitete mit Gerät: Wand, Band, Hanteln). Gespeicherte Trainings
+ * Entfernte Übungen (Vorlage mit Gerät: Wand, Band, Hanteln; Bärengang: man krabbelt aus dem Kamerabild). Gespeicherte Trainings
  * laden ohne sie weiter, statt ganz verworfen zu werden.
  */
-export const REMOVED_IDS: ReadonlySet<string> = new Set(["wall-pushup", "chest-press", "lateral-raise", "scap-squeeze"]);
+export const REMOVED_IDS: ReadonlySet<string> = new Set(["wall-pushup", "chest-press", "lateral-raise", "scap-squeeze", "bear-crawl"]);
 
 /** Eigenes Training: jede Übung höchstens einmal – also so viele Schritte, wie es Übungen gibt. */
 export const CUSTOM_MAX_STEPS = EXERCISES.length;

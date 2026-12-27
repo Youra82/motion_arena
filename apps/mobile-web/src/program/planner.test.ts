@@ -102,7 +102,7 @@ describe("Programm-Planer", () => {
   it("fordernde Übungen kommen nur bei „Regelmäßig aktiv“ in den Plan und fallen bei Beschwerden weg", () => {
     const hard = ["pushup", "burpee", "jump-squat", "jump-lunge", "calf-raise", "sit-up", "bicycle-crunch", "russian-twist", "leg-raise", "prisoner-squat", "table-bridge", "side-plank-arm",
       "sumo-squat", "lateral-lunge", "single-leg-bridge", "standing-scale", "crunch", "hollow-hold", "air-bike", "reverse-crunch", "flutter-kicks", "scissor-legs", "v-up",
-      "shoulder-tap", "wide-pushup", "close-pushup", "pike-pushup", "inchworm", "bear-crawl", "plank-jack"];
+      "shoulder-tap", "wide-pushup", "close-pushup", "pike-pushup", "inchworm", "plank-jack"];
     const idsOf = (a: Answers) => {
       const p = createPlan(a);
       return new Set(Array.from({ length: totalSessions(p) }, (_, i) => sessionAt(p, i).steps.map((s) => s.exerciseId)).flat());

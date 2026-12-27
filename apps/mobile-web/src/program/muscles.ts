@@ -62,7 +62,6 @@ export const EXERCISE_MUSCLES: Record<string, { main: Muscle[]; assist?: Muscle[
   "burpee-light": { main: ["oberschenkel", "rumpf", "schulter"], assist: ["gesaess", "arm"] },
   burpee: { main: ["oberschenkel", "rumpf", "schulter"], assist: ["gesaess", "wade", "arm"] },
   "mountain-climber": { main: ["rumpf"], assist: ["schulter", "oberschenkel"] },
-  "bear-crawl": { main: ["schulter", "rumpf"], assist: ["oberschenkel"] },
   "plank-jack": { main: ["rumpf"], assist: ["schulter", "oberschenkel"] },
   "skater-step": { main: ["oberschenkel", "gesaess"], assist: ["wade"] },
   "shadow-boxing": { main: ["schulter", "arm"], assist: ["rumpf"] },
