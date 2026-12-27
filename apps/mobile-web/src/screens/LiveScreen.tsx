@@ -12,6 +12,7 @@ import { SHOW_DEMO } from "../demo-mode";
 import { hasLiveStage } from "../view-modes";
 import { GuidedRunner } from "../components/GuidedRunner";
 import { exerciseById } from "../program/catalog";
+import { tr } from "../i18n";
 
 export function LiveScreen() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -91,19 +92,19 @@ export function LiveScreen() {
   return (
     <div className={`live${arena ? " arena-live" : ""}`}>
       <video ref={videoRef} playsInline muted />
-      <canvas ref={canvasRef} aria-label="Live-Ansicht mit Körpererkennung" />
+      <canvas ref={canvasRef} aria-label={tr("Live-Ansicht mit Körpererkennung")} />
 
       <h1 className="sr-only">
-        {liveMode === "guided" ? `Live-Training ${guidedName ?? ""}`.trim() : "Live-Training Kniebeugen"}
+        {liveMode === "guided" ? tr("Live-Training {x}", { x: guidedName ?? "" }).trim() : tr("Live-Training Kniebeugen")}
       </h1>
       <div className="topbar">
-        <button className="icon-btn" aria-label="Training beenden" onClick={() => actions.finish(now())}>
+        <button className="icon-btn" aria-label={tr("Training beenden")} onClick={() => actions.finish(now())}>
           ✕
         </button>
-        {source === "demo" && <span className="chip chip-demo" title="Synthetische Bewegungsdaten, keine Kamera">DEMO</span>}
+        {source === "demo" && <span className="chip chip-demo" title={tr("Synthetische Bewegungsdaten, keine Kamera")}>DEMO</span>}
         <div className="spacer" />
         {engineStatus === "running" && <QualityChip view={view} />}
-        {engineStatus === "running" && <span className="chip muted" title="Bilder pro Sekunde der Körpererkennung">{hud.fps} fps</span>}
+        {engineStatus === "running" && <span className="chip muted" title={tr("Bilder pro Sekunde der Körpererkennung")}>{tr("{fps} fps", { fps: hud.fps })}</span>}
       </div>
 
       <StagePicker />
@@ -113,9 +114,7 @@ export function LiveScreen() {
         arena={arena}
         collapsible
         bannerAction={
-          <button className="btn btn-ghost" style={{ marginTop: 8, minHeight: 40 }} onClick={() => actions.recalibrate(now())}>
-            Neu kalibrieren
-          </button>
+          <button className="btn btn-ghost" style={{ marginTop: 8, minHeight: 40 }} onClick={() => actions.recalibrate(now())}>{tr("Neu kalibrieren")}</button>
         }
       />
 
@@ -123,11 +122,9 @@ export function LiveScreen() {
         <div className="overlay">
           <div className="panel" role="status">
             <div className="spinner" />
-            <h2>{engineStatus === "requesting-camera" ? "Kamera wird gestartet" : engineStatus === "loading-model" ? "Körpererkennung wird geladen" : "Raum wird vorbereitet"}</h2>
-            <p>{engineStatus === "requesting-camera" ? "Bitte den Kamerazugriff erlauben." : "Einmalig einige Sekunden."}</p>
-            <button className="btn btn-ghost" onClick={() => actions.home()}>
-              Abbrechen
-            </button>
+            <h2>{engineStatus === "requesting-camera" ? tr("Kamera wird gestartet") : engineStatus === "loading-model" ? tr("Körpererkennung wird geladen") : tr("Raum wird vorbereitet")}</h2>
+            <p>{engineStatus === "requesting-camera" ? tr("Bitte den Kamerazugriff erlauben.") : tr("Einmalig einige Sekunden.")}</p>
+            <button className="btn btn-ghost" onClick={() => actions.home()}>{tr("Abbrechen")}</button>
           </div>
         </div>
       )}
@@ -135,22 +132,16 @@ export function LiveScreen() {
       {engineStatus === "error" && error && (
         <div className="overlay">
           <div className="panel" role="alert">
-            <h2>{error.kind === "camera-denied" ? "Kein Kamerazugriff" : "Start nicht möglich"}</h2>
+            <h2>{error.kind === "camera-denied" ? tr("Kein Kamerazugriff") : tr("Start nicht möglich")}</h2>
             <p>{error.message}</p>
             {error.kind === "camera-denied" && (
-              <p>In den Browser-Einstellungen die Kamera für diese Seite erlauben und neu laden.</p>
+              <p>{tr("In den Browser-Einstellungen die Kamera für diese Seite erlauben und neu laden.")}</p>
             )}
-            <button className="btn btn-primary" onClick={() => actions.openLive(source, session.targetReps, liveMode)}>
-              Erneut versuchen
-            </button>
+            <button className="btn btn-primary" onClick={() => actions.openLive(source, session.targetReps, liveMode)}>{tr("Erneut versuchen")}</button>
             {SHOW_DEMO && (
-              <button className="btn" onClick={() => actions.openLive("demo", session.targetReps, liveMode)}>
-                Demo ohne Kamera
-              </button>
+              <button className="btn" onClick={() => actions.openLive("demo", session.targetReps, liveMode)}>{tr("Demo ohne Kamera")}</button>
             )}
-            <button className="btn btn-ghost" onClick={() => actions.home()}>
-              Zurück
-            </button>
+            <button className="btn btn-ghost" onClick={() => actions.home()}>{tr("Zurück")}</button>
           </div>
         </div>
       )}
@@ -158,25 +149,17 @@ export function LiveScreen() {
       {paused && stage === "training" && (
         <div className="overlay">
           <div className="panel">
-            <h2>Pausiert</h2>
-            <p>
-              {session.reps.length} von {session.targetReps} Wiederholungen · {session.points} Punkte
-            </p>
-            <button className="btn btn-primary" onClick={() => actions.resume(now())}>
-              Fortsetzen
-            </button>
-            <button className="btn" onClick={() => actions.recalibrate(now())}>
-              Neu kalibrieren
-            </button>
-            <button className="btn btn-ghost" onClick={() => actions.finish(now())}>
-              Training beenden
-            </button>
+            <h2>{tr("Pausiert")}</h2>
+            <p>{tr("{n} von {targetReps} Wiederholungen · {points} Punkte", { n: session.reps.length, targetReps: session.targetReps, points: session.points })}</p>
+            <button className="btn btn-primary" onClick={() => actions.resume(now())}>{tr("Fortsetzen")}</button>
+            <button className="btn" onClick={() => actions.recalibrate(now())}>{tr("Neu kalibrieren")}</button>
+            <button className="btn btn-ghost" onClick={() => actions.finish(now())}>{tr("Training beenden")}</button>
           </div>
         </div>
       )}
 
       {viewOpen && (
-        <Sheet title="Ansicht wählen" className="view-sheet" onClose={() => setViewOpen(false)}>
+        <Sheet title={tr("Ansicht wählen")} className="view-sheet" onClose={() => setViewOpen(false)}>
           <ViewGroups
             value={viewMode}
             onPick={(v) => {
@@ -184,13 +167,13 @@ export function LiveScreen() {
               setViewOpen(false);
             }}
             available={(v) => ({
-              disabled: VIEW_MODES.find((m) => m.id === v)!.needsCamera && source === "demo" ? "Im Demo-Modus nicht verfügbar" : undefined,
+              disabled: VIEW_MODES.find((m) => m.id === v)!.needsCamera && source === "demo" ? tr("Im Demo-Modus nicht verfügbar") : undefined,
             })}
           />
-          <section className="view-group" aria-label="Werkzeuge">
+          <section className="view-group" aria-label={tr("Werkzeuge")}>
             <h3>
-              Werkzeuge
-              <small>Nur Körperpunkte mit Zeitstempel, kein Kamerabild – Download als Datei beim Stoppen</small>
+              {tr("Werkzeuge")}
+              <small>{tr("Nur Körperpunkte mit Zeitstempel, kein Kamerabild – Download als Datei beim Stoppen")}</small>
             </h3>
             <button
               className="btn btn-ghost"
@@ -198,9 +181,7 @@ export function LiveScreen() {
                 toggleRecording();
                 setViewOpen(false);
               }}
-            >
-              ● Posen aufnehmen
-            </button>
+            >{tr("● Posen aufnehmen")}</button>
           </section>
         </Sheet>
       )}
@@ -209,25 +190,19 @@ export function LiveScreen() {
         {stage === "guided" && liveMode === "guided" && <GuidedRunner />}
         <div className="controls">
           <button className="btn view-btn" aria-haspopup="dialog" onClick={() => setViewOpen(true)}>
-            <small>Ansicht</small> {viewLabel(viewMode)}
+            <small>{tr("Ansicht")}</small> {viewLabel(viewMode)}
           </button>
           {stage === "training" && running && (
-            <button className="btn" onClick={() => actions.pause(now())}>
-              ❚❚ Pause
-            </button>
+            <button className="btn" onClick={() => actions.pause(now())}>{tr("❚❚ Pause")}</button>
           )}
           {(stage === "calibrating" || stage === "countdown") && calibration === null && (
-            <span className="muted" style={{ alignSelf: "center", flex: 1, fontSize: 13 }}>
-              Aufrecht und ruhig stehen – der ganze Körper muss sichtbar sein.
-            </span>
+            <span className="muted" style={{ alignSelf: "center", flex: 1, fontSize: 13 }}>{tr("Aufrecht und ruhig stehen – der ganze Körper muss sichtbar sein.")}</span>
           )}
           {recording && (
-            <button className="btn btn-ghost" onClick={toggleRecording} aria-pressed={true}>
-              ■ Aufnahme stoppen &amp; speichern ({recordedFrames})
-            </button>
+            <button className="btn btn-ghost" onClick={toggleRecording} aria-pressed={true}>{tr("■ Aufnahme stoppen & speichern ({recordedFrames})", { recordedFrames })}</button>
           )}
         </div>
-        {recording && <p className="small muted rec-note">Nur Körperpunkte, kein Kamerabild – Download als Datei beim Stoppen.</p>}
+        {recording && <p className="small muted rec-note">{tr("Nur Körperpunkte, kein Kamerabild – Download als Datei beim Stoppen.")}</p>}
       </div>
     </div>
   );

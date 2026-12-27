@@ -3,14 +3,16 @@ import { ICONS, Icon, MainLayout } from "../components/common";
 import { actions, useApp } from "../store";
 import { VERSION_LABEL } from "../version";
 import { FlowSwitches } from "../components/TrainingSettings";
+import { LANGS, changeLang, currentLang, tr, trn } from "../i18n";
 
-type Section = "training" | "progress" | "camera" | "data";
+type Section = "language" | "training" | "progress" | "camera" | "data";
 
 const TITLES: Record<Section, string> = {
-  training: "Training",
-  progress: "Fortschritt zurücksetzen",
-  camera: "Kamera & Erkennung",
-  data: "Daten & Datenschutz",
+  language: tr("Sprache"),
+  training: tr("Training"),
+  progress: tr("Fortschritt zurücksetzen"),
+  camera: tr("Kamera & Erkennung"),
+  data: tr("Daten & Datenschutz"),
 };
 
 /**
@@ -40,13 +42,14 @@ export function ProfileScreen() {
     return (
       <MainLayout className="profile">
         <div className="sub-head">
-          <button className="nx-icon-btn" aria-label="Zurück zum Profil" onClick={() => setSection(null)}>
+          <button className="nx-icon-btn" aria-label={tr("Zurück zum Profil")} onClick={() => setSection(null)}>
             <Icon d={ICONS.back} />
           </button>
           <h1 className="page-title" ref={headRef} tabIndex={-1}>
             {TITLES[section]}
           </h1>
         </div>
+        {section === "language" && <LanguageSection />}
         {section === "training" && (
           <section className="card training-settings">
             <FlowSwitches />
@@ -61,34 +64,31 @@ export function ProfileScreen() {
 
   return (
     <MainLayout className="profile">
-      <h1 className="page-title" ref={headRef} tabIndex={-1}>
-        Profil
-      </h1>
+      <h1 className="page-title" ref={headRef} tabIndex={-1}>{tr("Profil")}</h1>
       {(historySaveFailed || settingsSaveFailed) && (
-        <p className="error-text" role="alert">
-          Speichern auf diesem Gerät hat nicht geklappt – Details unter „Daten &amp; Datenschutz“.
-        </p>
+        <p className="error-text" role="alert">{tr("Speichern auf diesem Gerät hat nicht geklappt – Details unter „Daten & Datenschutz“.")}</p>
       )}
-      <ul className="group-list" aria-label="Einstellungen">
+      <ul className="group-list" aria-label={tr("Einstellungen")}>
+        <GroupRow icon={ICONS.globe} title={tr("Sprache")} value={LANGS.find((l) => l.id === currentLang())!.label} onClick={() => setSection("language")} />
         <GroupRow
           icon={ICONS.settings}
-          title="Training"
-          value={`${settings.autoFlow ? "Automatisch weiter" : "Von Hand weiter"} · Signaltöne ${settings.beeps ? "an" : "aus"}`}
+          title={tr("Training")}
+          value={`${settings.autoFlow ? tr("Automatisch weiter") : tr("Von Hand weiter")} · ${settings.beeps ? tr("Signaltöne an") : tr("Signaltöne aus")}`}
           onClick={() => setSection("training")}
         />
         <GroupRow
           icon={ICONS.restart}
-          title="Fortschritt zurücksetzen"
-          value={count ? `${count} ${count === 1 ? "Training" : "Trainings"} · ${history.reduce((t, e) => t + e.points, 0)} Punkte` : "Noch kein Training gespeichert"}
+          title={tr("Fortschritt zurücksetzen")}
+          value={count ? tr("{count} {x} · {points} Punkte", { count, x: trn(count, "Training", "Trainings"), points: history.reduce((t, e) => t + e.points, 0) }) : tr("Noch kein Training gespeichert")}
           onClick={() => setSection("progress")}
         />
         <GroupRow
           icon={ICONS.lens}
-          title="Kamera & Erkennung"
-          value={settings.modelVariant === "lite" ? "Schnell (lite)" : "Genauer (full)"}
+          title={tr("Kamera & Erkennung")}
+          value={settings.modelVariant === "lite" ? tr("Schnell (lite)") : tr("Genauer (full)")}
           onClick={() => setSection("camera")}
         />
-        <GroupRow icon={ICONS.lock} title="Daten & Datenschutz" value="Alles bleibt auf diesem Gerät" onClick={() => setSection("data")} />
+        <GroupRow icon={ICONS.lock} title={tr("Daten & Datenschutz")} value={tr("Alles bleibt auf diesem Gerät")} onClick={() => setSection("data")} />
       </ul>
       <p className="muted small profile-version">Motion Arena {VERSION_LABEL}</p>
     </MainLayout>
@@ -122,17 +122,37 @@ function Block({ title, note, children }: { title: string; note?: string; childr
   );
 }
 
+/** Sprache der App: jede steht in ihrer eigenen Sprache da. Nach dem Antippen lädt die App neu. */
+function LanguageSection() {
+  const [failed, setFailed] = useState(false);
+  return (
+    <>
+      <ul className="group-list" aria-label={tr("Sprache")}>
+        {LANGS.map((l) => (
+          <li key={l.id}>
+            <button className="group-row lang-row" lang={l.id} aria-pressed={l.id === currentLang()} onClick={() => l.id !== currentLang() && setFailed(!changeLang(l.id))}>
+              <span className="group-text">
+                <b>{l.label}</b>
+              </span>
+              {l.id === currentLang() && <Icon d={ICONS.check} size={20} className="lang-check" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {failed && (
+        <p className="error-text" role="alert">{tr("Einstellungen konnten nicht dauerhaft gespeichert werden – sie gelten nur bis zum Schließen der App.")}</p>
+      )}
+    </>
+  );
+}
+
 function CameraSection() {
   const settings = useApp((s) => s.settings);
   return (
-    <Block title="Erkennungsmodell" note="„Schnell“ läuft flüssig auf jedem Handy, „Genauer“ erkennt Gelenke etwas sicherer, braucht aber mehr Leistung.">
-      <div className="segmented" role="group" aria-label="Modell">
-        <button aria-pressed={settings.modelVariant === "lite"} onClick={() => actions.updateSettings({ modelVariant: "lite" })}>
-          Schnell (lite)
-        </button>
-        <button aria-pressed={settings.modelVariant === "full"} onClick={() => actions.updateSettings({ modelVariant: "full" })}>
-          Genauer (full)
-        </button>
+    <Block title={tr("Erkennungsmodell")} note={tr("„Schnell“ läuft flüssig auf jedem Handy, „Genauer“ erkennt Gelenke etwas sicherer, braucht aber mehr Leistung.")}>
+      <div className="segmented" role="group" aria-label={tr("Modell")}>
+        <button aria-pressed={settings.modelVariant === "lite"} onClick={() => actions.updateSettings({ modelVariant: "lite" })}>{tr("Schnell (lite)")}</button>
+        <button aria-pressed={settings.modelVariant === "full"} onClick={() => actions.updateSettings({ modelVariant: "full" })}>{tr("Genauer (full)")}</button>
       </div>
     </Block>
   );
@@ -145,34 +165,20 @@ function DataSection() {
   return (
     <>
       <section className="card">
-        <p className="eyebrow">Verlauf</p>
-        <p className="muted">
-          {count} {count === 1 ? "Training" : "Trainings"} auf diesem Gerät gespeichert (höchstens die letzten 1000). Der
-          Verlauf wird nicht hochgeladen.
-        </p>
+        <p className="eyebrow">{tr("Verlauf")}</p>
+        <p className="muted">{tr("{count} {x} auf diesem Gerät gespeichert (höchstens die letzten 1000). Der Verlauf wird nicht hochgeladen.", { count, x: trn(count, "Training", "Trainings") })}</p>
         {historySaveFailed && (
-          <p className="error-text" role="alert">
-            Das letzte Training konnte nicht gespeichert werden (Speicher voll oder gesperrt) – es geht beim Schließen
-            der App verloren.
-          </p>
+          <p className="error-text" role="alert">{tr("Das letzte Training konnte nicht gespeichert werden (Speicher voll oder gesperrt) – es geht beim Schließen der App verloren.")}</p>
         )}
         {settingsSaveFailed && (
-          <p className="error-text" role="alert">
-            Einstellungen konnten nicht dauerhaft gespeichert werden – sie gelten nur bis zum Schließen der App.
-          </p>
+          <p className="error-text" role="alert">{tr("Einstellungen konnten nicht dauerhaft gespeichert werden – sie gelten nur bis zum Schließen der App.")}</p>
         )}
       </section>
 
       <section className="card muted-card">
-        <p className="eyebrow">Über</p>
-        <p className="muted small">
-          Motion Arena {VERSION_LABEL}. Kamerabilder werden auf diesem Gerät verarbeitet und nicht gespeichert, nichts wird
-          hochgeladen. Bewertungen sind
-          Schätzungen aus dem Kamerabild und keine medizinische Beurteilung.
-        </p>
-        <a className="small" href="https://github.com/Youra82/motion_arena" target="_blank" rel="noreferrer">
-          Projekt auf GitHub
-        </a>
+        <p className="eyebrow">{tr("Über")}</p>
+        <p className="muted small">{tr("Motion Arena {VERSION_LABEL}. Kamerabilder werden auf diesem Gerät verarbeitet und nicht gespeichert, nichts wird hochgeladen. Bewertungen sind Schätzungen aus dem Kamerabild und keine medizinische Beurteilung.", { VERSION_LABEL })}</p>
+        <a className="small" href="https://github.com/Youra82/motion_arena" target="_blank" rel="noreferrer">{tr("Projekt auf GitHub")}</a>
       </section>
     </>
   );
@@ -198,33 +204,27 @@ function ProgressReset() {
     <section className="card">
       <p ref={dataRef} tabIndex={-1} role="status">
         {count === 0
-          ? "Dein Fortschritt steht auf null."
-          : `Setzt ${count === 1 ? "dein Training" : `deine ${count} Trainings`} mit Wiederholungen, Punkten, Serie und Challenge auf null.`}
+          ? tr("Dein Fortschritt steht auf null.")
+          : count === 1
+              ? tr("Setzt dein Training mit Wiederholungen, Punkten, Serie und Challenge auf null.")
+              : tr("Setzt deine {count} Trainings mit Wiederholungen, Punkten, Serie und Challenge auf null.", { count })}
       </p>
-      <p className="muted small">Dein Programm, dein eigenes Training und deine Einstellungen bleiben erhalten.</p>
+      <p className="muted small">{tr("Dein Programm, dein eigenes Training und deine Einstellungen bleiben erhalten.")}</p>
       {deleteFailed && (
-        <p className="error-text" role="alert">
-          Das hat nicht geklappt – der Browser verweigert den Zugriff auf den Speicher. Bitte erneut versuchen.
-        </p>
+        <p className="error-text" role="alert">{tr("Das hat nicht geklappt – der Browser verweigert den Zugriff auf den Speicher. Bitte erneut versuchen.")}</p>
       )}
       {!confirm ? (
-        <button ref={openRef} className="btn btn-danger" disabled={count === 0} onClick={() => setConfirm(true)}>
-          Fortschritt zurücksetzen
-        </button>
+        <button ref={openRef} className="btn btn-danger" disabled={count === 0} onClick={() => setConfirm(true)}>{tr("Fortschritt zurücksetzen")}</button>
       ) : (
-        <div className="actions" role="group" aria-label="Zurücksetzen bestätigen">
+        <div className="actions" role="group" aria-label={tr("Zurücksetzen bestätigen")}>
           <button
             className="btn btn-danger"
             onClick={() => {
               setDeleteFailed(!actions.clearHistory());
               setConfirm(false);
             }}
-          >
-            Ja, endgültig zurücksetzen
-          </button>
-          <button ref={cancelRef} className="btn btn-ghost" onClick={() => setConfirm(false)}>
-            Abbrechen
-          </button>
+          >{tr("Ja, endgültig zurücksetzen")}</button>
+          <button ref={cancelRef} className="btn btn-ghost" onClick={() => setConfirm(false)}>{tr("Abbrechen")}</button>
         </div>
       )}
     </section>

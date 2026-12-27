@@ -6,16 +6,17 @@ import { actions, useApp } from "../store";
 import { createPlan, sessionAt, type Answers } from "../program/planner";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
+import { tr } from "../i18n";
 
 /** Fertige Programme – gleiche Planer-Logik, nur mit vorgegebenen Antworten. Bild: Max bei einer Übung des Programms. */
 export const PRESETS: Array<{ id: string; name: string; text: string; answers: Answers }> = [
-  { id: "kraft-start", name: "Kraft-Start", text: "Ganzkörper für Einsteiger",
+  { id: "kraft-start", name: "Kraft-Start", text: tr("Ganzkörper für Einsteiger"),
     answers: { goal: "kraft", level: "neu", days: 3, minutes: 20, focus: ["ganzkoerper"], pain: "keine" } },
-  { id: "ruecken", name: "Rücken entlasten", text: "Rumpf stärken, Rücken schonen",
+  { id: "ruecken", name: "Rücken entlasten", text: tr("Rumpf stärken, Rücken schonen"),
     answers: { goal: "beweglich", level: "neu", days: 4, minutes: 10, focus: ["rumpf"], pain: "ruecken" } },
-  { id: "beine-po", name: "Beine & Po", text: "Kniebeugen und Ausfallschritte",
+  { id: "beine-po", name: "Beine & Po", text: tr("Kniebeugen und Ausfallschritte"),
     answers: { goal: "kraft", level: "manchmal", days: 3, minutes: 30, focus: ["beine"], pain: "keine" } },
-  { id: "puls", name: "Puls & Power", text: "Kurz, schweißtreibend",
+  { id: "puls", name: "Puls & Power", text: tr("Kurz, schweißtreibend"),
     answers: { goal: "ausdauer", level: "manchmal", days: 4, minutes: 20, focus: ["ganzkoerper"], pain: "keine" } },
 ];
 
@@ -36,25 +37,25 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
   return (
     <MainLayout className="nx-programs">
       <header>
-        <h1 className="page-title">Training</h1>
-        <p className="muted">Ein Programm plant deine Wochen – du trainierst nur noch.</p>
+        <h1 className="page-title">{tr("Training")}</h1>
+        <p className="muted">{tr("Ein Programm plant deine Wochen – du trainierst nur noch.")}</p>
       </header>
 
       {view && (
         <div>
-          <SwipeToDelete label={`Programm ${view.name} löschen`} onDelete={() => actions.removeProgram()}>
+          <SwipeToDelete label={tr("Programm {name} löschen", { name: view.name })} onDelete={() => actions.removeProgram()}>
             <button className="nx-active" onClick={() => actions.navigate("program")}>
               <span className="nx-active-ring" style={{ ["--p" as string]: `${Math.round((view.done / view.total) * 100)}` }} aria-hidden="true" />
               <span>
-                <small>Aktiv</small>
+                <small>{tr("Aktiv")}</small>
                 <b>
-                  {view.name} · {view.finished ? "geschafft" : `Woche ${view.week} von ${view.plan.weeks}`}
+                  {view.name} · {view.finished ? tr("geschafft") : tr("Woche {week} von {weeks}", { week: view.week, weeks: view.plan.weeks })}
                 </b>
               </span>
-              <span className="nx-resume-go">Öffnen</span>
+              <span className="nx-resume-go">{tr("Öffnen")}</span>
             </button>
           </SwipeToDelete>
-          <p className="swipe-hint">Zum Löschen nach links wischen</p>
+          <p className="swipe-hint">{tr("Zum Löschen nach links wischen")}</p>
         </div>
       )}
 
@@ -62,23 +63,23 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
         <img className="nx-plan-hero-bg" src={backdrop} alt="" />
         <img className="nx-plan-hero-trainer" src={trainerPhoto(trainer.id)} alt="" />
         <span className="nx-plan-hero-text">
-          <span className="nx-badge">Empfohlen</span>
-          <b>Für mich planen</b>
-          <span>6 kurze Fragen – {trainer.name} baut dir ein Programm passend zu Ziel, Zeit und Körper.</span>
-          <span className="nx-plan-hero-go">Los, 1 Minute ›</span>
+          <span className="nx-badge">{tr("Empfohlen")}</span>
+          <b>{tr("Für mich planen")}</b>
+          <span>{tr("6 kurze Fragen – {name} baut dir ein Programm passend zu Ziel, Zeit und Körper.", { name: trainer.name })}</span>
+          <span className="nx-plan-hero-go">{tr("Los, 1 Minute ›")}</span>
         </span>
       </button>
 
       <div className="nx-actions">
         <button className="nx-action" onClick={() => actions.navigate("builder")}>
           <Icon d={ICONS.blocks} />
-          <b>Selbst bauen</b>
-          <span>Übungen wählen, Zeit wird mitgerechnet</span>
+          <b>{tr("Selbst bauen")}</b>
+          <span>{tr("Übungen wählen, Zeit wird mitgerechnet")}</span>
         </button>
         <button className="nx-action" onClick={onPresets}>
           <Icon d={ICONS.list} />
-          <b>Fertig wählen</b>
-          <span>{PRESETS.length} bewährte Programme für typische Ziele</span>
+          <b>{tr("Fertig wählen")}</b>
+          <span>{tr("{n} bewährte Programme für typische Ziele", { n: PRESETS.length })}</span>
         </button>
       </div>
     </MainLayout>
@@ -89,8 +90,8 @@ function ProgramsMenu({ onPresets }: { onPresets: () => void }) {
 function PresetsPage({ onBack }: { onBack: () => void }) {
   return (
     <MainLayout className="nx-programs">
-      <SubHead title="Fertige Programme" onBack={onBack} backLabel="Zurück zu Training" />
-      <p className="muted">Bewährte Programme für typische Ziele – antippen, und es geht los.</p>
+      <SubHead title={tr("Fertige Programme")} onBack={onBack} backLabel={tr("Zurück zu Training")} />
+      <p className="muted">{tr("Bewährte Programme für typische Ziele – antippen, und es geht los.")}</p>
       <div className="preset-list">
         {PRESETS.map((p) => {
           const plan = createPlan(p.answers);
@@ -103,17 +104,15 @@ function PresetsPage({ onBack }: { onBack: () => void }) {
                 actions.createProgram(p.answers, p.name);
                 actions.navigate("program");
               }}
-              aria-label={`${p.name}: ${plan.weeks} Wochen, ${plan.weekdays.length} Mal pro Woche, ${first.minutes} Minuten – auswählen`}
+              aria-label={tr("{name}: {weeks} Wochen, {n} Mal pro Woche, {minutes} Minuten – auswählen", { name: tr(p.name), weeks: plan.weeks, n: plan.weekdays.length, minutes: first.minutes })}
             >
               <span className="nx-preset-img">
                 <img src={`${import.meta.env.BASE_URL}menu/programme/${p.id}.webp`} alt="" />
               </span>
               <span className="preset-text">
-                <b>{p.name}</b>
+                <b>{tr(p.name)}</b>
                 <span>{p.text}</span>
-                <span className="nx-preset-meta">
-                  {plan.weeks} Wo · {plan.weekdays.length}× · {first.minutes} Min
-                </span>
+                <span className="nx-preset-meta">{tr("{weeks} Wo · {n}× · {minutes} Min", { weeks: plan.weeks, n: plan.weekdays.length, minutes: first.minutes })}</span>
               </span>
               <Icon d={ICONS.next} size={18} className="group-go" />
             </button>

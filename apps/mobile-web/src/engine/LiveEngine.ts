@@ -22,6 +22,7 @@ import { DemoSource } from "./demo";
 // MediaPipe erst beim Kameratraining laden (Start und Demo bleiben schlank).
 import type { PoseDetector } from "./landmarker";
 import { Recorder } from "./recorder";
+import { tr } from "../i18n";
 
 const HUD_INTERVAL_MS = 100;
 const COUNTDOWN_S = 3;
@@ -108,14 +109,14 @@ export class LiveEngine {
           det = new Detector();
         } catch (e) {
           if (e === CANCELLED || this.stopped) throw CANCELLED;
-          throw { kind: "model-failed", message: `Pose-Erkennung konnte nicht geladen werden (${String(e)}).` } satisfies EngineError;
+          throw { kind: "model-failed", message: tr("Pose-Erkennung konnte nicht geladen werden ({String}).", { String: String(e) }) } satisfies EngineError;
         }
         this.detector = det;
         try {
           await det.init(useApp.getState().modelVariant);
         } catch (e) {
           if (this.stopped) throw CANCELLED;
-          throw { kind: "model-failed", message: `Pose-Modell konnte nicht geladen werden (${String(e)}).` } satisfies EngineError;
+          throw { kind: "model-failed", message: tr("Pose-Modell konnte nicht geladen werden ({String}).", { String: String(e) }) } satisfies EngineError;
         }
         // Wurde inzwischen abgebrochen, hat det.close() das spät geladene Modell bereits geschlossen.
         if (this.stopped) throw CANCELLED;
@@ -152,7 +153,7 @@ export class LiveEngine {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       throw {
         kind: "insecure-context",
-        message: "Kamera nur über HTTPS oder localhost verfügbar. Auf dem Handy mit „pnpm dev:phone“ starten.",
+        message: tr("Kamera nur über HTTPS oder localhost verfügbar. Auf dem Handy mit „pnpm dev:phone“ starten."),
       } satisfies EngineError;
     }
     useApp.setState({ engineStatus: "requesting-camera" });
@@ -165,12 +166,12 @@ export class LiveEngine {
     } catch (e) {
       const name = (e as DOMException)?.name;
       if (name === "NotAllowedError" || name === "SecurityError")
-        throw { kind: "camera-denied", message: "Kamerazugriff wurde verweigert." } satisfies EngineError;
+        throw { kind: "camera-denied", message: tr("Kamerazugriff wurde verweigert.") } satisfies EngineError;
       if (name === "NotFoundError" || name === "OverconstrainedError")
-        throw { kind: "no-camera", message: "Keine passende Kamera gefunden." } satisfies EngineError;
+        throw { kind: "no-camera", message: tr("Keine passende Kamera gefunden.") } satisfies EngineError;
       if (name === "NotReadableError")
-        throw { kind: "camera-busy", message: "Kamera wird von einer anderen App benutzt." } satisfies EngineError;
-      throw { kind: "unknown", message: `Kamera-Fehler: ${String(e)}` } satisfies EngineError;
+        throw { kind: "camera-busy", message: tr("Kamera wird von einer anderen App benutzt.") } satisfies EngineError;
+      throw { kind: "unknown", message: tr("Kamera-Fehler: {String}", { String: String(e) }) } satisfies EngineError;
     }
     if (this.stopped) {
       // Während des Wartens auf die Freigabe beendet: nur die eigenen Tracks stoppen,
@@ -183,7 +184,7 @@ export class LiveEngine {
     // Nur die Frontkamera spiegeln (facingMode ist nur ein Wunsch; Desktop-Webcams melden oft nichts).
     this.mirror = track?.getSettings?.().facingMode !== "environment";
     track?.addEventListener?.("ended", () =>
-      this.fail({ kind: "camera-ended", message: "Die Kamera wurde getrennt oder von einer anderen App übernommen." }),
+      this.fail({ kind: "camera-ended", message: tr("Die Kamera wurde getrennt oder von einer anderen App übernommen.") }),
     );
     this.video.srcObject = stream;
     this.video.muted = true;
@@ -225,7 +226,7 @@ export class LiveEngine {
       }
       this.tick(now);
     } catch (e) {
-      this.fail({ kind: "unknown", message: `Fehler in der Bewegungserkennung: ${String(e)}` });
+      this.fail({ kind: "unknown", message: tr("Fehler in der Bewegungserkennung: {String}", { String: String(e) }) });
       return;
     }
     if (this.stopped) return;
@@ -264,7 +265,7 @@ export class LiveEngine {
       if (this.recorder.full) {
         // Limit erreicht: sofort sichern statt beim nächsten Start zu überschreiben.
         this.exportRecording();
-        showFeedback("Aufnahme voll – als Datei gespeichert", "info");
+        showFeedback(tr("Aufnahme voll – als Datei gespeichert"), "info");
       } else if (this.recorder.count % 15 === 0) useApp.setState({ recordedFrames: this.recorder.count });
     }
 
@@ -368,7 +369,7 @@ export class LiveEngine {
     try {
       this.render(performance.now());
     } catch (e) {
-      this.fail({ kind: "unknown", message: `Fehler in der Darstellung: ${String(e)}` });
+      this.fail({ kind: "unknown", message: tr("Fehler in der Darstellung: {String}", { String: String(e) }) });
       return;
     }
     this.renderRaf = requestAnimationFrame(this.renderLoop);
@@ -474,16 +475,16 @@ export class LiveEngine {
         this.repFlashAt = now;
         const last = after.reps[after.reps.length - 1];
         if (last) {
-          const combo = last.comboAfter > 1 ? ` · Combo ×${last.comboAfter}` : "";
-          showFeedback(`+${last.points} · ${last.score.feedback[0] ?? ""}${combo}`, last.score.total >= 70 ? "good" : "info");
+          const combo = last.comboAfter > 1 ? tr(" · Combo ×{comboAfter}", { comboAfter: last.comboAfter }) : "";
+          showFeedback(`+${last.points} · ${tr(last.score.feedback[0] ?? "")}${combo}`, last.score.total >= 70 ? "good" : "info");
         }
-      } else if (e.type === "shallow") showFeedback("Zu flach – nicht gezählt", "info");
-      else if (e.type === "too-fast") showFeedback("Zu schnell – nicht gezählt", "info");
-      else if (e.type === "tracking-lost") showFeedback("Körper nicht sicher erkannt – keine Wertung", "warn");
-      else if (e.type === "tracking-restored") showFeedback("Wieder erkannt – kurz aufrecht stehen", "info");
+      } else if (e.type === "shallow") showFeedback(tr("Zu flach – nicht gezählt"), "info");
+      else if (e.type === "too-fast") showFeedback(tr("Zu schnell – nicht gezählt"), "info");
+      else if (e.type === "tracking-lost") showFeedback(tr("Körper nicht sicher erkannt – keine Wertung"), "warn");
+      else if (e.type === "tracking-restored") showFeedback(tr("Wieder erkannt – kurz aufrecht stehen"), "info");
     }
     if (after.reps.length >= after.targetReps && after.status === "running" && this.goalTimer === null) {
-      showFeedback("Ziel erreicht!", "good");
+      showFeedback(tr("Ziel erreicht!"), "good");
       const runId = this.runId;
       this.goalTimer = setTimeout(() => {
         this.goalTimer = null;

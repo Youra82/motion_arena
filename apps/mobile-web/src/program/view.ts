@@ -1,10 +1,11 @@
 /** Anzeige-Werte eines gespeicherten Programms (für Startseite und Programm-Seite). */
 import type { StoredProgram } from "../persist";
+import { tr } from "../i18n";
 import { createPlan, positionOf, sessionAt, stepSeconds, totalSessions, type Plan, type Session, type Weekday } from "./planner";
 
 export interface WeekEntry {
   index: number;
-  weekday: Weekday;
+  weekday: string;
   title: string;
   minutes: number;
   exercises: number;
@@ -42,8 +43,8 @@ export function programView(p: StoredProgram): ProgramView {
     const s = sessionAt(plan, index, p.level);
     return {
       index,
-      weekday,
-      title: s.title,
+      weekday: tr(weekday),
+      title: tr(s.title),
       minutes: s.minutes,
       exercises: s.steps.length,
       status: index < done ? "done" : index === done && !finished ? "next" : "open",
@@ -56,15 +57,16 @@ export function programView(p: StoredProgram): ProgramView {
   };
   const vols = Array.from({ length: plan.weeks }, (_, i) => volume(i + 1));
   const max = Math.max(...vols, 1);
+  const next = sessionAt(plan, nextIndex, p.level);
   return {
     plan,
-    name: p.name ?? plan.name,
+    name: tr(p.name ?? plan.name),
     total,
     done,
     finished,
     week: pos.week,
     dayInWeek: pos.slot + 1,
-    next: sessionAt(plan, nextIndex, p.level),
+    next: { ...next, title: tr(next.title) },
     nextWeekday: pos.weekday,
     thisWeek,
     doneThisWeek: Math.max(0, Math.min(per, done - weekStart)),

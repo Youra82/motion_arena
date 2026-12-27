@@ -5,6 +5,7 @@
  * sich speichern, wiederherstellen und testen lässt. Eine Einheit wird erst beim Abrufen aus Woche, Phase und
  * Anpassung („zu schwer / zu leicht“) berechnet; gespeichert werden nur Antworten und Fortschritt.
  */
+import { tr } from "../i18n";
 import { EXERCISES, exerciseById, type Exercise, type Strain } from "./catalog";
 
 export type Goal = "alltag" | "kraft" | "ausdauer" | "beweglich";
@@ -55,18 +56,19 @@ export interface Plan {
 export type SlotKind = Focus | "ausdauer" | "mobilitaet";
 
 export const GOAL_LABEL: Record<Goal, string> = {
-  alltag: "Fitter im Alltag",
-  kraft: "Kraft & Muskeln",
-  ausdauer: "Abnehmen & Ausdauer",
-  beweglich: "Beweglich & schmerzfrei",
+  alltag: tr("Fitter im Alltag"),
+  kraft: tr("Kraft & Muskeln"),
+  ausdauer: tr("Abnehmen & Ausdauer"),
+  beweglich: tr("Beweglich & schmerzfrei"),
 };
-export const LEVEL_LABEL: Record<Level, string> = { neu: "Neu dabei", manchmal: "Ab und zu aktiv", regel: "Regelmäßig aktiv" };
-export const FOCUS_LABEL: Record<Focus, string> = { beine: "Beine & Po", rumpf: "Rumpf & Bauch", oberkoerper: "Oberkörper & Arme", ganzkoerper: "Ganzkörper" };
-export const PAIN_LABEL: Record<Pain, string> = { keine: "Keine", knie: "Knie", ruecken: "Rücken", schultern: "Schultern" };
-export const SLOT_LABEL: Record<SlotKind, string> = { ...FOCUS_LABEL, ausdauer: "Puls & Ausdauer", mobilitaet: "Beweglichkeit" };
-export const SLOT_SHORT: Record<SlotKind, string> = { beine: "Beine", rumpf: "Rumpf", oberkoerper: "Arme", ganzkoerper: "Ganz", ausdauer: "Puls", mobilitaet: "Mobil" };
+export const LEVEL_LABEL: Record<Level, string> = { neu: tr("Neu dabei"), manchmal: tr("Ab und zu aktiv"), regel: tr("Regelmäßig aktiv") };
+export const FOCUS_LABEL: Record<Focus, string> = { beine: tr("Beine & Po"), rumpf: tr("Rumpf & Bauch"), oberkoerper: tr("Oberkörper & Arme"), ganzkoerper: tr("Ganzkörper") };
+export const PAIN_LABEL: Record<Pain, string> = { keine: tr("Keine"), knie: tr("Knie"), ruecken: tr("Rücken"), schultern: tr("Schultern") };
+/** Titel der Einheiten – deutsch, weil sie mit dem laufenden Training gespeichert werden; übersetzt wird bei der Anzeige. */
+export const SLOT_LABEL: Record<SlotKind, string> = { beine: "Beine & Po", rumpf: "Rumpf & Bauch", oberkoerper: "Oberkörper & Arme", ganzkoerper: "Ganzkörper", ausdauer: "Puls & Ausdauer", mobilitaet: "Beweglichkeit" };
+export const SLOT_SHORT: Record<SlotKind, string> = { beine: tr("Beine"), rumpf: tr("Rumpf"), oberkoerper: tr("Arme"), ganzkoerper: tr("Ganz"), ausdauer: tr("Puls"), mobilitaet: tr("Mobil") };
 
-const PLAN_NAME: Record<Goal, string> = { alltag: "Alltags-Fit", kraft: "Kraft-Aufbau", ausdauer: "Puls & Power", beweglich: "Beweglich & frei" };
+const PLAN_NAME: Record<Goal, string> = { alltag: tr("Alltags-Fit"), kraft: tr("Kraft-Aufbau"), ausdauer: tr("Puls & Power"), beweglich: tr("Beweglich & frei") };
 
 export const WEEKDAYS_BY_DAYS: Record<Answers["days"], Weekday[]> = {
   2: ["Mo", "Do"],
@@ -181,7 +183,7 @@ export function phaseOf(plan: Plan, week: number): 0 | 1 | 2 {
   return week <= third ? 0 : week <= 2 * third ? 1 : 2;
 }
 
-export const PHASE_NAMES = ["Grundlage", "Aufbau", "Steigerung"] as const;
+export const PHASE_NAMES = [tr("Grundlage"), tr("Aufbau"), tr("Steigerung")] as const;
 
 export function phaseRanges(plan: Plan): Array<{ name: string; from: number; to: number }> {
   const out: Array<{ name: string; from: number; to: number }> = [];
@@ -287,24 +289,24 @@ export function explain(plan: Plan): string[] {
   const out: string[] = [];
   out.push(
     a.days <= 3
-      ? `${a.days} Tage pro Woche, immer mit Ruhetag dazwischen – Muskeln werden in der Pause stärker.`
-      : `${a.days} Tage pro Woche – an aufeinanderfolgenden Tagen trainierst du verschiedene Bereiche.`,
+      ? tr("{days} Tage pro Woche, immer mit Ruhetag dazwischen – Muskeln werden in der Pause stärker.", { days: a.days })
+      : tr("{days} Tage pro Woche – an aufeinanderfolgenden Tagen trainierst du verschiedene Bereiche.", { days: a.days }),
   );
   out.push(
     a.level === "neu"
-      ? `Ruhiger Einstieg: ${plan.weeks} Wochen, erst saubere Technik mit 2 Sätzen, ab der Aufbauphase 3 Sätze.`
-      : `Du bist schon aktiv – deshalb ab Woche 1 drei Sätze; alle ${Math.round(plan.weeks / 3)} Wochen wird es fordernder.`,
+      ? tr("Ruhiger Einstieg: {weeks} Wochen, erst saubere Technik mit 2 Sätzen, ab der Aufbauphase 3 Sätze.", { weeks: plan.weeks })
+      : tr("Du bist schon aktiv – deshalb ab Woche 1 drei Sätze; alle {weeks} Wochen wird es fordernder.", { weeks: Math.round(plan.weeks / 3) }),
   );
   if (a.pain !== "keine") {
     const removed = EXERCISES.filter((e) => !allowed(e, a.pain)).map((e) => e.name);
-    out.push(`Wegen ${PAIN_LABEL[a.pain]}: ohne ${removed.slice(0, 3).join(", ")} – dafür schonende Varianten.`);
+    out.push(tr("Wegen {pain}: ohne {names} – dafür schonende Varianten.", { pain: PAIN_LABEL[a.pain], names: removed.slice(0, 3).join(", ") }));
   } else {
-    out.push("Keine Beschwerden angegeben – volle Übungsauswahl.");
+    out.push(tr("Keine Beschwerden angegeben – volle Übungsauswahl."));
   }
   out.push(
     sessionHasTracked(plan)
-      ? "Kniebeugen zählt und bewertet die Kamera; die anderen Übungen führst du mit Anleitung und Timer aus."
-      : "Der Trainer macht jede Übung vor – du machst mit: Wiederholungen werden in seinem Takt gezählt, Zeitübungen laufen mit Countdown.",
+      ? tr("Kniebeugen zählt und bewertet die Kamera; die anderen Übungen führst du mit Anleitung und Timer aus.")
+      : tr("Der Trainer macht jede Übung vor – du machst mit: Wiederholungen werden in seinem Takt gezählt, Zeitübungen laufen mit Countdown."),
   );
   return out;
 }

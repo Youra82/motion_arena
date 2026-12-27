@@ -4,6 +4,7 @@ import type { Landmark } from "@motion-arena/shared";
 import { drawHeroScene } from "../render/draw";
 import { actions, useApp, type Screen } from "../store";
 import { VERSION_LABEL } from "../version";
+import { tr } from "../i18n";
 
 export function BrandMark() {
   // Eigene Wort-/Bildmarke: drei versetzte Bewegungsbalken (keine Fremdmarke).
@@ -24,7 +25,7 @@ export function BrandHeader() {
         <div className="brand-name">Motion Arena</div>
         <div className="brand-sub">Kinetic Studio</div>
       </div>
-      <span className="app-version" title="Installierte Version">
+      <span className="app-version" title={tr("Installierte Version")}>
         {VERSION_LABEL}
       </span>
     </header>
@@ -37,7 +38,7 @@ export function Ring({ value, label, size = 120 }: { value: number | null; label
   const c = 2 * Math.PI * r;
   const v = value === null ? 0 : Math.max(0, Math.min(1, value));
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${label}: ${value === null ? "noch keine Daten" : `${Math.round(v * 100)} von 100`}`}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${label}: ${value === null ? tr("noch keine Daten") : tr("{x} von 100", { x: Math.round(v * 100) })}`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-raised)" strokeWidth="9" />
       <circle
         cx={size / 2}
@@ -102,10 +103,10 @@ export function HeroFigure() {
 
 type NavId = Exclude<Screen, "live" | "result">;
 const NAV: Array<{ id: NavId; label: string; icon: string; also?: NavId[] }> = [
-  { id: "home", label: "Heute", icon: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", also: ["workout"] },
-  { id: "programs", label: "Training", icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
-  { id: "progress", label: "Fortschritt", icon: "M5 20V13M10 20V8M15 20v-5M20 20V4" },
-  { id: "profile", label: "Profil", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+  { id: "home", label: tr("Heute"), icon: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", also: ["workout"] },
+  { id: "programs", label: tr("Training"), icon: "M4 5h16v15H4zM4 10h16M9 3v4M15 3v4", also: ["planner", "program", "builder"] },
+  { id: "progress", label: tr("Fortschritt"), icon: "M5 20V13M10 20V8M15 20v-5M20 20V4" },
+  { id: "profile", label: tr("Profil"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
 ];
 
 function NavIcon({ d }: { d: string }) {
@@ -120,7 +121,7 @@ function NavIcon({ d }: { d: string }) {
 export function BottomNav() {
   const screen = useApp((s) => s.screen);
   return (
-    <nav className="bottom-nav" aria-label="Hauptnavigation">
+    <nav className="bottom-nav" aria-label={tr("Hauptnavigation")}>
       {NAV.map((n) => {
         const here = screen === n.id || !!n.also?.includes(screen as NavId);
         return (
@@ -164,6 +165,7 @@ export const ICONS = {
   /** Kamera-Linse für „Kamera & Erkennung“ */
   lens: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   /** Schloss – Daten & Datenschutz */
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3",
 };
 

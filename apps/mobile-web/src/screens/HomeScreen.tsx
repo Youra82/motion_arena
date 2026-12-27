@@ -7,13 +7,14 @@ import { roomBackdrop } from "../render/concept-art";
 import { VERSION_LABEL } from "../version";
 import { programView } from "../program/view";
 import { CardDeck, type DeckOption } from "../components/CardDeck";
+import { tr, trn } from "../i18n";
 
 const base = import.meta.env.BASE_URL;
 
 function greeting(h: number): string {
-  if (h < 11) return "Guten Morgen";
-  if (h < 17) return "Hallo";
-  return "Guten Abend";
+  if (h < 11) return tr("Guten Morgen");
+  if (h < 17) return tr("Hallo");
+  return tr("Guten Abend");
 }
 
 /** Bühnenbild der gewählten Arena (Startseite, Programm-Seiten). */
@@ -45,29 +46,29 @@ export function HomeScreen() {
   // „Neu starten“: zuletzt gestartetes Training – sonst die letzte Kniebeugen-Einheit aus dem Verlauf
   const lastSquat = history.at(-1);
   const restart = workout
-    ? { label: `Neu starten: ${workout.title}`, run: () => actions.restartWorkout() }
+    ? { label: tr("Neu starten: {title}", { title: tr(workout.title) }), run: () => actions.restartWorkout() }
     : lastSquat
-      ? { label: `Neu starten: Kniebeugen ${lastSquat.targetReps}×`, run: () => actions.openLive("camera", lastSquat.targetReps) }
+      ? { label: tr("Neu starten: Kniebeugen {targetReps}×", { targetReps: lastSquat.targetReps }), run: () => actions.openLive("camera", lastSquat.targetReps) }
       : null;
 
   const coach = running
-    ? `Wir waren bei ${running.title} – machen wir weiter?`
+    ? tr("Wir waren bei {title} – machen wir weiter?", { title: tr(running.title) })
     : view && !view.finished
-      ? `Heute steht ${view.next.title} an. Ich bin bereit!`
+      ? tr("Heute steht {title} an. Ich bin bereit!", { title: view.next.title })
       : history.length
-        ? "Schön, dass du wieder da bist!"
-        : `Hi, ich bin ${trainer.name}. Such dir aus, womit wir starten.`;
+        ? tr("Schön, dass du wieder da bist!")
+        : tr("Hi, ich bin {name}. Such dir aus, womit wir starten.", { name: trainer.name });
 
   return (
     <MainLayout className="nx-home">
-      <section className="nx-stage" aria-label="Willkommen">
+      <section className="nx-stage" aria-label={tr("Willkommen")}>
         <img className="nx-stage-bg" src={backdrop} alt="" />
-        <img className="nx-stage-trainer" src={trainerPhoto(trainer.id)} alt={`Trainer ${trainer.name}`} />
+        <img className="nx-stage-trainer" src={trainerPhoto(trainer.id)} alt={tr("Trainer {name}", { name: trainer.name })} />
         <header className="nx-top">
           <div className="nx-brand">
             MOTION <span>ARENA</span>
           </div>
-          <span className="app-version" title="Installierte Version">
+          <span className="app-version" title={tr("Installierte Version")}>
             {VERSION_LABEL}
           </span>
         </header>
@@ -75,17 +76,15 @@ export function HomeScreen() {
 
         <div className="nx-today">
           <span className="nx-hello">{greeting(new Date().getHours())}</span>
-          <h1>Bereit fürs Training?</h1>
-          <p className="nx-meta">
-            Mit {trainer.name} · {roomName}
-          </p>
+          <h1>{tr("Bereit fürs Training?")}</h1>
+          <p className="nx-meta">{tr("Mit {name} · {roomName}", { name: trainer.name, roomName })}</p>
           {(() => {
             // Kartenstapel wie bei Apple: vorn die nächste sinnvolle Möglichkeit, dahinter die anderen – wischen dreht
             const options: DeckOption[] = [];
-            if (running) options.push({ title: "Training fortsetzen", sub: running.steps.length === 1 ? `${running.title} · Satz ${running.steps[0]!.setsDone + 1} von ${running.steps[0]!.sets}` : `${running.title} · Übung ${running.index + 1} von ${running.steps.length}`, icon: ICONS.play, run: () => actions.openWorkout() });
-            else if (view && !view.finished) options.push({ title: `Weiter: ${view.next.title}`, sub: `${view.name} · Woche ${view.week} · Tag ${view.dayInWeek} · ${view.next.minutes} Min`, icon: ICONS.play, run: () => actions.startProgramSession() });
+            if (running) options.push({ title: tr("Training fortsetzen"), sub: running.steps.length === 1 ? tr("{title} · Satz {x} von {sets}", { title: tr(running.title), x: running.steps[0]!.setsDone + 1, sets: running.steps[0]!.sets }) : tr("{title} · Übung {x} von {n}", { title: tr(running.title), x: running.index + 1, n: running.steps.length }), icon: ICONS.play, run: () => actions.openWorkout() });
+            else if (view && !view.finished) options.push({ title: tr("Weiter: {title}", { title: view.next.title }), sub: tr("{name} · Woche {week} · Tag {dayInWeek} · {minutes} Min", { name: view.name, week: view.week, dayInWeek: view.dayInWeek, minutes: view.next.minutes }), icon: ICONS.play, run: () => actions.startProgramSession() });
             if (restart) options.push({ title: restart.label, icon: ICONS.restart, run: restart.run });
-            options.push({ title: running || (view && !view.finished) ? "Anderes Training" : "Training wählen", sub: "Programm, fertig oder selbst gebaut", icon: ICONS.next, run: () => actions.navigate("programs") });
+            options.push({ title: running || (view && !view.finished) ? tr("Anderes Training") : tr("Training wählen"), sub: tr("Programm, fertig oder selbst gebaut"), icon: ICONS.next, run: () => actions.navigate("programs") });
             return <CardDeck options={options} />;
           })()}
         </div>
@@ -94,8 +93,8 @@ export function HomeScreen() {
       {view && (
         <button className="nx-program-card" onClick={() => actions.navigate("program")}>
           <span className="nx-program-head">
-            <b>Dein Programm: {view.name}</b>
-            <span>{view.plan.weeks} Wochen</span>
+            <b>{tr("Dein Programm: {name}", { name: view.name })}</b>
+            <span>{tr("{weeks} Wochen", { weeks: view.plan.weeks })}</span>
           </span>
           <span className="nx-weeks" aria-hidden="true">
             {Array.from({ length: view.plan.weeks }, (_, i) => {
@@ -110,26 +109,21 @@ export function HomeScreen() {
           </span>
           <span className="nx-program-foot">
             {view.finished
-              ? `Alle ${view.total} Einheiten geschafft`
-              : `Diese Woche ${view.doneThisWeek} von ${view.plan.weekdays.length} Einheiten · insgesamt ${view.done}/${view.total}`}
+              ? tr("Alle {total} Einheiten geschafft", { total: view.total })
+              : tr("Diese Woche {doneThisWeek} von {n} Einheiten · insgesamt {done}/{total}", { doneThisWeek: view.doneThisWeek, n: view.plan.weekdays.length, done: view.done, total: view.total })}
           </span>
         </button>
       )}
 
       {history.length > 0 && (
-        <p className="nx-hub-stats muted small">
-          Bisher {history.length} {history.length === 1 ? "Training" : "Trainings"} · {totalReps} Wiederholungen
-        </p>
+        <p className="nx-hub-stats muted small">{tr("Bisher {n} {x} · {totalReps} Wiederholungen", { n: history.length, x: trn(history.length, "Training", "Trainings"), totalReps })}</p>
       )}
 
       <InstallCard />
 
       <p className="privacy">
         <span aria-hidden="true">🔒</span>
-        <span>
-          Kamerabild, Programm und Trainingsverlauf bleiben auf diesem Gerät.
-          Bewertungen sind Schätzungen aus dem Kamerabild – keine medizinische Beurteilung.
-        </span>
+        <span>{tr("Kamerabild, Programm und Trainingsverlauf bleiben auf diesem Gerät. Bewertungen sind Schätzungen aus dem Kamerabild – keine medizinische Beurteilung.")}</span>
       </p>
     </MainLayout>
   );

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useEased } from "./use-eased";
+import { tr } from "../i18n";
 
 /** Farbe je Stufe: von Türkis (leicht) über Grün und Gelb nach Rot (schwer). */
 export function levelHue(level: number, max: number): number {
@@ -98,11 +99,11 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
           viewBox="0 0 200 200"
           role="slider"
           tabIndex={0}
-          aria-label="Stufe wählen"
+          aria-label={tr("Stufe wählen")}
           aria-valuemin={1}
           aria-valuemax={max}
           aria-valuenow={value}
-          aria-valuetext={`Stufe ${value} – ${names[value - 1] ?? ""}`}
+          aria-valuetext={tr("Stufe {value} – {x}", { value, x: names[value - 1] ?? "" })}
           onKeyDown={(e) => {
             const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
             if (!d) return;
@@ -155,13 +156,11 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
         <span className="nx-dial-grip" aria-hidden="true" style={{ left: `${kx / 2}%`, top: `${ky / 2}%` }} />
       </div>
       <div className="nx-dial-fine">
-        <button type="button" aria-label="Eine Stufe leichter" disabled={value <= 1} onClick={() => onChange(value - 1)}>
+        <button type="button" aria-label={tr("Eine Stufe leichter")} disabled={value <= 1} onClick={() => onChange(value - 1)}>
           −
         </button>
-        <span className="nx-dial-caption">
-          Stufe {value} von {max}
-        </span>
-        <button type="button" aria-label="Eine Stufe schwerer" disabled={value >= max} onClick={() => onChange(value + 1)}>
+        <span className="nx-dial-caption">{tr("Stufe {value} von {max}", { value, max })}</span>
+        <button type="button" aria-label={tr("Eine Stufe schwerer")} disabled={value >= max} onClick={() => onChange(value + 1)}>
           +
         </button>
       </div>

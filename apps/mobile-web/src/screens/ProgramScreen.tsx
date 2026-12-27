@@ -5,19 +5,20 @@ import { phaseOf } from "../program/planner";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
 import { LevelDial } from "../components/LevelDial";
+import { tr, trn } from "../i18n";
 
 /** Kurzer Name je Stufe 1–10. */
-const LEVEL_NAME = ["sehr leicht", "sehr leicht", "leicht", "leicht", "mittel", "mittel", "schwer", "schwer", "sehr schwer", "sehr schwer"];
+const LEVEL_NAME = [tr("sehr leicht"), tr("sehr leicht"), tr("leicht"), tr("leicht"), tr("mittel"), tr("mittel"), tr("schwer"), tr("schwer"), tr("sehr schwer"), tr("sehr schwer")];
 
 function levelNote(level: number): string {
   const o = level - 5;
-  const head = `Stufe ${level} – ${LEVEL_NAME[level - 1]}`;
-  if (o === 0) return `${head}: so wie der Plan es vorsieht, normale Steigerung von Woche zu Woche.`;
+  const head = tr("Stufe {level} – {x}", { level, x: LEVEL_NAME[level - 1] ?? "" });
+  if (o === 0) return tr("{head}: so wie der Plan es vorsieht, normale Steigerung von Woche zu Woche.", { head });
   const n = Math.abs(o);
-  const sets = o <= -3 ? " und wo möglich ein Satz weniger" : o >= 3 ? " und ein Satz mehr" : "";
+  const sets = o <= -3 ? tr(" und wo möglich ein Satz weniger") : o >= 3 ? tr(" und ein Satz mehr") : "";
   return o < 0
-    ? `${head}: bis zu ${n} ${n === 1 ? "Wiederholung" : "Wiederholungen"} weniger und bis zu ${n * 5} s kürzer halten als Stufe 5${sets}.`
-    : `${head}: ${n} ${n === 1 ? "Wiederholung" : "Wiederholungen"} mehr und ${n * 5} s länger halten als Stufe 5${sets}.`;
+    ? tr("{head}: bis zu {n} {x} weniger und bis zu {x2} s kürzer halten als Stufe 5{sets}.", { head, n, x: trn(n, "Wiederholung", "Wiederholungen"), x2: n * 5, sets })
+    : tr("{head}: {n} {x} mehr und {x2} s länger halten als Stufe 5{sets}.", { head, n, x: trn(n, "Wiederholung", "Wiederholungen"), x2: n * 5, sets });
 }
 
 /** Dein Programm: Steigerung über die Wochen, diese Woche, Schwierigkeit, neu starten. */
@@ -31,16 +32,12 @@ export function ProgramScreen() {
   if (!program) {
     return (
       <MainLayout className="nx-program">
-        <h1 className="page-title">Dein Programm</h1>
+        <h1 className="page-title">{tr("Dein Programm")}</h1>
         <section className="card">
-          <p>Du hast noch kein Programm. In einer Minute ist eins fertig – passend zu Ziel, Zeit und Körper.</p>
+          <p>{tr("Du hast noch kein Programm. In einer Minute ist eins fertig – passend zu Ziel, Zeit und Körper.")}</p>
           <div className="actions">
-            <button className="btn btn-primary" onClick={() => actions.navigate("planner")}>
-              Programm erstellen
-            </button>
-            <button className="btn btn-ghost" onClick={() => actions.navigate("programs")}>
-              Fertige Programme
-            </button>
+            <button className="btn btn-primary" onClick={() => actions.navigate("planner")}>{tr("Programm erstellen")}</button>
+            <button className="btn btn-ghost" onClick={() => actions.navigate("programs")}>{tr("Fertige Programme")}</button>
           </div>
         </section>
       </MainLayout>
@@ -52,37 +49,31 @@ export function ProgramScreen() {
   return (
     <MainLayout className="nx-program nx-program-hero">
       <section className="nx-prog-hero">
-        <button className="nx-prog-back" aria-label="Zurück zu Training" onClick={() => actions.navigate("programs")}>
-          <Icon d={ICONS.back} size={20} /> Training
+        <button className="nx-prog-back" aria-label={tr("Zurück zu Training")} onClick={() => actions.navigate("programs")}>
+          <Icon d={ICONS.back} size={20} />{" "}{tr("Training")}
         </button>
         <img className="nx-prog-hero-bg" src={backdrop} alt="" />
         <img className="nx-prog-hero-trainer" src={trainerPhoto(trainer.id)} alt="" />
         <div className="nx-prog-hero-text">
-          <span className="nx-kicker">
-            {v.finished ? "Abgeschlossen" : `Woche ${v.week} von ${v.plan.weeks}`} · mit {trainer.name}
-          </span>
+          <span className="nx-kicker">{tr("{x} · mit {name}", { x: v.finished ? tr("Abgeschlossen") : tr("Woche {week} von {weeks}", { week: v.week, weeks: v.plan.weeks }), name: trainer.name })}</span>
           <h1>{v.name}</h1>
-          <span className="nx-meta">
-            {v.plan.weekdays.length}× pro Woche · ca. {v.next.minutes} Min · {v.done}/{v.total} Einheiten
-          </span>
+          <span className="nx-meta">{tr("{n}× pro Woche · ca. {minutes} Min · {done}/{total} Einheiten", { n: v.plan.weekdays.length, minutes: v.next.minutes, done: v.done, total: v.total })}</span>
         </div>
       </section>
 
       <section aria-labelledby="steigerung">
         <div className="row-between">
-          <h2 id="steigerung" className="nx-section-title">
-            So steigert sich dein Programm
-          </h2>
-          <span className="muted small">Umfang je Woche</span>
+          <h2 id="steigerung" className="nx-section-title">{tr("So steigert sich dein Programm")}</h2>
+          <span className="muted small">{tr("Umfang je Woche")}</span>
         </div>
-        <div className="nx-loadbars" role="img" aria-label={`Umfang steigt von Woche 1 bis ${v.plan.weeks}; aktuell Woche ${v.week}`}>
+        <div className="nx-loadbars" role="img" aria-label={tr("Umfang steigt von Woche 1 bis {weeks}; aktuell Woche {week}", { weeks: v.plan.weeks, week: v.week })}>
           {v.weekLoad.map((l, i) => {
             const w = i + 1;
             const cls = w < v.week || v.finished ? "done" : w === v.week ? "now" : "";
             return (
               <span key={w} className={`nx-loadbar ${cls} ph${phaseOf(v.plan, w)}`}>
                 <span style={{ height: `${Math.round(18 + l * 70)}px` }} />
-                <small>W{w}</small>
+                <small>{tr("W{n}", { n: w })}</small>
               </span>
             );
           })}
@@ -91,7 +82,7 @@ export function ProgramScreen() {
 
       <section aria-labelledby="diese-woche">
         <h2 id="diese-woche" className="nx-section-title">
-          {v.finished ? "Letzte Woche" : "Diese Woche"}
+          {v.finished ? tr("Letzte Woche") : tr("Diese Woche")}
         </h2>
         <ul className="nx-weeklist">
           {v.thisWeek.map((e) => (
@@ -104,13 +95,11 @@ export function ProgramScreen() {
                   {e.weekday} · {e.title}
                 </b>
                 <small>
-                  {e.status === "done" ? "geschafft" : `${e.exercises} Übungen · ${e.minutes} Min`}
+                  {e.status === "done" ? tr("geschafft") : tr("{exercises} Übungen · {minutes} Min", { exercises: e.exercises, minutes: e.minutes })}
                 </small>
               </span>
               {e.status === "next" && (
-                <button className="btn btn-primary nx-small-btn" onClick={() => actions.startProgramSession()}>
-                  Starten
-                </button>
+                <button className="btn btn-primary nx-small-btn" onClick={() => actions.startProgramSession()}>{tr("Starten")}</button>
               )}
             </li>
           ))}
@@ -118,22 +107,16 @@ export function ProgramScreen() {
       </section>
 
       <section aria-labelledby="schwierigkeit">
-        <h2 id="schwierigkeit" className="nx-section-title">
-          Schwierigkeit
-        </h2>
+        <h2 id="schwierigkeit" className="nx-section-title">{tr("Schwierigkeit")}</h2>
         <div className="card prog-level">
           <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} />
-          <p className="nx-note" role="status">
-            {levelNote(program.level)} Gilt ab der nächsten Einheit.
-          </p>
+          <p className="nx-note" role="status">{tr("{levelNote} Gilt ab der nächsten Einheit.", { levelNote: levelNote(program.level) })}</p>
         </div>
       </section>
 
       <div className="actions prog-end">
         {restarted && (
-          <p className="nx-note good" role="status">
-            Neu gestartet – du beginnst wieder bei Woche 1.
-          </p>
+          <p className="nx-note good" role="status">{tr("Neu gestartet – du beginnst wieder bei Woche 1.")}</p>
         )}
         <button
           className="btn btn-ghost"
@@ -143,10 +126,10 @@ export function ProgramScreen() {
             setConfirm(confirm === "neu" ? null : "neu");
           }}
         >
-          <Icon d={ICONS.restart} size={18} /> {confirm === "neu" ? "Wirklich ab Woche 1?" : "Neu starten"}
+          <Icon d={ICONS.restart} size={18} /> {confirm === "neu" ? tr("Wirklich ab Woche 1?") : tr("Neu starten")}
         </button>
         <button className="btn btn-ghost" onClick={() => actions.navigate("planner")}>
-          <Icon d={ICONS.settings} size={18} /> Neu planen
+          <Icon d={ICONS.settings} size={18} />{" "}{tr("Neu planen")}
         </button>
         <button
           className="btn btn-ghost"
@@ -156,7 +139,7 @@ export function ProgramScreen() {
             actions.navigate("programs");
           }}
         >
-          {confirm === "ende" ? "Wirklich beenden?" : "Programm beenden"}
+          {confirm === "ende" ? tr("Wirklich beenden?") : tr("Programm beenden")}
         </button>
       </div>
     </MainLayout>

@@ -37,8 +37,8 @@ test("Profil: Training (nur zwei Schalter), Fortschritt zurücksetzen, Kamera un
   await page.goto("/");
   await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
   const list = page.getByRole("list", { name: "Einstellungen" });
-  for (const t of [/^Training/, /^Fortschritt zurücksetzen/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
-  await expect(list.getByRole("button")).toHaveCount(4);
+  for (const t of [/^Sprache/, /^Training/, /^Fortschritt zurücksetzen/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
+  await expect(list.getByRole("button")).toHaveCount(5);
   await list.getByRole("button", { name: /^Training/ }).click();
   await expect(page.getByRole("heading", { name: "Training", level: 1, exact: true })).toBeFocused();
   await expect(page.getByRole("checkbox")).toHaveCount(2);

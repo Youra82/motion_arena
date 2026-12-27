@@ -9,6 +9,7 @@ import { Sheet } from "../components/Sheet";
 import { TrainingSettings } from "../components/TrainingSettings";
 import { signal, tickLate } from "../signals";
 import { doseText } from "../program/dose";
+import { tr } from "../i18n";
 
 /**
  * Laufendes Training: eine Übung nach der anderen. Jede Übung läuft live im Raum mit Trainer und Avatar: Kniebeugen
@@ -23,10 +24,8 @@ export function WorkoutScreen() {
   if (!run) {
     return (
       <main className="nx-workout">
-        <h1>Kein Training aktiv</h1>
-        <button className="btn btn-primary" onClick={() => actions.home()}>
-          Zur Startseite
-        </button>
+        <h1>{tr("Kein Training aktiv")}</h1>
+        <button className="btn btn-primary" onClick={() => actions.home()}>{tr("Zur Startseite")}</button>
       </main>
     );
   }
@@ -38,33 +37,33 @@ export function WorkoutScreen() {
   return (
     <main className="nx-workout">
       <div className="nx-planner-top">
-        <button className="nx-icon-btn" aria-label="Training verlassen (bleibt gespeichert)" onClick={() => actions.home()}>
+        <button className="nx-icon-btn" aria-label={tr("Training verlassen (bleibt gespeichert)")} onClick={() => actions.home()}>
           <Icon d={ICONS.back} />
         </button>
         <span className="nx-planner-count">
-          {finished ? "Fertig" : `Übung ${run.index + 1} von ${total}`}
+          {finished ? tr("Fertig") : tr("Übung {x} von {total}", { x: run.index + 1, total })}
         </span>
         {finished ? (
           <span style={{ width: 44 }} />
         ) : (
-          <button className="nx-icon-btn" aria-label="Trainingseinstellungen" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+          <button className="nx-icon-btn" aria-label={tr("Trainingseinstellungen")} aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
             <Icon d={ICONS.settings} />
           </button>
         )}
       </div>
-      <div className="nx-progressbar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneSteps} aria-label="Fortschritt im Training">
+      <div className="nx-progressbar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneSteps} aria-label={tr("Fortschritt im Training")}>
         <span style={{ width: `${(doneSteps / total) * 100}%` }} />
       </div>
 
       {finished ? (
-        <Finished title={run.title} origin={run.origin} counted={run.counted} programDone={program ? programView(program) : null} didSomething={run.steps.some((s) => s.setsDone > 0)} />
+        <Finished title={tr(run.title)} origin={run.origin} counted={run.counted} programDone={program ? programView(program) : null} didSomething={run.steps.some((s) => s.setsDone > 0)} />
       ) : (
         <Current trainerId={trainer.id} settingsOpen={settingsOpen} closeSettings={() => setSettingsOpen(false)} />
       )}
 
       <section aria-labelledby="ablauf">
         <h2 id="ablauf" className="nx-section-title">
-          {run.title}
+          {tr(run.title)}
         </h2>
         <ol className="nx-steps">
           {run.steps.map((s, i) => {
@@ -77,10 +76,10 @@ export function WorkoutScreen() {
                 </span>
                 <span className="nx-steps-name">
                   {e.name}
-                  {e.tracked && <em className="nx-cam">Kamera</em>}
+                  {e.tracked && <em className="nx-cam">{tr("Kamera")}</em>}
                 </span>
                 <span className="nx-dose">
-                  {state === "skipped" ? "übersprungen" : `${s.setsDone}/${s.sets} · ${s.reps ? `${s.reps} Wdh` : `${s.seconds} s`}`}
+                  {state === "skipped" ? tr("übersprungen") : `${s.setsDone}/${s.sets} · ${s.reps ? tr("{reps} Wdh", { reps: s.reps }) : tr("{n} s", { n: s.seconds! })}`}
                 </span>
               </li>
             );
@@ -171,31 +170,25 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
     <section className="nx-current" aria-labelledby="aktuelle-uebung">
       <div className="nx-current-visual">
         <img src={trainerPhoto(trainerId)} alt="" />
-        <span className="nx-current-area">{e.tracked ? "Kamera zählt" : e.area}</span>
+        <span className="nx-current-area">{e.tracked ? tr("Kamera zählt") : tr(e.area)}</span>
       </div>
-      <p className="nx-kicker">
-        Satz {setNo} von {step.sets}
-      </p>
+      <p className="nx-kicker">{tr("Satz {setNo} von {sets}", { setNo, sets: step.sets })}</p>
       <h1 id="aktuelle-uebung">{e.name}</h1>
       <p className="nx-big-dose">{doseText(step)}</p>
 
       {phase === "wait" && (
-        <div className={`nx-auto${resting ? " rest" : ""}`} role="timer" aria-label={`${resting ? "Pause" : "Start"} in ${remain} Sekunden`}>
+        <div className={`nx-auto${resting ? " rest" : ""}`} role="timer" aria-label={tr("{x} in {remain} Sekunden", { x: resting ? tr("Pause") : tr("Start"), remain })}>
           <div className="nx-auto-ring" style={{ "--p": `${Math.min(1, remain / (resting ? Math.max(restSeconds, remain) : READY_SECONDS))}` } as CSSProperties}>
             <b>{remain}</b>
             <small>s</small>
           </div>
           <div className="nx-auto-text">
-            <strong>{resting ? "Pause" : "Gleich geht’s los"}</strong>
-            <span>{e.tracked ? "Dann startet die Kamera" : step.seconds ? "Dann geht’s in den Raum – mit Timer" : "Dann geht’s in den Raum – gezählt wird im Takt des Trainers"}</span>
+            <strong>{resting ? tr("Pause") : tr("Gleich geht’s los")}</strong>
+            <span>{e.tracked ? tr("Dann startet die Kamera") : step.seconds ? tr("Dann geht’s in den Raum – mit Timer") : tr("Dann geht’s in den Raum – gezählt wird im Takt des Trainers")}</span>
           </div>
           <div className="nx-auto-actions">
-            <button className="btn btn-primary" onClick={begin}>
-              Jetzt starten
-            </button>
-            <button className="btn btn-ghost" onClick={stop}>
-              Anhalten
-            </button>
+            <button className="btn btn-primary" onClick={begin}>{tr("Jetzt starten")}</button>
+            <button className="btn btn-ghost" onClick={stop}>{tr("Anhalten")}</button>
           </div>
         </div>
       )}
@@ -209,12 +202,10 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
       {phase !== "wait" && (
         <div className="nx-current-actions">
           <button className="btn btn-primary nx-wide" onClick={() => actions.workoutLive("camera")}>
-            <Icon d={e.tracked ? ICONS.camera : ICONS.play} size={18} /> {e.tracked ? "Mit Kamera zählen" : "Im Raum trainieren"}
+            <Icon d={e.tracked ? ICONS.camera : ICONS.play} size={18} /> {e.tracked ? tr("Mit Kamera zählen") : tr("Im Raum trainieren")}
           </button>
           {SHOW_DEMO && (
-            <button className="btn btn-ghost" onClick={() => actions.workoutLive("demo")}>
-              Demo
-            </button>
+            <button className="btn btn-ghost" onClick={() => actions.workoutLive("demo")}>{tr("Demo")}</button>
           )}
         </div>
       )}
@@ -222,21 +213,17 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
       {/* Nebenwege, klein in einer Zeile */}
       <div className="nx-current-links">
         <button className="link-btn" onClick={() => actions.workoutSetDone()}>
-          {e.tracked ? "Ohne Kamera abhaken" : "Satz erledigt"}
+          {e.tracked ? tr("Ohne Kamera abhaken") : tr("Satz erledigt")}
         </button>
-        <button className="link-btn" onClick={() => actions.workoutSkip()}>
-          Übung überspringen
-        </button>
+        <button className="link-btn" onClick={() => actions.workoutSkip()}>{tr("Übung überspringen")}</button>
       </div>
 
       {auto && phase === "manual" && (
-        <button className="btn btn-ghost nx-wide" onClick={arm}>
-          Automatisch weiter ab hier
-        </button>
+        <button className="btn btn-ghost nx-wide" onClick={arm}>{tr("Automatisch weiter ab hier")}</button>
       )}
 
       {settingsOpen && (
-        <Sheet title="Trainingseinstellungen" onClose={closeSettings}>
+        <Sheet title={tr("Trainingseinstellungen")} onClose={closeSettings}>
           <TrainingSettings
             onRestChange={(r) => {
               // läuft gerade eine Pause: mit der neuen Länge neu beginnen (beim Drehen nicht ständig neu)
@@ -270,19 +257,16 @@ function Finished({
       <span className="nx-finished-badge" aria-hidden="true">
         <Icon d={ICONS.check} size={40} />
       </span>
-      <h1>{didSomething ? "Geschafft!" : "Training beendet"}</h1>
+      <h1>{didSomething ? tr("Geschafft!") : tr("Training beendet")}</h1>
       <p>
-        {title}
         {origin === "program" && programDone && counted && didSomething
-          ? ` – Einheit ${programDone.done} von ${programDone.total} erledigt.`
+          ? tr("{title} – Einheit {done} von {total} erledigt.", { title, done: programDone.done, total: programDone.total })
           : didSomething
-            ? " ist erledigt."
-            : " – alle Übungen übersprungen, die Einheit zählt nicht."}
+            ? tr("{title} ist erledigt.", { title })
+            : tr("{title} – alle Übungen übersprungen, die Einheit zählt nicht.", { title })}
       </p>
       <div className="actions">
-        <button className="btn btn-primary" onClick={() => actions.endWorkout()}>
-          Fertig
-        </button>
+        <button className="btn btn-primary" onClick={() => actions.endWorkout()}>{tr("Fertig")}</button>
         {origin === "program" && (
           <button
             className="btn btn-ghost"
@@ -290,9 +274,7 @@ function Finished({
               actions.endWorkout();
               actions.navigate("program");
             }}
-          >
-            Zum Programm
-          </button>
+          >{tr("Zum Programm")}</button>
         )}
       </div>
     </section>

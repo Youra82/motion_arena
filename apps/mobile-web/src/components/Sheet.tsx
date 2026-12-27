@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { tr } from "../i18n";
 
 /**
  * Auswahlfenster für eine Untergruppe (z. B. Ansicht, Trainingseinstellungen): Fokus geht hinein, Escape oder ein
@@ -26,9 +27,7 @@ export function Sheet({ title, onClose, children, className = "" }: { title: str
       <div className={`picker-dialog sheet ${className}`} role="dialog" aria-modal="true" aria-label={title} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="picker-head">
           <h2>{title}</h2>
-          <button className="btn btn-ghost" onClick={() => close.current()}>
-            Schließen
-          </button>
+          <button className="btn btn-ghost" onClick={() => close.current()}>{tr("Schließen")}</button>
         </div>
         <div className="sheet-body">{children}</div>
       </div>

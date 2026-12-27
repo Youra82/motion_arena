@@ -9,6 +9,7 @@ import type { CustomWorkout } from "../persist";
 import { StageCard } from "../components/StagePicker";
 import { RepsDial, RestDial, TimeDial, fmtTime } from "../components/RestDial";
 import { hyphenate } from "../program/hyphen";
+import { tr, trn } from "../i18n";
 
 /** Dauer je Satz im Zeit-Regler: ab 10 s (eine Umdrehung = 2 min). */
 const STEP_SECONDS_MIN = 10;
@@ -58,38 +59,36 @@ export function BuilderScreen() {
   const areas = new Set(w.steps.map((s) => exerciseById(s.exerciseId)!.area).filter((a) => a !== "Aufwärmen"));
   const minutes = w.steps.length ? sessionMinutes(w.steps, rest) : 0;
   const tip = !w.steps.length
-    ? { text: "Füge unten Übungen hinzu – ich rechne die Zeit mit.", tone: "" }
+    ? { text: tr("Füge unten Übungen hinzu – ich rechne die Zeit mit."), tone: "" }
     : w.steps.length >= 3 && ![...areas].some((a) => UPPER.has(a))
-      ? { text: "Tipp: noch nichts für den Oberkörper – z. B. Liegestütz ergänzen?", tone: "warn" }
+      ? { text: tr("Tipp: noch nichts für den Oberkörper – z. B. Liegestütz ergänzen?"), tone: "warn" }
       : warm
-        ? { text: "Gute Mischung – mit Aufwärmen zum Start.", tone: "good" }
-        : { text: "Gute Mischung. Tipp: unter „Aufwärmen“ etwas für den Start wählen.", tone: "good" };
+        ? { text: tr("Gute Mischung – mit Aufwärmen zum Start."), tone: "good" }
+        : { text: tr("Gute Mischung. Tipp: unter „Aufwärmen“ etwas für den Start wählen."), tone: "good" };
 
   return (
     <MainLayout className="nx-builder">
       <div className="nx-builder-top">
-        <button className="nx-icon-btn" aria-label="Zurück zu Training" onClick={() => actions.navigate("programs")}>
+        <button className="nx-icon-btn" aria-label={tr("Zurück zu Training")} onClick={() => actions.navigate("programs")}>
           <Icon d={ICONS.back} />
         </button>
-        <h1 className="sr-only">Selbst bauen</h1>
-        <label className="sr-only" htmlFor="builder-name">
-          Name des Trainings
-        </label>
-        <input id="builder-name" className="nx-name-input" value={w.name} maxLength={40} onChange={(e) => setW({ ...w, name: e.target.value })} />
+        <h1 className="sr-only">{tr("Selbst bauen")}</h1>
+        <label className="sr-only" htmlFor="builder-name">{tr("Name des Trainings")}</label>
+        <input id="builder-name" className="nx-name-input" value={tr(w.name)} maxLength={40} onChange={(e) => setW({ ...w, name: e.target.value })} />
       </div>
 
       <div className="nx-stats" aria-live="polite">
         <div>
           <b className="hot">{minutes}</b>
-          <small>Minuten</small>
+          <small>{tr("Minuten")}</small>
         </div>
         <div>
           <b>{w.steps.length}</b>
-          <small>Übungen</small>
+          <small>{tr("Übungen")}</small>
         </div>
         <div>
           <b className="cool">{areas.size}</b>
-          <small>Körperbereiche</small>
+          <small>{tr("Körperbereiche")}</small>
         </div>
       </div>
       <p className={`nx-note ${tip.tone}`} role="status">
@@ -106,29 +105,29 @@ export function BuilderScreen() {
               <span className="nx-build-name">
                 <b>
                   {hyphenate(e.name)}
-                  {e.tracked && <em className="nx-cam">Kamera</em>}
+                  {e.tracked && <em className="nx-cam">{tr("Kamera")}</em>}
                 </b>
                 <small>
-                  <span>{e.area}</span>
+                  <span>{tr(e.area)}</span>
                   <button
                     className="nx-time-btn"
-                    aria-label={s.reps ? `${e.name}: ${s.reps} Wiederholungen je Satz – ändern` : `${e.name}: Dauer ${s.seconds} Sekunden je Satz – ändern`}
+                    aria-label={s.reps ? tr("{name}: {reps} Wiederholungen je Satz – ändern", { name: e.name, reps: s.reps }) : tr("{name}: Dauer {seconds} Sekunden je Satz – ändern", { name: e.name, seconds: s.seconds ?? 0 })}
                     onClick={() => setTiming(s.exerciseId)}
                   >
-                    {s.sets} × {s.reps ? s.reps : `${s.seconds} s`}
+                    {s.sets} × {s.reps ? s.reps : tr("{n} s", { n: s.seconds! })}
                   </button>
                 </small>
               </span>
-              <button className="nx-step-btn" aria-label={`${e.name}: ein Satz weniger`} onClick={() => upd({ sets: Math.max(1, s.sets - 1) })}>
+              <button className="nx-step-btn" aria-label={tr("{name}: ein Satz weniger", { name: e.name })} onClick={() => upd({ sets: Math.max(1, s.sets - 1) })}>
                 −
               </button>
-              <span className="nx-build-sets" aria-label={`${s.sets} Sätze`}>
+              <span className="nx-build-sets" aria-label={tr("{sets} Sätze", { sets: s.sets })}>
                 {s.sets}
               </span>
-              <button className="nx-step-btn" aria-label={`${e.name}: ein Satz mehr`} onClick={() => upd({ sets: Math.min(5, s.sets + 1) })}>
+              <button className="nx-step-btn" aria-label={tr("{name}: ein Satz mehr", { name: e.name })} onClick={() => upd({ sets: Math.min(5, s.sets + 1) })}>
                 +
               </button>
-              <button className="nx-icon-btn small" aria-label={`${e.name} entfernen`} onClick={() => set(w.steps.filter((_, k) => k !== i))}>
+              <button className="nx-icon-btn small" aria-label={tr("{name} entfernen", { name: e.name })} onClick={() => set(w.steps.filter((_, k) => k !== i))}>
                 <Icon d={ICONS.close} size={16} />
               </button>
             </li>
@@ -138,17 +137,17 @@ export function BuilderScreen() {
 
       {w.steps.length > 0 && (
         <div className="nx-rest-row">
-          <span>Pause zwischen den Sätzen</span>
-          <button className="nx-time-btn" aria-label={`Pause zwischen den Sätzen: ${fmtTime(rest)} – ändern`} onClick={() => setRestOpen(true)}>
+          <span>{tr("Pause zwischen den Sätzen")}</span>
+          <button className="nx-time-btn" aria-label={tr("Pause zwischen den Sätzen: {fmtTime} – ändern", { fmtTime: fmtTime(rest) })} onClick={() => setRestOpen(true)}>
             {fmtTime(rest)}
           </button>
         </div>
       )}
 
       <button className="btn add-ex-btn" disabled={full} onClick={() => setAdding(true)}>
-        <span aria-hidden="true">+</span> Übung hinzufügen
+        <span aria-hidden="true">+</span>{" "}{tr("Übung hinzufügen")}
       </button>
-      {full && <p className="muted small">Alle Übungen sind schon im Training.</p>}
+      {full && <p className="muted small">{tr("Alle Übungen sind schon im Training.")}</p>}
 
       <StageCard />
 
@@ -161,33 +160,29 @@ export function BuilderScreen() {
         return (
           <Sheet title={e.name} onClose={() => setTiming(null)}>
             {s.reps ? (
-              <RepsDial value={s.reps} min={STEP_REPS_MIN} label="Wiederholungen pro Satz" what="Wiederholungen" onChange={(reps) => upd({ reps })} />
+              <RepsDial value={s.reps} min={STEP_REPS_MIN} label={tr("Wiederholungen pro Satz")} what={tr("Wiederholungen")} onChange={(reps) => upd({ reps })} />
             ) : (
-              <TimeDial value={s.seconds!} min={STEP_SECONDS_MIN} label="Dauer pro Satz" what="Dauer" onChange={(seconds) => upd({ seconds })} />
+              <TimeDial value={s.seconds!} min={STEP_SECONDS_MIN} label={tr("Dauer pro Satz")} what={tr("Dauer")} onChange={(seconds) => upd({ seconds })} />
             )}
-            <button className="btn btn-primary nx-wide nx-dial-done" onClick={() => setTiming(null)}>
-              Fertig · {s.sets} × {s.reps ? s.reps : `${s.seconds} s`}
-            </button>
+            <button className="btn btn-primary nx-wide nx-dial-done" onClick={() => setTiming(null)}>{tr("Fertig · {sets} × {x}", { sets: s.sets, x: s.reps ? s.reps : tr("{n} s", { n: s.seconds! }) })}</button>
           </Sheet>
         );
       })()}
 
       {restOpen && (
-        <Sheet title="Pause" onClose={() => setRestOpen(false)}>
+        <Sheet title={tr("Pause")} onClose={() => setRestOpen(false)}>
           <RestDial value={rest} onChange={(r) => actions.updateSettings({ restSeconds: r })} />
-          <button className="btn btn-primary nx-wide nx-dial-done" onClick={() => setRestOpen(false)}>
-            Fertig · {fmtTime(rest)} Pause
-          </button>
+          <button className="btn btn-primary nx-wide nx-dial-done" onClick={() => setRestOpen(false)}>{tr("Fertig · {fmtTime} Pause", { fmtTime: fmtTime(rest) })}</button>
         </Sheet>
       )}
 
       {adding && (
-        <Sheet title="Übung hinzufügen" onClose={() => setAdding(false)}>
-          <p className="muted small">Antippen wählt eine Übung, nochmal antippen nimmt sie wieder heraus.</p>
+        <Sheet title={tr("Übung hinzufügen")} onClose={() => setAdding(false)}>
+          <p className="muted small">{tr("Antippen wählt eine Übung, nochmal antippen nimmt sie wieder heraus.")}</p>
           {EXERCISE_GROUPS.map((g) => (
             <section key={g.title} className="add-group">
-              <h3>{g.title}</h3>
-              <div className="ex-tiles" role="group" aria-label={`Übungen: ${g.title}`}>
+              <h3>{tr(g.title)}</h3>
+              <div className="ex-tiles" role="group" aria-label={tr("Übungen: {title}", { title: tr(g.title) })}>
                 {exercisesIn(g.title).map((e) => {
                   const on = used.has(e.id);
                   return (
@@ -201,16 +196,12 @@ export function BuilderScreen() {
               </div>
             </section>
           ))}
-          <button className="btn btn-primary nx-wide ex-tiles-done" onClick={() => setAdding(false)}>
-            Fertig · {w.steps.length} {w.steps.length === 1 ? "Übung" : "Übungen"}
-          </button>
+          <button className="btn btn-primary nx-wide ex-tiles-done" onClick={() => setAdding(false)}>{tr("Fertig · {n} {x}", { n: w.steps.length, x: trn(w.steps.length, "Übung", "Übungen") })}</button>
         </Sheet>
       )}
 
       <div className="nx-sticky-actions">
-        <button className="btn btn-primary nx-wide" disabled={!w.steps.length} onClick={() => actions.startCustom({ ...w, name: w.name.trim() || "Mein Training" })}>
-          Jetzt trainieren
-        </button>
+        <button className="btn btn-primary nx-wide" disabled={!w.steps.length} onClick={() => actions.startCustom({ ...w, name: w.name.trim() || "Mein Training" })}>{tr("Jetzt trainieren")}</button>
         <button
           className="btn btn-ghost"
           disabled={!w.steps.length}
@@ -219,7 +210,7 @@ export function BuilderScreen() {
             setSavedNote(true);
           }}
         >
-          {savedNote ? "Gespeichert ✓" : "Speichern"}
+          {savedNote ? tr("Gespeichert ✓") : tr("Speichern")}
         </button>
       </div>
     </MainLayout>

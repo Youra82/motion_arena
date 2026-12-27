@@ -1,4 +1,5 @@
 import { VIEW_GROUPS, VIEW_MODES, type ViewMode } from "../view-modes";
+import { tr } from "../i18n";
 
 /**
  * Ansichten nach Gruppen (Mit Trainer · Kamerabild · Figur · Muskeln & Bewegung). `available` blendet Ansichten aus
@@ -24,7 +25,7 @@ export function ViewGroups({
               {g.title}
               <small>{g.note}</small>
             </h3>
-            <div className="modes" role="group" aria-label={`Ansichten: ${g.title}`}>
+            <div className="modes" role="group" aria-label={tr("Ansichten: {title}", { title: g.title })}>
               {ids.map((id) => {
                 const m = VIEW_MODES.find((x) => x.id === id)!;
                 const disabled = available(id).disabled;

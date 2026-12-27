@@ -7,6 +7,7 @@ import { avatarById } from "../render/avatars";
 import { repCycleMs } from "../render/trainer-clips";
 import { signal, tickLate, type Signal } from "../signals";
 import { doseText } from "../program/dose";
+import { tr } from "../i18n";
 
 /** Im Raum: kurz in Position gehen, bevor der Satz startet. */
 export const GUIDED_READY_SECONDS = 5;
@@ -195,36 +196,36 @@ export function GuidedRunner() {
               : phase === "paused" ? (timed ? total - frozen : frozen) : 0,
           ));
           const base = {
-            name: e.name, set: `Satz ${step.setsDone + 1} von ${step.sets}`, phase, cues: e.cues.slice(0, 3),
+            name: e.name, set: tr("Satz {x} von {sets}", { x: step.setsDone + 1, sets: step.sets }), phase, cues: e.cues.slice(0, 3),
             ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
             ...(switchMs !== null ? { mirror: (phase === "work" || phase === "paused") && moveMs >= switchMs } : {}),
           };
-          const pace = `Wiederholungen – im Takt mit ${avatarById(trainer).name}`;
+          const pace = tr("Wiederholungen – im Takt mit {name}", { name: avatarById(trainer).name });
           switch (phase) {
             case "ready":
               return {
                 ...base,
                 big: deadline > 0 ? String(remain) : "",
                 unit: deadline > 0 ? "s" : "",
-                caption: deadline > 0 ? `Gleich geht’s los – ${doseText(step)}` : "Gleich geht’s los",
+                caption: deadline > 0 ? tr("Gleich geht’s los – {doseText}", { doseText: doseText(step) }) : tr("Gleich geht’s los"),
               };
             case "rest":
               return {
                 ...base,
                 big: String(remain),
                 unit: "s",
-                caption: step.setsDone > 0 ? `Pause – gleich Satz ${step.setsDone + 1}` : `Pause – als Nächstes: ${e.name}`,
+                caption: step.setsDone > 0 ? tr("Pause – gleich Satz {x}", { x: step.setsDone + 1 }) : tr("Pause – als Nächstes: {name}", { name: e.name }),
               };
             case "work":
               return timed
-                ? { ...base, big: String(remain), unit: "s", caption: "Durchhalten – sauber bleiben" }
+                ? { ...base, big: String(remain), unit: "s", caption: tr("Durchhalten – sauber bleiben") }
                 : { ...base, big: repsDone(now - startAt), unit: `/${reps}`, caption: pace };
             case "paused":
               return timed
-                ? { ...base, big: String(Math.ceil(frozen / 1000)), unit: "s", caption: "Pausiert" }
-                : { ...base, big: repsDone(frozen), unit: `/${reps}`, caption: "Pausiert" };
+                ? { ...base, big: String(Math.ceil(frozen / 1000)), unit: "s", caption: tr("Pausiert") }
+                : { ...base, big: repsDone(frozen), unit: `/${reps}`, caption: tr("Pausiert") };
             default:
-              return { ...base, big: "", unit: "", caption: `Bereit, wenn du es bist – ${doseText(step)}` };
+              return { ...base, big: "", unit: "", caption: tr("Bereit, wenn du es bist – {doseText}", { doseText: doseText(step) }) };
           }
         })()
       : null;
@@ -241,42 +242,26 @@ export function GuidedRunner() {
     <div className="guided-controls">
       {(phase === "ready" || phase === "rest") && (
         <>
-          <button className="btn btn-primary" onClick={begin} disabled={!engineReady}>
-            Jetzt starten
-          </button>
-          <button className="btn btn-ghost" onClick={hold}>
-            Anhalten
-          </button>
+          <button className="btn btn-primary" onClick={begin} disabled={!engineReady}>{tr("Jetzt starten")}</button>
+          <button className="btn btn-ghost" onClick={hold}>{tr("Anhalten")}</button>
         </>
       )}
       {phase === "work" && (
         <>
-          <button className="btn" onClick={pause}>
-            ❚❚ Pause
-          </button>
-          <button className="btn btn-primary" onClick={() => actions.guidedSetDone()}>
-            Satz erledigt
-          </button>
+          <button className="btn" onClick={pause}>{tr("❚❚ Pause")}</button>
+          <button className="btn btn-primary" onClick={() => actions.guidedSetDone()}>{tr("Satz erledigt")}</button>
         </>
       )}
       {phase === "paused" && (
         <>
-          <button className="btn btn-primary" onClick={resume}>
-            ▶ Weiter
-          </button>
-          <button className="btn" onClick={() => actions.guidedSetDone()}>
-            Satz erledigt
-          </button>
+          <button className="btn btn-primary" onClick={resume}>{tr("▶ Weiter")}</button>
+          <button className="btn" onClick={() => actions.guidedSetDone()}>{tr("Satz erledigt")}</button>
         </>
       )}
       {phase === "manual" && (
-        <button className="btn btn-primary" onClick={begin}>
-          ▶ Satz starten
-        </button>
+        <button className="btn btn-primary" onClick={begin}>{tr("▶ Satz starten")}</button>
       )}
-      <button className="link-btn" onClick={() => actions.guidedSkip()}>
-        Übung überspringen
-      </button>
+      <button className="link-btn" onClick={() => actions.guidedSkip()}>{tr("Übung überspringen")}</button>
     </div>
   );
 }

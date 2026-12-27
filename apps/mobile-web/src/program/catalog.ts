@@ -6,6 +6,8 @@
  * einschalten, die der Nutzer nicht braucht.
  */
 
+import { tr } from "../i18n";
+
 export type Area = "Aufwärmen" | "Beine" | "Po" | "Rumpf" | "Oberkörper" | "Schultern" | "Kondition" | "Mobilität";
 
 /** Was eine Übung belastet – danach tauscht der Planer bei Beschwerden aus. */
@@ -34,7 +36,7 @@ export interface Exercise {
   sides?: boolean;
 }
 
-const ex = (e: Exercise) => e;
+const ex = (e: Exercise): Exercise => ({ ...e, name: tr(e.name), cues: [tr(e.cues[0]), tr(e.cues[1]), tr(e.cues[2])] });
 
 export const EXERCISES: Exercise[] = [
   ex({ id: "march", name: "Marschieren auf der Stelle", area: "Aufwärmen", measure: "time", tracked: false, quiet: true, strain: {},
@@ -99,8 +101,8 @@ export const EXERCISES: Exercise[] = [
     cues: ["Rückenlage, Füße aufgestellt, Hände am Hinterkopf", "Nur Kopf und Schultern vom Boden lösen", "Langsam senken, nicht am Kopf ziehen"] }),
   ex({ id: "heel-touch", name: "Fersen antippen", area: "Rumpf", measure: "reps", tracked: false, quiet: true, strain: { back: true },
     cues: ["Rückenlage, Füße aufgestellt, Schultern leicht angehoben", "Seitlich beugen und mit der Hand zur Ferse", "Links und rechts zusammen sind eine Wiederholung"] }),
-  ex({ id: "standing-crunch", name: "Knie zum Ellbogen", area: "Rumpf", measure: "reps", tracked: false, quiet: true, strain: {},
-    cues: ["Aufrecht stehen, Hände an die Schläfen", "Knie heben und den gegenüberliegenden Ellbogen dorthin führen", "Links und rechts zusammen sind eine Wiederholung"] }),
+  ex({ id: "standing-crunch", name: "Knie zum Ellbogen", area: "Rumpf", measure: "reps", tracked: false, quiet: true, sides: true, strain: {},
+    cues: ["Aufrecht stehen, eine Hand an den Kopf", "Knie heben und den gegenüberliegenden Ellbogen dorthin führen", "Nach der Hälfte die Seite wechseln"] }),
   ex({ id: "bicycle-crunch", name: "Fahrrad-Crunch", area: "Rumpf", measure: "reps", tracked: false, quiet: true, strain: { back: true },
     cues: ["Rückenlage, Schultern angehoben, Hände am Kopf", "Ellbogen zum gegenüberliegenden Knie, anderes Bein strecken", "Links und rechts zusammen sind eine Wiederholung"] }),
   ex({ id: "air-bike", name: "Radfahren im Liegen", area: "Rumpf", measure: "time", tracked: false, quiet: true, strain: { back: true },

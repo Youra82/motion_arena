@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ICONS, Icon } from "./common";
+import { tr } from "../i18n";
 
 /**
  * Bausteine für Menüs und Untermenüs – überall gleich: ein Menü ist eine Liste von Zeilen (Symbol, Titel, aktueller
@@ -31,7 +32,7 @@ export function MenuRow({ icon, title, value, onClick }: { icon: string; title: 
 }
 
 /** Kopf eines Untermenüs: Zurück-Pfeil + Überschrift; beim Öffnen nach oben und Fokus auf die Überschrift. */
-export function SubHead({ title, onBack, backLabel = "Zurück" }: { title: string; onBack: () => void; backLabel?: string }) {
+export function SubHead({ title, onBack, backLabel = tr("Zurück") }: { title: string; onBack: () => void; backLabel?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     window.scrollTo({ top: 0 });

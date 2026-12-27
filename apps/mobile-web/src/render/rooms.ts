@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 /**
  * Die 20 Trainingsräume teilen ihre Motive mit dem Studio-Katalog. Während ein Motiv lädt oder offline noch nicht
  * vorliegt, zeichnet Canvas eine lokale Ersatzkulisse. Die Lichtreaktion folgt den Trainingsphasen.
@@ -42,26 +43,26 @@ export interface RoomDef {
 }
 
 export const ROOMS: RoomDef[] = [
-  { id: "core-studio", nr: 1, name: "Core Studio", focus: "Kraft · Stabilität", scene: "studio", sky: ["#1b2326", "#2a3236"], floor: ["#2b2f31", "#121618"], light: "#FF8A4B" },
-  { id: "mountain-arena", nr: 2, name: "Mountain Arena", focus: "Ausdauer · Intervall", scene: "mountains", sky: ["#7fa6c4", "#d9e4ea"], floor: ["#5a4636", "#2a1f17"], light: "#FFB46B" },
-  { id: "beach-bootcamp", nr: 3, name: "Beach Bootcamp", focus: "Cardio · HIIT", scene: "beach", sky: ["#3b4f86", "#f59a5b"], floor: ["#7a5a3e", "#3b2a1c"], light: "#FFC27A" },
-  { id: "urban-roof", nr: 4, name: "Urban Roof", focus: "Functional · Cardio", scene: "skyline", sky: ["#0d1630", "#2c3f6e"], floor: ["#2a2f38", "#101318"], light: "#FFD08A" },
-  { id: "zen-studio", nr: 5, name: "Zen Studio", focus: "Mobilität · Regeneration", scene: "zen", sky: ["#3a3029", "#5a4a3e"], floor: ["#6b5240", "#2e2219"], light: "#FFC98F" },
-  { id: "forest-trail", nr: 6, name: "Forest Trail", focus: "Ausdauer · Beweglichkeit", scene: "forest", sky: ["#9cc28a", "#3d5a35"], floor: ["#5b4632", "#271c13"], light: "#FFE6A3" },
-  { id: "ice-lab", nr: 7, name: "Ice Lab", focus: "Fokus · Körperkontrolle", scene: "ice", sky: ["#0b1d33", "#1d4466"], floor: ["#c9e4f2", "#4c7590"], light: "#7FD8FF" },
-  { id: "lava-chamber", nr: 8, name: "Lava Chamber", focus: "Power · Explosivität", scene: "lava", sky: ["#1a0b08", "#3a120a"], floor: ["#2a1410", "#0d0605"], light: "#FF5A1F" },
-  { id: "space-station", nr: 9, name: "Space Station", focus: "Balance · Core", scene: "space", sky: ["#02040c", "#0b1430"], floor: ["#2c3440", "#0f131a"], light: "#8FD3FF" },
-  { id: "ocean-deck", nr: 10, name: "Ocean Deck", focus: "Atmung · Flow", scene: "ocean", sky: ["#0a3b5c", "#0b6f8f"], floor: ["#2a4b5a", "#0c1c24"], light: "#6FE6FF" },
-  { id: "city-gym", nr: 11, name: "City Gym", focus: "Street Fitness", scene: "graffiti", sky: ["#1c1f24", "#2b2f36"], floor: ["#34373b", "#141618"], light: "#7AF0FF" },
-  { id: "alpine-lodge", nr: 12, name: "Alpine Lodge", focus: "Ganzkörper", scene: "lodge", sky: ["#3b2618", "#5a3b25"], floor: ["#6e4b30", "#2c1c11"], light: "#FFB060" },
-  { id: "desert-camp", nr: 13, name: "Desert Camp", focus: "Cardio · Ausdauer", scene: "desert", sky: ["#5d6fa3", "#f3b27a"], floor: ["#8a6a48", "#3a2b1c"], light: "#FFC685" },
-  { id: "neon-arena", nr: 14, name: "Neon Arena", focus: "Reaktion · Koordination", scene: "neon", sky: ["#08030f", "#170a26"], floor: ["#140b1e", "#05030a"], light: "#FF3FD0" },
-  { id: "stadium-circle", nr: 15, name: "Stadium Circle", focus: "Challenges · Performance", scene: "stadium", sky: ["#05080f", "#141c2a"], floor: ["#1d2733", "#0a0e14"], light: "#FFB347" },
-  { id: "waterfall-oasis", nr: 16, name: "Waterfall Oasis", focus: "Regeneration · Mobility", scene: "waterfall", sky: ["#1f4a2c", "#2f6b3e"], floor: ["#3d4a3a", "#151c14"], light: "#BFFFE0" },
-  { id: "nordic-field", nr: 17, name: "Nordic Field", focus: "Kondition", scene: "snow", sky: ["#8fb1d6", "#f6d7b8"], floor: ["#e8eef4", "#9fb3c6"], light: "#FFE2B8" },
-  { id: "fight-arena", nr: 18, name: "Fight Arena", focus: "Kontaktlose Kampf-Fitness", scene: "cage", sky: ["#0a0a0c", "#1a1a1f"], floor: ["#202024", "#0b0b0d"], light: "#FF3B3B" },
-  { id: "futuristic-lab", nr: 19, name: "Futuristic Lab", focus: "Technik", scene: "lab", sky: ["#06121c", "#0d2536"], floor: ["#13222e", "#060c12"], light: "#47D4D0" },
-  { id: "sunrise-deck", nr: 20, name: "Sunrise Deck", focus: "Stretching · Entspannung", scene: "sunrise", sky: ["#2e3f73", "#ffb36b"], floor: ["#7b5838", "#33241a"], light: "#FFD29A" },
+  { id: "core-studio", nr: 1, name: "Core Studio", focus: tr("Kraft · Stabilität"), scene: "studio", sky: ["#1b2326", "#2a3236"], floor: ["#2b2f31", "#121618"], light: "#FF8A4B" },
+  { id: "mountain-arena", nr: 2, name: "Mountain Arena", focus: tr("Ausdauer · Intervall"), scene: "mountains", sky: ["#7fa6c4", "#d9e4ea"], floor: ["#5a4636", "#2a1f17"], light: "#FFB46B" },
+  { id: "beach-bootcamp", nr: 3, name: "Beach Bootcamp", focus: tr("Cardio · HIIT"), scene: "beach", sky: ["#3b4f86", "#f59a5b"], floor: ["#7a5a3e", "#3b2a1c"], light: "#FFC27A" },
+  { id: "urban-roof", nr: 4, name: "Urban Roof", focus: tr("Functional · Cardio"), scene: "skyline", sky: ["#0d1630", "#2c3f6e"], floor: ["#2a2f38", "#101318"], light: "#FFD08A" },
+  { id: "zen-studio", nr: 5, name: "Zen Studio", focus: tr("Mobilität · Regeneration"), scene: "zen", sky: ["#3a3029", "#5a4a3e"], floor: ["#6b5240", "#2e2219"], light: "#FFC98F" },
+  { id: "forest-trail", nr: 6, name: "Forest Trail", focus: tr("Ausdauer · Beweglichkeit"), scene: "forest", sky: ["#9cc28a", "#3d5a35"], floor: ["#5b4632", "#271c13"], light: "#FFE6A3" },
+  { id: "ice-lab", nr: 7, name: "Ice Lab", focus: tr("Fokus · Körperkontrolle"), scene: "ice", sky: ["#0b1d33", "#1d4466"], floor: ["#c9e4f2", "#4c7590"], light: "#7FD8FF" },
+  { id: "lava-chamber", nr: 8, name: "Lava Chamber", focus: tr("Power · Explosivität"), scene: "lava", sky: ["#1a0b08", "#3a120a"], floor: ["#2a1410", "#0d0605"], light: "#FF5A1F" },
+  { id: "space-station", nr: 9, name: "Space Station", focus: tr("Balance · Core"), scene: "space", sky: ["#02040c", "#0b1430"], floor: ["#2c3440", "#0f131a"], light: "#8FD3FF" },
+  { id: "ocean-deck", nr: 10, name: "Ocean Deck", focus: tr("Atmung · Flow"), scene: "ocean", sky: ["#0a3b5c", "#0b6f8f"], floor: ["#2a4b5a", "#0c1c24"], light: "#6FE6FF" },
+  { id: "city-gym", nr: 11, name: "City Gym", focus: tr("Street Fitness"), scene: "graffiti", sky: ["#1c1f24", "#2b2f36"], floor: ["#34373b", "#141618"], light: "#7AF0FF" },
+  { id: "alpine-lodge", nr: 12, name: "Alpine Lodge", focus: tr("Ganzkörper"), scene: "lodge", sky: ["#3b2618", "#5a3b25"], floor: ["#6e4b30", "#2c1c11"], light: "#FFB060" },
+  { id: "desert-camp", nr: 13, name: "Desert Camp", focus: tr("Cardio · Ausdauer"), scene: "desert", sky: ["#5d6fa3", "#f3b27a"], floor: ["#8a6a48", "#3a2b1c"], light: "#FFC685" },
+  { id: "neon-arena", nr: 14, name: "Neon Arena", focus: tr("Reaktion · Koordination"), scene: "neon", sky: ["#08030f", "#170a26"], floor: ["#140b1e", "#05030a"], light: "#FF3FD0" },
+  { id: "stadium-circle", nr: 15, name: "Stadium Circle", focus: tr("Challenges · Performance"), scene: "stadium", sky: ["#05080f", "#141c2a"], floor: ["#1d2733", "#0a0e14"], light: "#FFB347" },
+  { id: "waterfall-oasis", nr: 16, name: "Waterfall Oasis", focus: tr("Regeneration · Mobility"), scene: "waterfall", sky: ["#1f4a2c", "#2f6b3e"], floor: ["#3d4a3a", "#151c14"], light: "#BFFFE0" },
+  { id: "nordic-field", nr: 17, name: "Nordic Field", focus: tr("Kondition"), scene: "snow", sky: ["#8fb1d6", "#f6d7b8"], floor: ["#e8eef4", "#9fb3c6"], light: "#FFE2B8" },
+  { id: "fight-arena", nr: 18, name: "Fight Arena", focus: tr("Kontaktlose Kampf-Fitness"), scene: "cage", sky: ["#0a0a0c", "#1a1a1f"], floor: ["#202024", "#0b0b0d"], light: "#FF3B3B" },
+  { id: "futuristic-lab", nr: 19, name: "Futuristic Lab", focus: tr("Technik"), scene: "lab", sky: ["#06121c", "#0d2536"], floor: ["#13222e", "#060c12"], light: "#47D4D0" },
+  { id: "sunrise-deck", nr: 20, name: "Sunrise Deck", focus: tr("Stretching · Entspannung"), scene: "sunrise", sky: ["#2e3f73", "#ffb36b"], floor: ["#7b5838", "#33241a"], light: "#FFD29A" },
 ];
 
 export const DEFAULT_ROOM = "core-studio";
@@ -792,7 +793,7 @@ export function paintRoom(ctx: C, r: RoomDef, w: number, h: number): void {
 /** Vorgerenderte Szenen (je Raum und Größe), damit pro Bild nur kopiert wird. */
 const cache = new Map<string, HTMLCanvasElement>();
 /** „Lebombo“ (heller Raum aus dem 3D-Teil) für die gezeichneten Ansichten; gehört nicht zu den 20 Studio-Räumen. */
-export const LEBOMBO: RoomDef = { ...ROOMS[0]!, id: "lebombo", nr: 0, name: "Lebombo", focus: "", light: "#ffe9cf" };
+export const LEBOMBO: RoomDef = { ...ROOMS[0]!, id: "lebombo", nr: 0, name: "Lebombo", focus: tr(""), light: "#ffe9cf" };
 
 const MAX_CACHE = 3;
 

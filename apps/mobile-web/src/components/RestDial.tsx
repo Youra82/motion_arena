@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { useEased } from "./use-eased";
+import { tr, trn } from "../i18n";
 
 export const REST_MIN = 5;
 export const REST_MAX = 120;
@@ -23,17 +24,17 @@ interface Scale {
 }
 
 /** Zeit lesbar: „45 s“, „1 min“, „1:30 min“. */
-export const fmtTime = (s: number) => (s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : `${s / 60} min`);
+export const fmtTime = (s: number) => (s < 60 ? tr("{n} s", { n: s }) : s % 60 ? tr("{floor}:{padStart} min", { floor: Math.floor(s / 60), padStart: String(s % 60).padStart(2, "0") }) : tr("{x} min", { x: s / 60 }));
 
 /** Zeit: eine Umdrehung = 2 Minuten (Pause wie Übungszeit), Striche alle 5 s, lange alle 15 s. */
 const TIME: Scale = {
   max: 120,
   tick: 5,
   major: 15,
-  labels: [[30, "30 s"], [60, "1 min"], [90, "1:30"]],
-  center: (v) => [v < 60 ? String(v) : v % 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : String(v / 60), v < 60 ? "Sekunden" : v === 60 ? "Minute" : "Minuten"],
+  labels: [[30, tr("{n} s", { n: 30 })], [60, tr("{x} min", { x: 1 })], [90, "1:30"]],
+  center: (v) => [v < 60 ? String(v) : v % 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}` : String(v / 60), v < 60 ? tr("Sekunden") : v === 60 ? tr("Minute") : tr("Minuten")],
   text: fmtTime,
-  fine: (d, what) => [d < 0 ? "−1 s" : "+1 s", `${what} 1 Sekunde ${d < 0 ? "kürzer" : "länger"}`],
+  fine: (d, what) => [`${d < 0 ? "−" : "+"}${tr("{n} s", { n: 1 })}`, d < 0 ? tr("{what} 1 Sekunde kürzer", { what }) : tr("{what} 1 Sekunde länger", { what })],
 };
 
 /** Wiederholungen: eine Umdrehung = 40, Striche je Wiederholung, lange alle 5. */
@@ -43,9 +44,9 @@ const REPS: Scale = {
   tick: 1,
   major: 5,
   labels: [[10, "10"], [20, "20"], [30, "30"]],
-  center: (v) => [String(v), v === 1 ? "Wiederholung" : "Wiederholungen"],
-  text: (v) => `${v} ${v === 1 ? "Wiederholung" : "Wiederholungen"}`,
-  fine: (d, what) => [d < 0 ? "−1" : "+1", `${what}: eine ${d < 0 ? "weniger" : "mehr"}`],
+  center: (v) => [String(v), trn(v, "Wiederholung", "Wiederholungen")],
+  text: (v) => `${v} ${trn(v, "Wiederholung", "Wiederholungen")}`,
+  fine: (d, what) => [d < 0 ? "−1" : "+1", d < 0 ? tr("{what}: eine weniger", { what }) : tr("{what}: eine mehr", { what })],
 };
 
 /** Punkt auf dem Kreis für einen Winkel (Grad ab 12 Uhr, im Uhrzeigersinn). */
@@ -56,7 +57,7 @@ function point(deg: number, r: number): [number, number] {
 
 /** Pausenlänge zwischen den Sätzen: 5 s bis 2 min. */
 export function RestDial({ value, onChange }: { value: number; onChange: (sec: number) => void }) {
-  return <TimeDial value={value} onChange={onChange} min={REST_MIN} label="Pause zwischen den Sätzen" what="Pause" />;
+  return <TimeDial value={value} onChange={onChange} min={REST_MIN} label={tr("Pause zwischen den Sätzen")} what={tr("Pause")} />;
 }
 
 interface DialProps {

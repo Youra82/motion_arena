@@ -1,15 +1,7 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { initLang } from "./i18n";
 import { initPwa } from "./pwa";
-import "./styles.css";
-import "./nx.css";
-import "./groups.css";
 
 initPwa();
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Erst die Sprache, dann die App: Texte in Modul-Konstanten werden beim Laden der App übersetzt.
+void initLang().then(() => import("./start"));

@@ -1,12 +1,13 @@
 import { DEFAULT_SQUAT_OPTIONS } from "@motion-arena/motion-scoring";
 import { ArenaHud } from "./ArenaHud";
 import type { HudView } from "./hud-view";
+import { tr } from "../i18n";
 
 const QUALITY_LABEL: Record<HudView["quality"], [string, string]> = {
-  ok: ["Erkennung gut", "var(--success)"],
-  "low-confidence": ["Erkennung unsicher", "var(--warning)"],
-  partial: ["Teilkörper", "var(--warning)"],
-  "no-person": ["Keine Person", "var(--error)"],
+  ok: [tr("Erkennung gut"), "var(--success)"],
+  "low-confidence": [tr("Erkennung unsicher"), "var(--warning)"],
+  partial: [tr("Teilkörper"), "var(--warning)"],
+  "no-person": [tr("Keine Person"), "var(--error)"],
 };
 
 export function QualityChip({ view }: { view: HudView }) {
@@ -56,22 +57,22 @@ export function LiveHud({ view, bannerAction, arena = false, collapsible = false
       {!arena && view.stage === "training" && (
         <>
           <div className="hud" aria-live="polite">
-            <span className="hud-label">Wiederholungen</span>
+            <span className="hud-label">{tr("Wiederholungen")}</span>
             <span className="hud-reps">
               {view.reps}
               <small> / {view.targetReps}</small>
             </span>
-            <span className="hud-points">{view.points} Punkte</span>
-            {view.combo > 1 && <span className="hud-combo">Combo ×{view.combo}</span>}
-            {view.lastScore !== null && <span className="muted">Letzte: {view.lastScore}/100 (geschätzt)</span>}
+            <span className="hud-points">{tr("{points} Punkte", { points: view.points })}</span>
+            {view.combo > 1 && <span className="hud-combo">{tr("Combo ×{combo}", { combo: view.combo })}</span>}
+            {view.lastScore !== null && <span className="muted">{tr("Letzte: {lastScore}/100 (geschätzt)", { lastScore: view.lastScore })}</span>}
             {view.phaseText && <span className="muted">{view.phaseText}</span>}
           </div>
-          <div className="depth" aria-label="Beugetiefe">
+          <div className="depth" aria-label={tr("Beugetiefe")}>
             <div className="depth-fill" style={{ height: `${depthPct}%` }} />
-            <div className="depth-line" style={{ top: `${goodPct}%` }} title="gute Tiefe" />
-            <div className="depth-line" style={{ top: `${countPct}%`, background: "var(--muted)" }} title="zählt ab hier" />
+            <div className="depth-line" style={{ top: `${goodPct}%` }} title={tr("gute Tiefe")} />
+            <div className="depth-line" style={{ top: `${countPct}%`, background: "var(--muted)" }} title={tr("zählt ab hier")} />
           </div>
-          <div className="depth-caption">Tiefe</div>
+          <div className="depth-caption">{tr("Tiefe")}</div>
         </>
       )}
 
@@ -92,7 +93,7 @@ export function LiveHud({ view, bannerAction, arena = false, collapsible = false
         <div className="calib" role="status">
           <ProgressRing value={view.calib.progress} />
           <div>
-            <div className="calib-title">Kalibrierung</div>
+            <div className="calib-title">{tr("Kalibrierung")}</div>
             <div className="muted">{view.calib.message}</div>
           </div>
         </div>
@@ -102,9 +103,9 @@ export function LiveHud({ view, bannerAction, arena = false, collapsible = false
         <div className="overlay" style={{ background: "transparent" }}>
           <div style={{ textAlign: "center" }}>
             <div className="countdown" aria-live="assertive">
-              {view.countdown > 0 ? view.countdown : "Los!"}
+              {view.countdown > 0 ? view.countdown : tr("Los!")}
             </div>
-            {view.countdownHold && <div className="chip">Im Bild bleiben – Countdown wartet</div>}
+            {view.countdownHold && <div className="chip">{tr("Im Bild bleiben – Countdown wartet")}</div>}
           </div>
         </div>
       )}

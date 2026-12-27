@@ -17,6 +17,7 @@ import {
   type Focus,
 } from "../program/planner";
 import { avatarById } from "../render/avatars";
+import { tr } from "../i18n";
 
 type Key = "goal" | "level" | "days" | "minutes" | "focus" | "pain";
 interface Option {
@@ -33,40 +34,40 @@ interface Question {
 }
 
 const QUESTIONS: Question[] = [
-  { key: "goal", title: "Was willst du erreichen?", why: "Danach richte ich Übungen und Tempo aus.", options: [
-    { id: "alltag", label: GOAL_LABEL.alltag, sub: "Treppen, Tragen, mehr Energie" },
-    { id: "kraft", label: GOAL_LABEL.kraft, sub: "Stärker und straffer werden" },
-    { id: "ausdauer", label: GOAL_LABEL.ausdauer, sub: "Puls hoch, Kalorien runter" },
-    { id: "beweglich", label: GOAL_LABEL.beweglich, sub: "Rücken, Hüfte, Schultern" },
+  { key: "goal", title: tr("Was willst du erreichen?"), why: tr("Danach richte ich Übungen und Tempo aus."), options: [
+    { id: "alltag", label: GOAL_LABEL.alltag, sub: tr("Treppen, Tragen, mehr Energie") },
+    { id: "kraft", label: GOAL_LABEL.kraft, sub: tr("Stärker und straffer werden") },
+    { id: "ausdauer", label: GOAL_LABEL.ausdauer, sub: tr("Puls hoch, Kalorien runter") },
+    { id: "beweglich", label: GOAL_LABEL.beweglich, sub: tr("Rücken, Hüfte, Schultern") },
   ] },
-  { key: "level", title: "Wie fit fühlst du dich gerade?", why: "Ehrlich sein lohnt sich – zu schwer frustriert, zu leicht langweilt.", options: [
-    { id: "neu", label: "Neu dabei", sub: "Ich fange gerade (wieder) an" },
-    { id: "manchmal", label: "Ab und zu aktiv", sub: "1–2 Mal pro Woche" },
-    { id: "regel", label: "Regelmäßig aktiv", sub: "3 Mal pro Woche oder mehr" },
+  { key: "level", title: tr("Wie fit fühlst du dich gerade?"), why: tr("Ehrlich sein lohnt sich – zu schwer frustriert, zu leicht langweilt."), options: [
+    { id: "neu", label: tr("Neu dabei"), sub: tr("Ich fange gerade (wieder) an") },
+    { id: "manchmal", label: tr("Ab und zu aktiv"), sub: tr("1–2 Mal pro Woche") },
+    { id: "regel", label: tr("Regelmäßig aktiv"), sub: tr("3 Mal pro Woche oder mehr") },
   ] },
-  { key: "days", title: "Wie viele Tage pro Woche?", why: "Ich lege die Ruhetage so, dass sich jeder Muskel erholt.", options: [
-    { id: 2, label: "2 Tage", sub: "Mo · Do" },
-    { id: 3, label: "3 Tage", sub: "Mo · Mi · Fr" },
-    { id: 4, label: "4 Tage", sub: "Mo · Di · Do · Fr" },
-    { id: 5, label: "5 Tage", sub: "Mo · Di · Mi · Fr · Sa" },
+  { key: "days", title: tr("Wie viele Tage pro Woche?"), why: tr("Ich lege die Ruhetage so, dass sich jeder Muskel erholt."), options: [
+    { id: 2, label: tr("2 Tage"), sub: tr("Mo · Do") },
+    { id: 3, label: tr("3 Tage"), sub: tr("Mo · Mi · Fr") },
+    { id: 4, label: tr("4 Tage"), sub: tr("Mo · Di · Do · Fr") },
+    { id: 5, label: tr("5 Tage"), sub: tr("Mo · Di · Mi · Fr · Sa") },
   ] },
-  { key: "minutes", title: "Wie lange pro Training?", why: "Inklusive Aufwärmen – die Zeit halte ich ein.", options: [
-    { id: 10, label: "10 Minuten", sub: "Kurz und knackig" },
-    { id: 20, label: "20 Minuten", sub: "Der beste Einstieg" },
-    { id: 30, label: "30 Minuten", sub: "Richtig trainieren" },
-    { id: 45, label: "45 Minuten", sub: "Volles Programm" },
+  { key: "minutes", title: tr("Wie lange pro Training?"), why: tr("Inklusive Aufwärmen – die Zeit halte ich ein."), options: [
+    { id: 10, label: tr("10 Minuten"), sub: tr("Kurz und knackig") },
+    { id: 20, label: tr("20 Minuten"), sub: tr("Der beste Einstieg") },
+    { id: 30, label: tr("30 Minuten"), sub: tr("Richtig trainieren") },
+    { id: 45, label: tr("45 Minuten"), sub: tr("Volles Programm") },
   ] },
-  { key: "focus", multi: true, title: "Was soll besonders stark werden?", why: "Mehrere antippen geht – ich verteile sie auf die Woche.", options: [
-    { id: "beine", label: FOCUS_LABEL.beine, sub: "Kniebeugen, Brücke, Ausfallschritt" },
-    { id: "rumpf", label: FOCUS_LABEL.rumpf, sub: "Stütz, Stabilität, Haltung" },
-    { id: "oberkoerper", label: FOCUS_LABEL.oberkoerper, sub: "Liegestütz, Schultern, Rücken" },
-    { id: "ganzkoerper", label: FOCUS_LABEL.ganzkoerper, sub: "Alles in jeder Einheit" },
+  { key: "focus", multi: true, title: tr("Was soll besonders stark werden?"), why: tr("Mehrere antippen geht – ich verteile sie auf die Woche."), options: [
+    { id: "beine", label: FOCUS_LABEL.beine, sub: tr("Kniebeugen, Brücke, Ausfallschritt") },
+    { id: "rumpf", label: FOCUS_LABEL.rumpf, sub: tr("Stütz, Stabilität, Haltung") },
+    { id: "oberkoerper", label: FOCUS_LABEL.oberkoerper, sub: tr("Liegestütz, Schultern, Rücken") },
+    { id: "ganzkoerper", label: FOCUS_LABEL.ganzkoerper, sub: tr("Alles in jeder Einheit") },
   ] },
-  { key: "pain", title: "Gibt es Beschwerden?", why: "Dann tausche ich Übungen aus, die dort belasten.", options: [
-    { id: "keine", label: PAIN_LABEL.keine, sub: "Alles in Ordnung" },
-    { id: "knie", label: PAIN_LABEL.knie, sub: "Keine Sprünge, keine tiefen Kniebeugen" },
-    { id: "ruecken", label: PAIN_LABEL.ruecken, sub: "Schonend für die Wirbelsäule" },
-    { id: "schultern", label: PAIN_LABEL.schultern, sub: "Keine Stütze auf den Armen" },
+  { key: "pain", title: tr("Gibt es Beschwerden?"), why: tr("Dann tausche ich Übungen aus, die dort belasten."), options: [
+    { id: "keine", label: PAIN_LABEL.keine, sub: tr("Alles in Ordnung") },
+    { id: "knie", label: PAIN_LABEL.knie, sub: tr("Keine Sprünge, keine tiefen Kniebeugen") },
+    { id: "ruecken", label: PAIN_LABEL.ruecken, sub: tr("Schonend für die Wirbelsäule") },
+    { id: "schultern", label: PAIN_LABEL.schultern, sub: tr("Keine Stütze auf den Armen") },
   ] },
 ];
 
@@ -105,13 +106,11 @@ export function PlannerScreen() {
   return (
     <main className="nx-planner">
       <div className="nx-planner-top">
-        <button className="nx-icon-btn" aria-label="Eine Frage zurück" onClick={() => (step > 0 ? setStep(step - 1) : actions.navigate("programs"))}>
+        <button className="nx-icon-btn" aria-label={tr("Eine Frage zurück")} onClick={() => (step > 0 ? setStep(step - 1) : actions.navigate("programs"))}>
           <Icon d={ICONS.back} />
         </button>
-        <span className="nx-planner-count">
-          Frage {step + 1} von {QUESTIONS.length}
-        </span>
-        <button className="nx-icon-btn" aria-label="Planer schließen" onClick={() => actions.navigate("programs")}>
+        <span className="nx-planner-count">{tr("Frage {x} von {n}", { x: step + 1, n: QUESTIONS.length })}</span>
+        <button className="nx-icon-btn" aria-label={tr("Planer schließen")} onClick={() => actions.navigate("programs")}>
           <Icon d={ICONS.close} />
         </button>
       </div>
@@ -125,7 +124,7 @@ export function PlannerScreen() {
           <h1>{q.title}</h1>
           <p>{q.why}</p>
         </div>
-        <img src={trainerPhoto(trainer.id)} alt={`Trainer ${trainer.name}`} />
+        <img src={trainerPhoto(trainer.id)} alt={tr("Trainer {name}", { name: trainer.name })} />
       </div>
       <div className="nx-options" role="group" aria-label={q.title}>
         {q.options.map((o) => (
@@ -142,11 +141,9 @@ export function PlannerScreen() {
       </div>
       <div className="nx-planner-foot">
         {q.multi ? (
-          <button className="btn btn-primary nx-wide" disabled={!draft.focus.length} onClick={() => setStep(step + 1)}>
-            Weiter
-          </button>
+          <button className="btn btn-primary nx-wide" disabled={!draft.focus.length} onClick={() => setStep(step + 1)}>{tr("Weiter")}</button>
         ) : (
-          <p className="muted small">Antippen genügt – es geht automatisch weiter.</p>
+          <p className="muted small">{tr("Antippen genügt – es geht automatisch weiter.")}</p>
         )}
       </div>
     </main>
@@ -155,10 +152,10 @@ export function PlannerScreen() {
 
 function Building({ trainerId, trainerName, draft }: { trainerId: string; trainerName: string; draft: Draft }) {
   const lines = [
-    `Ziel: ${draft.goal ? GOAL_LABEL[draft.goal] : "–"}`,
-    `${draft.days} Tage · ${draft.minutes} Minuten`,
-    `Schwerpunkt: ${draft.focus.map((f) => FOCUS_LABEL[f]).join(", ")}`,
-    draft.pain && draft.pain !== "keine" ? `${PAIN_LABEL[draft.pain]} wird geschont` : "Volle Übungsauswahl",
+    tr("Ziel: {x}", { x: draft.goal ? GOAL_LABEL[draft.goal] : "–" }),
+    tr("{days} Tage · {minutes} Minuten", { days: draft.days ?? 0, minutes: draft.minutes ?? 0 }),
+    tr("Schwerpunkt: {x}", { x: draft.focus.map((f) => FOCUS_LABEL[f]).join(", ") }),
+    draft.pain && draft.pain !== "keine" ? tr("{pain} wird geschont", { pain: PAIN_LABEL[draft.pain] }) : tr("Volle Übungsauswahl"),
   ];
   return (
     <main className="nx-planner nx-building" aria-live="polite">
@@ -166,7 +163,7 @@ function Building({ trainerId, trainerName, draft }: { trainerId: string; traine
         <span className="nx-spinner-ring" aria-hidden="true" />
         <img src={trainerPhoto(trainerId)} alt="" />
       </div>
-      <h1>{trainerName} stellt dein Programm zusammen …</h1>
+      <h1>{tr("{trainerName} stellt dein Programm zusammen …", { trainerName })}</h1>
       <ul>
         {lines.map((l, i) => (
           <li key={l} style={{ animationDelay: `${i * 0.3}s` }}>
@@ -187,45 +184,40 @@ function Result({ answers, replaces, onEdit }: { answers: Answers; replaces: boo
   return (
     <main className="nx-planner nx-result">
       <div className="nx-result-head">
-        <p className="nx-kicker">Dein Programm ist fertig</p>
+        <p className="nx-kicker">{tr("Dein Programm ist fertig")}</p>
         <h1>{plan.name}</h1>
         <div className="nx-chips">
-          <span>{plan.weeks} Wochen</span>
-          <span>{plan.weekdays.length}× pro Woche</span>
-          <span>ca. {first.minutes} Min</span>
-          <span>{totalSessions(plan)} Einheiten</span>
+          <span>{tr("{weeks} Wochen", { weeks: plan.weeks })}</span>
+          <span>{tr("{n}× pro Woche", { n: plan.weekdays.length })}</span>
+          <span>{tr("ca. {minutes} Min", { minutes: first.minutes })}</span>
+          <span>{tr("{totalSessions} Einheiten", { totalSessions: totalSessions(plan) })}</span>
         </div>
       </div>
       <div className="nx-result-body">
-        <div className="nx-phases" aria-label="Phasen">
+        <div className="nx-phases" aria-label={tr("Phasen")}>
           {phases.map((p, i) => (
             <div key={p.name} className={`nx-phase p${i}`}>
               <span className="nx-phase-bar" />
               <b>{p.name}</b>
-              <small>
-                Woche {p.from}
-                {p.to > p.from ? `–${p.to}` : ""}
-              </small>
+              <small>{tr("Woche {from}{x}", { from: p.from, x: p.to > p.from ? `–${p.to}` : "" })}</small>
             </div>
           ))}
         </div>
-        <div className="nx-weekgrid" aria-label="Wochenplan">
+        <div className="nx-weekgrid" aria-label={tr("Wochenplan")}>
           {ALL_WEEKDAYS.map((d) => {
             const slot = plan.weekdays.indexOf(d);
             return (
               <div key={d} className={slot >= 0 ? "on" : ""}>
-                <b>{d}</b>
-                <small>{slot >= 0 ? SLOT_SHORT[plan.slots[slot]!] : "Ruhe"}</small>
+                <b>{tr(d)}</b>
+                <small>{slot >= 0 ? SLOT_SHORT[plan.slots[slot]!] : tr("Ruhe")}</small>
               </div>
             );
           })}
         </div>
         <section className="nx-session-box">
           <div className="row-between small">
-            <b>
-              Erste Einheit · {plan.weekdays[0]} · {first.title}
-            </b>
-            <span className="muted">{first.minutes} Min</span>
+            <b>{tr("Erste Einheit · {x} · {title}", { x: tr(plan.weekdays[0]!), title: tr(first.title) })}</b>
+            <span className="muted">{tr("{minutes} Min", { minutes: first.minutes })}</span>
           </div>
           <ol>
             {first.steps.map((s) => {
@@ -234,23 +226,23 @@ function Result({ answers, replaces, onEdit }: { answers: Answers; replaces: boo
                 <li key={s.exerciseId}>
                   <span>
                     {e.name}
-                    {e.tracked && <em className="nx-cam">Kamera zählt</em>}
+                    {e.tracked && <em className="nx-cam">{tr("Kamera zählt")}</em>}
                   </span>
-                  <span className="nx-dose">{s.reps ? `${s.sets} × ${s.reps}` : `${s.sets} × ${s.seconds} s`}</span>
+                  <span className="nx-dose">{s.reps ? `${s.sets} × ${s.reps}` : `${s.sets} × ${tr("{n} s", { n: s.seconds! })}`}</span>
                 </li>
               );
             })}
           </ol>
         </section>
         <section>
-          <h2 className="nx-section-title">Warum so?</h2>
+          <h2 className="nx-section-title">{tr("Warum so?")}</h2>
           <ul className="nx-why">
             {why.map((w) => (
               <li key={w}>{w}</li>
             ))}
           </ul>
         </section>
-        {replaces && <p className="muted small">Das neue Programm ersetzt dein aktuelles Programm.</p>}
+        {replaces && <p className="muted small">{tr("Das neue Programm ersetzt dein aktuelles Programm.")}</p>}
       </div>
       <div className="nx-result-foot">
         <button
@@ -259,12 +251,8 @@ function Result({ answers, replaces, onEdit }: { answers: Answers; replaces: boo
             actions.createProgram(answers);
             actions.navigate("program");
           }}
-        >
-          Programm starten
-        </button>
-        <button className="btn btn-ghost" onClick={onEdit}>
-          Anpassen
-        </button>
+        >{tr("Programm starten")}</button>
+        <button className="btn btn-ghost" onClick={onEdit}>{tr("Anpassen")}</button>
       </div>
     </main>
   );

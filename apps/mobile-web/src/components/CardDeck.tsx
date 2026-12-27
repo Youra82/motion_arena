@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from "react";
 import { Icon } from "./common";
+import { tr } from "../i18n";
 
 export interface DeckOption {
   title: string;
@@ -79,7 +80,7 @@ export function CardDeck({ options }: { options: DeckOption[] }) {
               key={o.title}
               className={`nx-deck-card${isFront ? " front" : ""}`}
               style={{ top: k * STEP, zIndex: 20 - k, transform: `scale(${(1 - 0.045 * k).toFixed(3)})` }}
-              aria-label={isFront ? `${o.title}${o.sub ? ` – ${o.sub}` : ""}` : `${o.title} nach vorn holen`}
+              aria-label={isFront ? `${o.title}${o.sub ? ` – ${o.sub}` : ""}` : tr("{title} nach vorn holen", { title: o.title })}
               onClick={(e) => {
                 if (moved.current) {
                   e.preventDefault();
@@ -117,7 +118,7 @@ export function CardDeck({ options }: { options: DeckOption[] }) {
           ))}
         </div>
       )}
-      {n > 1 && <p className="nx-deck-hint">Nach oben wischen oder Karte antippen</p>}
+      {n > 1 && <p className="nx-deck-hint">{tr("Nach oben wischen oder Karte antippen")}</p>}
     </div>
   );
 }

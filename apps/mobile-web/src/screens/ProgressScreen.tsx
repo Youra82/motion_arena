@@ -3,15 +3,16 @@ import { useState } from "react";
 import { ICONS, MainLayout } from "../components/common";
 import { MenuList, MenuRow, SubHead } from "../components/Menu";
 import { actions, useApp } from "../store";
+import { locale, tr, trn } from "../i18n";
 
 const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) +
+  new Date(iso).toLocaleDateString(locale(), { weekday: "short", day: "2-digit", month: "2-digit" }) +
   " · " +
-  new Date(iso).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
 /** Fortschritt: Trainingsplan (Woche), 30-Tage-Challenge, Kennzahlen; der Verlauf ist ein Untermenü. */
 const DAY_NAMES: Record<string, string> = {
-  Mo: "Montag", Di: "Dienstag", Mi: "Mittwoch", Do: "Donnerstag", Fr: "Freitag", Sa: "Samstag", So: "Sonntag",
+  Mo: tr("Montag"), Di: tr("Dienstag"), Mi: tr("Mittwoch"), Do: tr("Donnerstag"), Fr: tr("Freitag"), Sa: tr("Samstag"), So: tr("Sonntag"),
 };
 
 export function ProgressScreen() {
@@ -27,7 +28,7 @@ export function ProgressScreen() {
   if (all) {
     return (
       <MainLayout className="progress">
-        <SubHead title="Alle Trainings" onBack={() => setAll(false)} backLabel="Zurück zu Fortschritt" />
+        <SubHead title={tr("Alle Trainings")} onBack={() => setAll(false)} backLabel={tr("Zurück zu Fortschritt")} />
         <History />
       </MainLayout>
     );
@@ -36,31 +37,29 @@ export function ProgressScreen() {
   const last = history[history.length - 1];
   return (
     <MainLayout className="progress">
-      <h1 className="page-title">Fortschritt</h1>
+      <h1 className="page-title">{tr("Fortschritt")}</h1>
 
-      <section className="card" aria-label="Trainingsplan">
+      <section className="card" aria-label={tr("Trainingsplan")}>
         <div className="row-between">
-          <p className="eyebrow">Trainingsplan diese Woche</p>
-          <span className="small">
-            {plan.done}/{plan.goal} Tage
-          </span>
+          <p className="eyebrow">{tr("Trainingsplan diese Woche")}</p>
+          <span className="small">{tr("{done}/{goal} Tage", { done: plan.done, goal: plan.goal })}</span>
         </div>
-        <ul className="week" aria-label="Wochentage">
+        <ul className="week" aria-label={tr("Wochentage")}>
           {plan.days.map((d) => (
             <li
               key={d.day}
               className={`week-day${d.trained ? " done" : ""}${d.isToday ? " today" : ""}`}
               aria-current={d.isToday ? "date" : undefined}
-              aria-label={`${DAY_NAMES[d.label] ?? d.label}${d.isToday ? " (heute)" : ""}: ${d.trained ? "trainiert" : d.isFuture ? "noch offen" : "nicht trainiert"}`}
+              aria-label={`${DAY_NAMES[d.label] ?? d.label}${d.isToday ? tr(" (heute)") : ""}: ${d.trained ? tr("trainiert") : d.isFuture ? tr("noch offen") : tr("nicht trainiert")}`}
             >
               <span className="week-dot" aria-hidden="true">{d.trained ? "✓" : ""}</span>
-              <span aria-hidden="true">{d.label}</span>
+              <span aria-hidden="true">{tr(d.label)}</span>
             </li>
           ))}
         </ul>
         <div className="row-between small">
-          <span className="muted">Wochenziel</span>
-          <div className="segmented mini" role="group" aria-label="Wochenziel">
+          <span className="muted">{tr("Wochenziel")}</span>
+          <div className="segmented mini" role="group" aria-label={tr("Wochenziel")}>
             {[2, 3, 4, 5].map((g) => (
               <button key={g} aria-pressed={g === goal} onClick={() => actions.updateSettings({ weeklyGoal: g })}>
                 {g}×
@@ -70,30 +69,26 @@ export function ProgressScreen() {
         </div>
       </section>
 
-      <section className="card challenge-card" aria-label="Challenge">
-        <p className="eyebrow">Challenge</p>
-        <h2>{ch.title}</h2>
-        <p className="muted">
-          An {ch.goalDays} von {ch.length} Tagen trainieren{ch.completed ? " – geschafft! 🎉" : ""}
-        </p>
+      <section className="card challenge-card" aria-label={tr("Challenge")}>
+        <p className="eyebrow">{tr("Challenge")}</p>
+        <h2>{tr(ch.title)}</h2>
+        <p className="muted">{tr("An {goalDays} von {n} Tagen trainieren{x}", { goalDays: ch.goalDays, n: ch.length, x: ch.completed ? tr(" – geschafft! 🎉") : "" })}</p>
         <div className="bar">
           <div className="bar-fill" style={{ width: `${ch.progress * 100}%` }} />
         </div>
         <div className="row-between small">
-          <span>{ch.day ? `Tag ${ch.day} von ${ch.length}` : "Startet mit deinem ersten Training"}</span>
-          <span>
-            {ch.trainedDays}/{ch.goalDays} Tage
-          </span>
+          <span>{ch.day ? tr("Tag {day} von {n}", { day: ch.day, n: ch.length }) : tr("Startet mit deinem ersten Training")}</span>
+          <span>{tr("{trainedDays}/{goalDays} Tage", { trainedDays: ch.trainedDays, goalDays: ch.goalDays })}</span>
         </div>
       </section>
 
-      <section className="stats" aria-label="Kennzahlen">
+      <section className="stats" aria-label={tr("Kennzahlen")}>
         {(
           [
-            ["Trainings", stats.totalTrainings],
-            ["Wiederholungen", stats.totalReps],
-            ["Punkte", stats.totalPoints],
-            ["Serie", `${stats.streakDays} ${stats.streakDays === 1 ? "Tag" : "Tage"}`],
+            [tr("Trainings"), stats.totalTrainings],
+            [tr("Wiederholungen"), stats.totalReps],
+            [tr("Punkte"), stats.totalPoints],
+            [tr("Serie"), `${stats.streakDays} ${trn(stats.streakDays, "Tag", "Tage")}`],
           ] as Array<[string, string | number]>
         ).map(([label, value]) => (
           <div className="card" key={label}>
@@ -103,28 +98,28 @@ export function ProgressScreen() {
         ))}
       </section>
 
-      <section className="card" aria-label="Letzte 14 Tage">
-        <p className="eyebrow">Wiederholungen – letzte 14 Tage</p>
+      <section className="card" aria-label={tr("Letzte 14 Tage")}>
+        <p className="eyebrow">{tr("Wiederholungen – letzte 14 Tage")}</p>
         <div className="chart" aria-hidden="true">
           {stats.recentDays.map((d) => (
-            <div key={d.day} className="chart-col" title={`${d.day}: ${d.reps} Wiederholungen`}>
+            <div key={d.day} className="chart-col" title={tr("{day}: {reps} Wiederholungen", { day: d.day, reps: d.reps })}>
               <div className="chart-bar" style={{ height: `${(d.reps / maxReps) * 100}%` }} />
               <span>{Number(d.day.slice(8))}</span>
             </div>
           ))}
         </div>
         <table className="sr-only">
-          <caption>Wiederholungen pro Tag, letzte 14 Tage</caption>
+          <caption>{tr("Wiederholungen pro Tag, letzte 14 Tage")}</caption>
           <thead>
             <tr>
-              <th scope="col">Datum</th>
-              <th scope="col">Wiederholungen</th>
+              <th scope="col">{tr("Datum")}</th>
+              <th scope="col">{tr("Wiederholungen")}</th>
             </tr>
           </thead>
           <tbody>
             {stats.recentDays.map((d) => (
               <tr key={d.day}>
-                <td>{new Date(`${d.day}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" })}</td>
+                <td>{new Date(`${d.day}T12:00:00`).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "numeric" })}</td>
                 <td>{d.reps}</td>
               </tr>
             ))}
@@ -132,11 +127,11 @@ export function ProgressScreen() {
         </table>
       </section>
 
-      <MenuList label="Verlauf">
+      <MenuList label={tr("Verlauf")}>
         <MenuRow
           icon={ICONS.list}
-          title="Alle Trainings"
-          value={last ? `${history.length} gespeichert · zuletzt ${fmtDate(last.date)}` : "Noch keine Trainings gespeichert"}
+          title={tr("Alle Trainings")}
+          value={last ? tr("{n} gespeichert · zuletzt {date}", { n: history.length, date: fmtDate(last.date) }) : tr("Noch keine Trainings gespeichert")}
           onClick={() => setAll(true)}
         />
       </MenuList>
@@ -148,9 +143,9 @@ export function ProgressScreen() {
 function History() {
   const history = useApp((s) => s.history);
   return (
-    <section aria-label="Verlauf">
+    <section aria-label={tr("Verlauf")}>
       {history.length === 0 ? (
-        <p className="muted">Noch keine Trainings gespeichert. Demo-Durchläufe zählen nicht.</p>
+        <p className="muted">{tr("Noch keine Trainings gespeichert. Demo-Durchläufe zählen nicht.")}</p>
       ) : (
         <ul className="rep-list">
           {[...history]
@@ -161,7 +156,7 @@ function History() {
                   {e.averageScore ?? "–"}
                 </span>
                 <span style={{ flex: 1 }}>
-                  {e.reps}/{e.targetReps} Kniebeugen
+                  {e.reps}/{e.targetReps}{" "}{tr("Kniebeugen")}
                   <br />
                   <span className="muted small">{fmtDate(e.date)}</span>
                 </span>

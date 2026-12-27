@@ -8,10 +8,11 @@ import { trainerPhoto } from "./common";
 import { LOOKS, LOOK_NOTE, LookFigure, bodyOf, type Body } from "./LookFigure";
 import { ARENA_ROOMS, isArenaRoom } from "../arena/rooms";
 import { actions, useApp } from "../store";
+import { tr } from "../i18n";
 
 type Kind = "room" | "look";
 
-const TITLE: Record<Kind, string> = { room: "Arena wählen", look: "So siehst du dich" };
+const TITLE: Record<Kind, string> = { room: tr("Arena wählen"), look: tr("So siehst du dich") };
 
 /**
  * Zwei Knöpfe im Training: Ich (deine Darstellung: Hologramm, Muskeln …) und Arena – jederzeit umschaltbar.
@@ -28,14 +29,14 @@ export function StagePicker() {
   const roomLabel = lebombo ? ARENA_ROOMS.find((r) => r.id === "lebombo")?.label ?? "Lebombo" : room.name;
   return (
     <>
-      <div className="stage-picker" role="group" aria-label="Deine Darstellung und Arena">
-        <button className="stage-chip" onClick={() => setOpen("look")} aria-label={`Ich: ${look} – ändern`}>
+      <div className="stage-picker" role="group" aria-label={tr("Deine Darstellung und Arena")}>
+        <button className="stage-chip" onClick={() => setOpen("look")} aria-label={tr("Ich: {look} – ändern", { look })}>
           <LookFigure avatar={me.id} view={viewMode} className="look-chip" />
-          <span><small>Ich</small>{look}</span>
+          <span><small>{tr("Ich")}</small>{look}</span>
         </button>
-        <button className="stage-chip" onClick={() => setOpen("room")} aria-label={`Arena: ${roomLabel} – ändern`}>
+        <button className="stage-chip" onClick={() => setOpen("room")} aria-label={tr("Arena: {roomLabel} – ändern", { roomLabel })}>
           {!lebombo && <img src={conceptArt("rooms", room.nr)} alt="" className="wide" />}
-          <span><small>Arena</small>{roomLabel}</span>
+          <span><small>{tr("Arena")}</small>{roomLabel}</span>
         </button>
       </div>
       {open && <PickerDialog live kind={open} onClose={() => setOpen(null)} />}
@@ -58,26 +59,26 @@ export function StageCard() {
   const look = viewLabel(settings.defaultView);
   const backdrop = lebombo ? `${import.meta.env.BASE_URL}arena/lebombo.jpg` : roomBackdrop(room.nr);
   return (
-    <section className="stage-card" aria-label="Trainer und Arena für dieses Training">
+    <section className="stage-card" aria-label={tr("Trainer und Arena für dieses Training")}>
       <img className="stage-card-bg" src={backdrop} alt="" />
       <span className="stage-card-trainer">
-        <img src={trainerPhoto(trainer.id)} alt={`Trainer ${trainer.name} in ${roomLabel}`} />
+        <img src={trainerPhoto(trainer.id)} alt={tr("Trainer {name} in {roomLabel}", { name: trainer.name, roomLabel })} />
       </span>
-      <button className="stage-card-me" onClick={() => setOpen("look")} aria-label={`Deine Darstellung: ${look} – antippen zum Ändern`}>
+      <button className="stage-card-me" onClick={() => setOpen("look")} aria-label={tr("Deine Darstellung: {look} – antippen zum Ändern", { look })}>
         <LookFigure avatar={me.id} view={settings.defaultView} />
       </button>
       <p className="stage-card-title">
-        <small>Du &amp; dein Trainer</small>
+        <small>{tr("Du & dein Trainer")}</small>
         {look}
       </p>
-      <div className="stage-picker" role="group" aria-label="Deine Darstellung und Arena wählen">
-        <button className="stage-chip" onClick={() => setOpen("look")} aria-label={`Ich: ${look} – ändern`}>
+      <div className="stage-picker" role="group" aria-label={tr("Deine Darstellung und Arena wählen")}>
+        <button className="stage-chip" onClick={() => setOpen("look")} aria-label={tr("Ich: {look} – ändern", { look })}>
           <LookFigure avatar={me.id} view={settings.defaultView} className="look-chip" />
-          <span><small>Ich</small>{look}</span>
+          <span><small>{tr("Ich")}</small>{look}</span>
         </button>
-        <button className="stage-chip" onClick={() => setOpen("room")} aria-label={`Arena: ${roomLabel} – ändern`}>
+        <button className="stage-chip" onClick={() => setOpen("room")} aria-label={tr("Arena: {roomLabel} – ändern", { roomLabel })}>
           {!lebombo && <img src={conceptArt("rooms", room.nr)} alt="" className="wide" />}
-          <span><small>Arena</small>{roomLabel}</span>
+          <span><small>{tr("Arena")}</small>{roomLabel}</span>
         </button>
       </div>
       {open && <PickerDialog kind={open} onClose={() => setOpen(null)} />}
@@ -126,14 +127,14 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
       <div className="picker-dialog" role="dialog" aria-modal="true" aria-label={TITLE[kind]} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="picker-head">
           <h2>{TITLE[kind]}</h2>
-          <button className="btn btn-ghost" onClick={onClose}>Schließen</button>
+          <button className="btn btn-ghost" onClick={onClose}>{tr("Schließen")}</button>
         </div>
         {kind === "look" && showBody && (
-          <div className="modes body-choice" role="group" aria-label="Körper der Figur">
+          <div className="modes body-choice" role="group" aria-label={tr("Körper der Figur")}>
             {(["mann", "frau"] as Body[]).map((b) => (
               <button key={b} aria-pressed={body === b}
                 onClick={() => body !== b && actions.updateSettings({ avatar: b === "frau" ? "elena" : DEFAULT_AVATAR })}>
-                {b === "frau" ? "Frau" : "Mann"}
+                {b === "frau" ? tr("Frau") : tr("Mann")}
               </button>
             ))}
           </div>
@@ -164,7 +165,7 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
                     onClick={() => isArenaRoom(id) && pick({ arenaRoom: id })}>
                     <span className="picker-photo" aria-hidden="true">360°</span>
                     <b>{label}</b>
-                    <small>Fotopanorama</small>
+                    <small>{tr("Fotopanorama")}</small>
                   </button>
                 )),
               ]}

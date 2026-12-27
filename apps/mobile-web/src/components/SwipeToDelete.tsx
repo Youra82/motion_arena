@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { tr } from "../i18n";
 
 const OPEN = 96; // Breite des Löschen-Knopfs
 const FULL = 0.62; // ab diesem Anteil der Zeilenbreite löscht ein langer Wisch sofort (wie in iOS)
@@ -79,9 +80,7 @@ export function SwipeToDelete({ children, onDelete, label }: { children: ReactNo
         style={{ width: Math.max(OPEN, -dx) }}
         onFocus={() => setDx(-OPEN)}
         onClick={remove}
-      >
-        Löschen
-      </button>
+      >{tr("Löschen")}</button>
     </div>
   );
 }

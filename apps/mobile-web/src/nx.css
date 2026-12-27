@@ -2027,9 +2027,9 @@
   font-size: 13px;
   font-weight: 600;
   opacity: 0.85;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: min(230px, 100%);
+  white-space: normal;
+  text-align: left;
+  line-height: 1.2;
 }
 /* 3D-Drehung: vordere Karte kippt nach oben weg und taucht hinten wieder auf */
 .nx-deck-face.to-back {

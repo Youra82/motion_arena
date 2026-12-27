@@ -1,13 +1,14 @@
 import type { HudView } from "./hud-view";
 import { arenaChecks, CHECK_KEYS, GUIDE_CYCLE_MS } from "../arena/metrics";
 import "./arena-hud.css";
+import { locale, tr, trn } from "../i18n";
 
 const CHECK_TEXT = {
-  posture: ["Rücken gerade", "Oberkörper aufrechter", "Abgeleitet aus der Vorneigung des Oberkörpers"],
-  symmetry: ["Knie stabil", "Knie gleichmäßiger beugen", "Abgeleitet aus der Links-Rechts-Symmetrie der Kniewinkel"],
-  depth: ["Tiefe gut", "Tiefer beugen", "Abgeleitet aus der Beugetiefe"],
+  posture: [tr("Rücken gerade"), tr("Oberkörper aufrechter"), tr("Abgeleitet aus der Vorneigung des Oberkörpers")],
+  symmetry: [tr("Knie stabil"), tr("Knie gleichmäßiger beugen"), tr("Abgeleitet aus der Links-Rechts-Symmetrie der Kniewinkel")],
+  depth: [tr("Tiefe gut"), tr("Tiefer beugen"), tr("Abgeleitet aus der Beugetiefe")],
 } as const;
-const formatKcal = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
+const formatKcal = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
 
 function time(ms: number): string {
   const seconds = Math.floor(ms / 1000);
@@ -29,7 +30,7 @@ export function ArenaHud({ view }: { view: HudView }) {
           <circle cx="19" cy="9" r="4" />
           <path d="m17 16-4 10 13-2 2 10h6M13 26l-6 7m13-16 5 4 6-4" />
         </svg>
-        <div><b>Kniebeugen</b><span>Ganzkörper</span></div>
+        <div><b>{tr("Kniebeugen")}</b><span>{tr("Ganzkörper")}</span></div>
       </div>
       <div className="arena-brand" aria-label="Motion Arena · Kinetic Studio">
         <b>Motion Arena</b><span>Kinetic Studio</span>
@@ -43,40 +44,40 @@ export function ArenaHud({ view }: { view: HudView }) {
                 <circle cx="60" cy="60" r="55" pathLength="100" strokeDasharray={`${progress * 100} 100`} className="arena-ring-fill" />
               </svg>
               <span className="hud-reps">{view.reps}<small> / {view.targetReps}</small></span>
-              <span className="hud-label">Wiederholungen</span>
+              <span className="hud-label">{tr("Wiederholungen")}</span>
             </div>
-            <div className="arena-stat-line"><span aria-hidden="true">★</span><b className="hud-points">{view.points} <small>Punkte</small></b></div>
-            <div className="arena-stat-line" title="Referenzschätzung für 70 kg, aus der Dauer gezählter Wiederholungen">
-              <span aria-hidden="true">♨</span><b>{formatKcal.format(arena?.kcal ?? 0)} <small>kcal geschätzt</small></b>
+            <div className="arena-stat-line"><span aria-hidden="true">★</span><b className="hud-points">{view.points} <small>{tr("Punkte")}</small></b></div>
+            <div className="arena-stat-line" title={tr("Referenzschätzung für 70 kg, aus der Dauer gezählter Wiederholungen")}>
+              <span aria-hidden="true">♨</span><b>{formatKcal.format(arena?.kcal ?? 0)} <small>{tr("kcal geschätzt")}</small></b>
             </div>
-            {view.combo > 1 && <span className="hud-combo">Combo ×{view.combo}</span>}
+            {view.combo > 1 && <span className="hud-combo">{tr("Combo ×{combo}", { combo: view.combo })}</span>}
           </div>
           <div className="arena-timer arena-panel">
             <b>{time(active)} / {time(guide)}</b>
-            <span>Aktive Zeit / Richtzeit</span>
-            <progress aria-label="Aktive Zeit im Verhältnis zur Richtzeit" max={Math.max(1, guide)} value={Math.min(guide, active)} />
+            <span>{tr("Aktive Zeit / Richtzeit")}</span>
+            <progress aria-label={tr("Aktive Zeit im Verhältnis zur Richtzeit")} max={Math.max(1, guide)} value={Math.min(guide, active)} />
           </div>
-          <aside className="arena-checks" aria-label="Haltungs-Checks der letzten Wiederholung">
-            <p>Letzte Wiederholung · geschätzt</p>
+          <aside className="arena-checks" aria-label={tr("Haltungs-Checks der letzten Wiederholung")}>
+            <p>{tr("Letzte Wiederholung · geschätzt")}</p>
             {CHECK_KEYS.map((key) => {
               const [good, improve, explanation] = CHECK_TEXT[key];
               const state = checks[key];
               return (
                 <div key={key} className={`arena-panel arena-check ${state}`} title={explanation}>
                   <span aria-hidden="true">{state === "good" ? "✓" : state === "improve" ? "↗" : "–"}</span>
-                  {state === "good" ? good : state === "improve" ? improve : `${key === "depth" ? "Tiefe" : key === "posture" ? "Haltung" : "Symmetrie"} offen`}
+                  {state === "good" ? good : state === "improve" ? improve : tr("{check} offen", { check: key === "depth" ? tr("Tiefe") : key === "posture" ? tr("Haltung") : tr("Symmetrie") })}
                 </div>
               );
             })}
           </aside>
-          <div className="arena-precision" aria-label={view.lastScore === null ? "Präzision noch offen" : `Präzision ${view.lastScore} Prozent, geschätzt`}>
-            <b>{view.lastScore === null ? "–" : `${view.lastScore} %`}</b><span>Präzision</span>
+          <div className="arena-precision" aria-label={view.lastScore === null ? tr("Präzision noch offen") : tr("Präzision {lastScore} Prozent, geschätzt", { lastScore: view.lastScore })}>
+            <b>{view.lastScore === null ? "–" : `${view.lastScore} %`}</b><span>{tr("Präzision")}</span>
           </div>
           {positive && (
             <div className="arena-feedback arena-panel" role="status" key={view.feedback?.id}>
               <span aria-hidden="true">✓</span>
-              <b>{remaining === 0 ? "Ziel erreicht!" : (view.lastScore ?? 0) >= 85 ? "Sehr gut!" : "Gezählt!"}</b>
-              {remaining > 0 && <span>{(view.lastScore ?? 0) >= 85 ? "Saubere Bewegung. " : ""}Noch {remaining} {remaining === 1 ? "Wiederholung" : "Wiederholungen"}.</span>}
+              <b>{remaining === 0 ? tr("Ziel erreicht!") : (view.lastScore ?? 0) >= 85 ? tr("Sehr gut!") : tr("Gezählt!")}</b>
+              {remaining > 0 && <span>{tr("{x}Noch {remaining} {x2}.", { x: (view.lastScore ?? 0) >= 85 ? tr("Saubere Bewegung. ") : "", remaining, x2: trn(remaining, "Wiederholung", "Wiederholungen") })}</span>}
             </div>
           )}
         </>

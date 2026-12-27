@@ -1,6 +1,7 @@
 import { actions, useApp } from "../store";
 import { signal } from "../signals";
 import { RestDial } from "./RestDial";
+import { tr } from "../i18n";
 
 /** Die zwei Schalter „Automatisch weiter“ und „Signaltöne“ – im Profil unter „Training“ stehen nur sie. */
 export function FlowSwitches() {
@@ -10,7 +11,7 @@ export function FlowSwitches() {
     <div className="nx-auto-switches">
       <label className="nx-switch">
         <input type="checkbox" checked={auto} onChange={(ev) => actions.updateSettings({ autoFlow: ev.target.checked })} />
-        <span>Automatisch weiter</span>
+        <span>{tr("Automatisch weiter")}</span>
       </label>
       <label className="nx-switch">
         <input
@@ -21,7 +22,7 @@ export function FlowSwitches() {
             if (ev.target.checked) signal("start");
           }}
         />
-        <span>Signaltöne</span>
+        <span>{tr("Signaltöne")}</span>
       </label>
     </div>
   );
@@ -39,10 +40,8 @@ export function TrainingSettings({ onRestChange }: { onRestChange?: (sec: number
       <FlowSwitches />
       {beepsOn && (
         <div className="nx-sound-test">
-          <button className="link-btn" onClick={() => signal("start")}>
-            Ton testen
-          </button>
-          <span>Nichts zu hören? Lautlos-Schalter am iPhone ausschalten und lauter stellen.</span>
+          <button className="link-btn" onClick={() => signal("start")}>{tr("Ton testen")}</button>
+          <span>{tr("Nichts zu hören? Lautlos-Schalter am iPhone ausschalten und lauter stellen.")}</span>
         </div>
       )}
       <RestDial

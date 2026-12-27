@@ -1,5 +1,6 @@
+import { tr } from "../i18n";
 export const ARENA_ROOMS = [
-  { id: "loft", label: "Studio-Loft" },
+  { id: "loft", label: tr("Studio-Loft") },
   { id: "lebombo", label: "Lebombo" },
 ] as const;
 

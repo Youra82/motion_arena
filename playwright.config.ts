@@ -11,6 +11,7 @@ export default defineConfig({
     baseURL: "http://localhost:4173",
     channel: "chrome",
     headless: true,
+    locale: "de-DE",
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
   },

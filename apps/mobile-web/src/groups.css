@@ -193,13 +193,17 @@
 .group-text small {
   color: var(--muted);
   font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .group-go {
   flex: none;
   color: var(--muted);
+}
+.lang-row {
+  min-height: 56px;
+}
+.lang-check {
+  flex: none;
+  color: var(--teal, #47d4d0);
 }
 .profile-version {
   margin-top: var(--s4);

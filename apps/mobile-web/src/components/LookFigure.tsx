@@ -1,17 +1,18 @@
 import { viewLabel, type ViewMode } from "../view-modes";
+import { tr } from "../i18n";
 
 /** Kurzer Satz je Darstellung: was man im Training von sich selbst sieht. */
 export const LOOK_NOTE: Record<Exclude<ViewMode, "avatar">, string> = {
-  arena: "Dein Umriss als Hologramm neben dem Trainer",
-  hologramm: "Deine Figur aus blauem Licht",
-  muskel: "Trainierte Muskeln leuchten rot und gelb",
-  echtbild: "Du selbst, mitten in der Arena",
-  hybrid: "Halb Kamerabild, halb Hologramm",
-  silhouette: "Dein Umriss in einer Farbe",
-  skelett: "Nur Gelenke und Linien",
-  gitter: "Leuchtendes Netz über dem Körper",
-  zonen: "Farbe zeigt, wie stark du dich bewegst",
-  spur: "Hologramm mit Nachleuchten",
+  arena: tr("Dein Umriss als Hologramm neben dem Trainer"),
+  hologramm: tr("Deine Figur aus blauem Licht"),
+  muskel: tr("Trainierte Muskeln leuchten rot und gelb"),
+  echtbild: tr("Du selbst, mitten in der Arena"),
+  hybrid: tr("Halb Kamerabild, halb Hologramm"),
+  silhouette: tr("Dein Umriss in einer Farbe"),
+  skelett: tr("Nur Gelenke und Linien"),
+  gitter: tr("Leuchtendes Netz über dem Körper"),
+  zonen: tr("Farbe zeigt, wie stark du dich bewegst"),
+  spur: tr("Hologramm mit Nachleuchten"),
 };
 
 /** Reihenfolge in der Auswahl: die beliebtesten Figuren zuerst. */
@@ -29,7 +30,7 @@ export const bodyOf = (avatar: string): Body => (WOMEN.has(avatar) ? "frau" : "m
  */
 export function LookFigure({ avatar, view, className = "" }: { avatar: string; view: ViewMode; className?: string }) {
   return (
-    <span className={`look look-${view} ${className}`} role="img" aria-label={`Vorschau: ${viewLabel(view)}`}>
+    <span className={`look look-${view} ${className}`} role="img" aria-label={tr("Vorschau: {viewLabel}", { viewLabel: viewLabel(view) })}>
       <img src={`${import.meta.env.BASE_URL}menu/ansichten/${bodyOf(avatar)}-${view}.webp`} width={400} height={680} alt="" />
     </span>
   );
