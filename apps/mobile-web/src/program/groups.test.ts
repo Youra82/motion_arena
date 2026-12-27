@@ -5,11 +5,18 @@ import { EXERCISES } from "./catalog";
 import { EXERCISE_GROUPS, exercisePicture, exercisesIn } from "./groups";
 import { sessionMinutes } from "./planner";
 
-it("jede Übung steht in genau einer Gruppe", () => {
+it("jede Übung steht in genau einem Körperbereich", () => {
   for (const e of EXERCISES) {
     expect(EXERCISE_GROUPS.filter((g) => g.areas.includes(e.area)).length, e.id).toBe(1);
   }
-  expect(EXERCISE_GROUPS.reduce((n, g) => n + exercisesIn(g.title).length, 0)).toBe(EXERCISES.length);
+  expect(EXERCISE_GROUPS.filter((g) => !g.ids).reduce((n, g) => n + exercisesIn(g.title).length, 0)).toBe(EXERCISES.length);
+});
+
+it("„Yoga“ zeigt vorhandene Haltungen zusätzlich, ohne sie aus ihrem Bereich zu nehmen", () => {
+  const yoga = exercisesIn("Yoga").map((e) => e.id);
+  expect(yoga.sort()).toEqual(["cat-cow", "child-pose", "cobra", "down-dog", "forward-fold"]);
+  const mobil = exercisesIn("Mobilität").map((e) => e.id);
+  expect(yoga.every((id) => mobil.includes(id))).toBe(true);
 });
 
 it("„Aufwärmen“ steht zuerst; eigene Aufwärm-Übungen ersetzen die pauschalen 2 Minuten", () => {
