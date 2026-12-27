@@ -185,7 +185,7 @@ function DataSection() {
   );
 }
 
-/** Fortschritt auf null: Trainings, Punkte, Serie und Challenge. Programm, eigenes Training und Körper-Checks bleiben. */
+/** Fortschritt auf null: Trainings, Punkte, Serie und Challenge. Programm und eigenes Training bleiben. */
 function ProgressReset() {
   const count = useApp((s) => s.history.length);
   const [confirm, setConfirm] = useState(false);
@@ -208,7 +208,7 @@ function ProgressReset() {
           ? "Dein Fortschritt steht auf null."
           : `Setzt ${count === 1 ? "dein Training" : `deine ${count} Trainings`} mit Wiederholungen, Punkten, Serie und Challenge auf null.`}
       </p>
-      <p className="muted small">Dein Programm, deine Einstellungen und deine Körper-Checks bleiben erhalten.</p>
+      <p className="muted small">Dein Programm, dein eigenes Training und deine Einstellungen bleiben erhalten.</p>
       {deleteFailed && (
         <p className="error-text" role="alert">
           Das hat nicht geklappt – der Browser verweigert den Zugriff auf den Speicher. Bitte erneut versuchen.

@@ -1,7 +1,7 @@
 import { VIEW_GROUPS, VIEW_MODES, type ViewMode } from "../view-modes";
 
 /**
- * Ansichten nach Gruppen (Mit Trainer · Kamerabild · Figur · Analyse). `available` blendet Ansichten aus
+ * Ansichten nach Gruppen (Mit Trainer · Kamerabild · Figur · Muskeln & Bewegung). `available` blendet Ansichten aus
  * (hidden) oder sperrt sie mit Begründung (disabled).
  */
 export function ViewGroups({

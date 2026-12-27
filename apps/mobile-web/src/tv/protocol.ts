@@ -171,7 +171,7 @@ function isHud(v: unknown): boolean {
   const arena = v.arena;
   const guided = v.guided;
   return (
-    oneOf(v.stage, ["calibrating", "countdown", "training", "analysis", "guided"] as const) &&
+    oneOf(v.stage, ["calibrating", "countdown", "training", "guided"] as const) &&
     bool(v.engineRunning) &&
     bool(v.running) &&
     bool(v.demo) &&

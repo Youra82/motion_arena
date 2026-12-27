@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { guidedNumber, startSet, startSquat, openAnalysis } from "./stage-colors";
+import { guidedNumber, startSet, startSquat } from "./stage-colors";
 
 let qrLink = "";
 async function openTv(tv: Page) {
@@ -17,7 +17,7 @@ async function join(phone: Page, _code: string) {
   await expect(phone.getByText("Mit dem Fernseher verbunden")).toBeVisible();
 }
 
-test("Lokale Kopplung überträgt Live-Werte, Analyse, Demo-Kennzeichnung und Hochformat", async ({ context, page: phone }) => {
+test("Lokale Kopplung überträgt Live-Werte, Demo-Kennzeichnung und Hochformat", async ({ context, page: phone }) => {
   const tv = await context.newPage();
   const code = await openTv(tv);
   await join(phone, code);
@@ -36,18 +36,6 @@ test("Lokale Kopplung überträgt Live-Werte, Analyse, Demo-Kennzeichnung und Ho
 
   await phone.getByRole("button", { name: "Training beenden" }).click();
   await expect(tv.locator(".tv-stage")).toHaveCount(0);
-  await phone.getByRole("button", { name: /^Training verlassen/ }).click();
-  await openAnalysis(phone);
-  await phone.getByRole("button", { name: "Analyse-Demo ohne Kamera" }).click();
-  await expect.poll(async () => {
-    const [handy, fernseher] = await Promise.all([phone, tv].map(async (page) => {
-      const movement = await page.locator(".analysis-movement").textContent({ timeout: 1000 });
-      const intensity = await page.locator(".analysis-intensity").textContent({ timeout: 1000 });
-      return [movement, intensity];
-    }));
-    return handy[0] !== "…" && handy.every((v, i) => v === fernseher[i]);
-  }, { timeout: 10000 }).toBe(true);
-  await expect(tv.getByRole("img", { name: /Körperschema mit geschätzter Beanspruchung/ })).toBeVisible();
 });
 
 test("Ein getrenntes Handy kann sich am wartenden TV erneut koppeln", async ({ context, page: phone }) => {

@@ -8,7 +8,7 @@ import { activeTimeMs, arenaChecks, estimateKcal, type ArenaChecks } from "../ar
  * wie das Handy rendern kann (gleiche Komponente, gleiche Daten).
  */
 export interface HudView {
-  stage: "calibrating" | "countdown" | "training" | "analysis" | "guided";
+  stage: "calibrating" | "countdown" | "training" | "guided";
   engineRunning: boolean;
   running: boolean;
   demo: boolean;

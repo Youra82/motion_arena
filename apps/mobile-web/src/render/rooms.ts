@@ -60,7 +60,7 @@ export const ROOMS: RoomDef[] = [
   { id: "waterfall-oasis", nr: 16, name: "Waterfall Oasis", focus: "Regeneration · Mobility", scene: "waterfall", sky: ["#1f4a2c", "#2f6b3e"], floor: ["#3d4a3a", "#151c14"], light: "#BFFFE0" },
   { id: "nordic-field", nr: 17, name: "Nordic Field", focus: "Kondition", scene: "snow", sky: ["#8fb1d6", "#f6d7b8"], floor: ["#e8eef4", "#9fb3c6"], light: "#FFE2B8" },
   { id: "fight-arena", nr: 18, name: "Fight Arena", focus: "Kontaktlose Kampf-Fitness", scene: "cage", sky: ["#0a0a0c", "#1a1a1f"], floor: ["#202024", "#0b0b0d"], light: "#FF3B3B" },
-  { id: "futuristic-lab", nr: 19, name: "Futuristic Lab", focus: "Körperanalyse", scene: "lab", sky: ["#06121c", "#0d2536"], floor: ["#13222e", "#060c12"], light: "#47D4D0" },
+  { id: "futuristic-lab", nr: 19, name: "Futuristic Lab", focus: "Technik", scene: "lab", sky: ["#06121c", "#0d2536"], floor: ["#13222e", "#060c12"], light: "#47D4D0" },
   { id: "sunrise-deck", nr: 20, name: "Sunrise Deck", focus: "Stretching · Entspannung", scene: "sunrise", sky: ["#2e3f73", "#ffb36b"], floor: ["#7b5838", "#33241a"], light: "#FFD29A" },
 ];
 

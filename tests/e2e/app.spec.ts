@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseView, guidedNumber, openProfileGroup, startSet, startSquat, viewButton, openAnalysis } from "./stage-colors";
+import { chooseView, guidedNumber, openProfileGroup, startSet, startSquat, viewButton } from "./stage-colors";
 
 const shots = "tests/e2e/.results/screens";
 
@@ -98,35 +98,6 @@ test("Navigation: Fortschritt und Profil; Einstellungen bleiben nach Neuladen er
   // Profil in der unteren Leiste führt von der Unterseite zurück zur Übersicht der Gruppen
   await nav.getByRole("button", { name: "Profil" }).click();
   await expect(page.getByRole("list", { name: "Einstellungen" })).toBeVisible();
-  // Körperanalyse ist eine Unterseite von „Heute“; die Leiste markiert dort „Heute“
-  await nav.getByRole("button", { name: "Heute" }).click();
-  await openAnalysis(page);
-  await expect(nav.getByRole("button", { name: "Heute" })).toHaveAttribute("aria-current", "page");
-});
-
-test("Körper-Check: führt durch alle Tests, Ergebnis mit empfohlener Stufe, die der Regler markiert", async ({ page }) => {
-  await page.goto("/");
-  await openAnalysis(page);
-  await page.getByRole("group", { name: "Alter" }).getByRole("button", { name: "40–59" }).click();
-  await page.getByRole("button", { name: "Check-Demo ohne Kamera" }).click();
-  await expect(page.locator(".check-hud")).toContainText("Test 1 von 6", { timeout: 15_000 });
-  await expect(page.locator(".live .view-btn")).toContainText("Hologramm"); // eigenes Hologramm, nicht die Arena-Figur
-  await expect(page.locator(".check-hud")).toContainText("Beinkraft", { timeout: 20_000 });
-  const result = page.getByRole("region", { name: "Ergebnis" });
-  await expect(result).toBeVisible({ timeout: 40_000 });
-  const level = Number((await result.getByRole("heading").textContent())!.match(/Stufe (\d+)/)![1]);
-  await expect(page.getByRole("region", { name: "Bereiche" })).toContainText(/\d+ Kniebeugen in 30 s/);
-  await expect(page.getByRole("region", { name: "Bereiche" })).not.toContainText("nicht gemessen");
-  // Neues Programm startet auf der empfohlenen Stufe; verstellt man sie, bleibt die Empfehlung am Regler markiert
-  await result.getByRole("button", { name: "Programm wählen" }).click();
-  await page.getByRole("button", { name: /^Fertig wählen/ }).click();
-  await page.getByRole("button", { name: /^Puls & Power/ }).click();
-  const dial = page.getByRole("slider");
-  await expect(dial).toHaveAttribute("aria-valuenow", String(level));
-  await expect(page.locator(".nx-dial-rec")).toHaveAttribute("data-level", String(level));
-  await page.getByRole("button", { name: "Eine Stufe leichter" }).click();
-  await page.getByRole("button", { name: `Empfohlene Stufe ${level} übernehmen` }).click();
-  await expect(dial).toHaveAttribute("aria-valuenow", String(level));
 });
 
 test("Profil: Fortschritt zurücksetzen löscht den Verlauf erst nach Rückfrage, das Programm bleibt", async ({ page }) => {
@@ -144,17 +115,4 @@ test("Profil: Fortschritt zurücksetzen löscht den Verlauf erst nach Rückfrage
   await page.getByRole("button", { name: "Ja, endgültig zurücksetzen" }).click();
   await expect(page.getByText("Dein Fortschritt steht auf null.")).toBeVisible();
   expect(await page.evaluate(() => [localStorage.getItem("motion-arena.history.v1"), JSON.parse(localStorage.getItem("motion-arena.program.v1")!).done])).toEqual([null, 2]);
-});
-
-test("Analyse-Demo erkennt Stehen, Kniebeuge und Einbeinstand nacheinander; Beenden führt zur Startseite", async ({ page }) => {
-  await page.goto("/");
-  await openAnalysis(page);
-  await page.getByRole("button", { name: "Analyse-Demo ohne Kamera" }).first().click();
-  const mv = page.locator(".analysis-movement");
-  await expect(mv).toHaveText("Stehen", { timeout: 5_000 });
-  await expect(mv).toHaveText("Kniebeuge", { timeout: 8_000 });
-  await expect(page.locator(".diagram-note")).toContainText("Oberschenkel");
-  await expect(mv).toHaveText("Einbeinstand", { timeout: 8_000 });
-  await page.getByRole("button", { name: "Analyse beenden" }).last().click();
-  await expect(page.getByRole("heading", { name: "Bereit fürs Training?" })).toBeVisible();
 });

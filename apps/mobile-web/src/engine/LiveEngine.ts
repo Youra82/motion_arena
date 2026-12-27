@@ -1,7 +1,6 @@
 import type { Landmark, PoseFrame } from "@motion-arena/shared";
 import { Calibrator, LandmarkSmoother, extractSquatFeatures } from "@motion-arena/pose-engine";
 import {
-  BodyCheck,
   BodyLoadAnalyzer,
   DEFAULT_SQUAT_OPTIONS,
   SquatCounter,
@@ -19,9 +18,7 @@ import { ClipClock, type TrainerClip } from "../render/trainer-clips";
 import { LEBOMBO, roomById } from "../render/rooms";
 import { hasLiveStage } from "../view-modes";
 import { avatarById } from "../render/avatars";
-import { checkGuidedView } from "../program/check";
-import { signal } from "../signals";
-import { DEMO_CHECK_SPEED, DemoSource } from "./demo";
+import { DemoSource } from "./demo";
 // MediaPipe erst beim Kameratraining laden (Start und Demo bleiben schlank).
 import type { PoseDetector } from "./landmarker";
 import { Recorder } from "./recorder";
@@ -70,17 +67,11 @@ export class LiveEngine {
   private renderRaf = 0;
   private calibrator = new Calibrator();
   private counter: SquatCounter | null = null;
-  /** Körperanalyse (Live Body Load) – im Analysemodus und für Muskel-/Zonen-Ansicht. */
+  /** Geschätzte Beanspruchung (Live Body Load) für die Muskel-/Zonen-Ansicht. */
   private readonly bodyLoad = new BodyLoadAnalyzer();
   private lastBodyLoad: BodyLoadResult | null = null;
   private lastHud = 0;
   private countdownStart = 0;
-  /** Körper-Check: führt durch die Tests und misst. */
-  private readonly check = new BodyCheck();
-  private checkSkips = 0;
-  private checkSent = "";
-  /** Demo des Checks läuft im Zeitraffer – eigene Uhr. */
-  private demoClock = 0;
   /** Pause/Fortsetzen/Neukalibrieren erhöhen die Epoche → laufender Versuch wird verworfen. */
   private lastEpoch = 0;
   private runId = 0;
@@ -134,8 +125,7 @@ export class LiveEngine {
           if (s.viewMode !== prev.viewMode) void this.detector?.setMask(needsMask(s.viewMode));
         });
       } else {
-        this.demo = new DemoSource(performance.now(), useApp.getState().liveMode === "squat" ? "squat" : "analysis");
-        this.demoClock = performance.now();
+        this.demo = new DemoSource(performance.now(), useApp.getState().liveMode === "squat" ? "squat" : "frei");
       }
       if (this.stopped) throw CANCELLED;
       const st = useApp.getState();
@@ -235,12 +225,6 @@ export class LiveEngine {
           for (let t = from; t < now - DEMO_STEP_MS / 2; t += DEMO_STEP_MS) this.tick(t, false);
         }
         this.lastDemoFrame = now;
-      } else if (this.demo && useApp.getState().liveMode === "check") {
-        const steps = Math.max(1, Math.min(60, Math.round(((now - (this.lastDemoFrame ?? now)) * DEMO_CHECK_SPEED) / DEMO_STEP_MS)));
-        this.lastDemoFrame = now;
-        for (let i = 1; i <= steps && !this.stopped; i++) this.tick((this.demoClock += DEMO_STEP_MS), i === steps);
-        if (!this.stopped) this.raf = requestAnimationFrame(this.loop);
-        return;
       }
       this.tick(now);
     } catch (e) {
@@ -272,7 +256,7 @@ export class LiveEngine {
       this.maskAt = now;
       aspect = this.video.videoWidth / this.video.videoHeight;
     } else if (this.demo) {
-      const d = useApp.getState().liveMode === "check" ? this.demo.checkFrame(now, this.check.view) : this.demo.frame(now);
+      const d = this.demo.frame(now);
       landmarks = d.landmarks;
       worldLandmarks = d.worldLandmarks;
     }
@@ -306,8 +290,8 @@ export class LiveEngine {
     let armed = false;
     let issue: string[] | null = null;
 
-    // Körperanalyse: läuft im Analysemodus und für die Ansichten, die sie darstellen.
-    const wantsBodyLoad = state.stage === "analysis" || state.viewMode === "muskel" || state.viewMode === "zonen";
+    // Beanspruchung nur für die Ansichten schätzen, die sie darstellen.
+    const wantsBodyLoad = state.viewMode === "muskel" || state.viewMode === "zonen";
     if (wantsBodyLoad) {
       const measured = this.bodyLoad.update(smooth);
       // Im geführten Training sagt die Übung, welche Muskeln markiert sind (Kniebeuge → nur Beine und Po)
@@ -318,11 +302,8 @@ export class LiveEngine {
       this.lastBodyLoad = null;
     }
 
-    if (state.liveMode === "check") {
-      // erst los, wenn der Raum steht (sonst liefe die erste Anweisung schon hinter der Ladeanzeige)
-      if (state.stageReady && this.runCheck(smooth, features)) return;
-    } else if (state.stage === "analysis" || state.stage === "guided") {
-      // Kein Zählen, keine Kalibrierung – nur Analyse bzw. geführte Übung und Darstellung.
+    if (state.stage === "guided") {
+      // Kein Zählen, keine Kalibrierung – nur geführte Übung und Darstellung.
     } else if (state.stage === "calibrating") {
       if (state.calibrationProgress === null && this.calibrator.calibration) this.calibrator.reset();
       const p = this.calibrator.update(features);
@@ -385,39 +366,7 @@ export class LiveEngine {
       if (!this.renderRaf) this.renderRaf = requestAnimationFrame(this.renderLoop);
       return;
     }
-    this.render(state.liveMode === "check" ? performance.now() : now);
-  }
-
-  /** Körper-Check ein Bild weiter: Anzeige und Töne; true, wenn alle Tests durch sind. */
-  private runCheck(frame: PoseFrame, features: ReturnType<typeof extractSquatFeatures>): boolean {
-    const s = useApp.getState();
-    if (s.checkSkips !== this.checkSkips) {
-      this.checkSkips = s.checkSkips;
-      this.check.skip();
-    }
-    this.check.update(frame, features);
-    for (const k of this.check.takeSignals()) if (s.settings.beeps) signal(k);
-    const result = this.check.result;
-    if (result) {
-      this.stop();
-      actions.finishCheck(result);
-      return true;
-    }
-    const view = checkGuidedView(this.check.view);
-    const key = JSON.stringify(view);
-    if (key !== this.checkSent) {
-      this.checkSent = key;
-      useApp.setState({ guidedView: { ...view, moveMs: view.moving ? this.checkMoveMs(frame.t) : view.moveMs } });
-    }
-    return false;
-  }
-
-  private moveStart: number | null = null;
-  /** Bewegungszeit des Trainers im laufenden Test (Kniebeugen macht er mit). */
-  private checkMoveMs(t: number): number {
-    if (this.check.view.phase !== "measure") this.moveStart = null;
-    this.moveStart ??= t;
-    return Math.round(t - this.moveStart);
+    this.render(now);
   }
 
   private renderLoop = (): void => {
@@ -451,7 +400,7 @@ export class LiveEngine {
         fit: "contain",
       };
       // Geführte Übung: Trainer zeigt ihre Bildschleife im Takt des Satzes (zwischen den Anzeige-Takten weitergezählt)
-      const g = state.liveMode === "guided" || state.liveMode === "check" ? state.guidedView : null;
+      const g = state.liveMode === "guided" ? state.guidedView : null;
       const clip: TrainerClip | null = g?.ex ? { id: g.ex, ms: this.clipClock.value(g.moveMs, g.moving, now), mirror: !!g.mirror } : null;
       if (hasLiveStage(state.viewMode, state.settings.avatar)) {
         const session = useApp.getState().session;
@@ -459,7 +408,7 @@ export class LiveEngine {
           v, room: state.settings.arenaRoom, studioRoom: roomById(state.settings.room), avatar: state.settings.avatar, trainer: state.settings.trainer, mode: state.viewMode,
           pose, worldPose, bodyLoad: this.lastBodyLoad,
           speeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : undefined, mask: this.mask, kneeAngle: features.kneeAngle,
-          demo: this.source === "demo", squat: state.liveMode !== "analysis", trainerStill: state.liveMode === "guided" || state.liveMode === "check", clip,
+          demo: this.source === "demo", squat: true, trainerStill: state.liveMode === "guided", clip,
           now, activeMs: activeTimeMs(session, now),
           running: session.status === "running", precision: session.reps.at(-1)?.score.total ?? null,
           capture: usePhoneLink.getState().streaming,
@@ -485,21 +434,19 @@ export class LiveEngine {
         bodyLoad: this.lastBodyLoad,
         jointSpeeds: wantsBodyLoad ? this.bodyLoad.jointSpeeds() : null,
         ring: { depth, goodDepth: DEFAULT_SQUAT_OPTIONS.goodDepth, repFlashAt: this.repFlashAt, now },
-        besideTrainer: state.liveMode !== "analysis",
+        besideTrainer: true,
       });
       // Training: Trainer steht auch in den Kamera-Ansichten neben dir und macht im Takt der Anleitung vor
       // (geführte Übungen: ihre Bildschleife; solange sie lädt, steht er ruhig daneben)
-      if (state.liveMode !== "analysis") {
-        const session = useApp.getState().session;
-        const guide = state.liveMode === "squat" && session.status === "running" ? squatFlex((activeTimeMs(session, now) % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94) : 0;
-        const real = this.source === "camera" && !!fit?.camera;
-        // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
-        try {
-          drawTrainerBeside(ctx, v, fit, state.settings.trainer, guide, now, real, clip, this.clearBottom(now));
-        } catch (err) {
-          if (!this.besideWarned) console.warn("Trainer-Einblendung übersprungen:", err);
-          this.besideWarned = true;
-        }
+      const session = useApp.getState().session;
+      const guide = state.liveMode === "squat" && session.status === "running" ? squatFlex((activeTimeMs(session, now) % GUIDE_CYCLE_MS) / GUIDE_CYCLE_MS, 94) : 0;
+      const real = this.source === "camera" && !!fit?.camera;
+      // Der Trainer ist eine Einblendung: ein Zeichenfehler darf das Training nie abbrechen
+      try {
+        drawTrainerBeside(ctx, v, fit, state.settings.trainer, guide, now, real, clip, this.clearBottom(now));
+      } catch (err) {
+        if (!this.besideWarned) console.warn("Trainer-Einblendung übersprungen:", err);
+        this.besideWarned = true;
       }
     }
   }

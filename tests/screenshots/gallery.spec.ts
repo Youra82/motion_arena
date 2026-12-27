@@ -127,17 +127,6 @@ test.describe("Demo-Ablauf", () => {
     await shot(page, "14-ergebnis-ziel-erreicht", true);
   });
 
-  test("Live-Körperanalyse", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("button", { name: /Analyse-Demo/ }).first().click();
-    await expect(page.locator(".analysis-movement")).toHaveText("Kniebeuge", { timeout: 15_000 });
-    await page.waitForTimeout(1200);
-    await shot(page, "38-analyse-kniebeuge");
-    await expect(page.locator(".analysis-movement")).toHaveText("Einbeinstand", { timeout: 15_000 });
-    await page.waitForTimeout(1200);
-    await shot(page, "38b-analyse-einbeinstand");
-  });
-
   test("Querformat (Tablet/TV-nah)", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();

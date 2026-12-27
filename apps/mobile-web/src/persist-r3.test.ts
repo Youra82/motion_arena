@@ -125,14 +125,14 @@ describe("Verlauf und Einstellungen – Speichergrenzen", () => {
     expect(useApp.getState().history).toEqual(loadHistory());
   });
 
-  it.each(["squat", "analysis"] as const)("lässt vorhandenen Kameraverlauf bei einer %s-Demo unangetastet", (mode) => {
+  it("lässt vorhandenen Kameraverlauf bei einer Demo unangetastet", () => {
     const previous = [entry(0)];
     saveHistory(previous);
     const original = saved.get(HISTORY);
     useApp.setState({ history: loadHistory() });
     setItem.mockClear();
-    actions.openLive("demo", 10, mode);
-    if (mode === "squat") addRep();
+    actions.openLive("demo", 10);
+    addRep();
     actions.finish(4000);
     actions.finish(4100);
     expect(setItem).not.toHaveBeenCalled();
@@ -140,12 +140,11 @@ describe("Verlauf und Einstellungen – Speichergrenzen", () => {
     expect(useApp.getState().history).toEqual(previous);
   });
 
-  it("verwendet nach der Analyse wieder die gewählte Standard-Ansicht fürs Kameratraining", () => {
-    // CODEX-BEFUND: Die Analyse überschreibt viewMode im Speicher des Stores bis zum Reload.
-    actions.openLive("camera", 10, "analysis");
-    actions.finish(4000);
-    actions.openLive("camera", 10);
-    expect(useApp.getState().viewMode).toBe(DEFAULT_SETTINGS.defaultView);
+  it("löscht beim Start die Messwerte der früheren Körperanalyse", async () => {
+    saved.set("motion-arena.check.v1", "[]");
+    const { dropOldChecks } = await import("./persist");
+    dropOldChecks();
+    expect(saved.has("motion-arena.check.v1")).toBe(false);
   });
 
   it("zeigt den Verlauf nach einem fehlgeschlagenen Löschen weiterhin als vorhanden", () => {

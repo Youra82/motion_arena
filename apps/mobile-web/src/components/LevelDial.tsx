@@ -29,7 +29,7 @@ function arcPath(fromDeg: number, toDeg: number, r: number): string {
  * Der Regler steht mitten auf einer Seite zum Blättern: Mit dem Finger dreht nur der Knopf selbst, Antippen einer Zahl
  * wählt sie, Wischen über den Rest blättert weiter (sonst würde sich die Stufe beim Blättern verstellen).
  */
-export function LevelDial({ value, names, onChange, recommended = null }: { value: number; names: string[]; onChange: (level: number) => void; /** Empfehlung aus dem Körper-Check: heller Bogen am Rand */ recommended?: number | null }) {
+export function LevelDial({ value, names, onChange }: { value: number; names: string[]; onChange: (level: number) => void }) {
   const max = names.length;
   const svg = useRef<SVGSVGElement>(null);
   const last = useRef(value);
@@ -102,7 +102,7 @@ export function LevelDial({ value, names, onChange, recommended = null }: { valu
           aria-valuemin={1}
           aria-valuemax={max}
           aria-valuenow={value}
-          aria-valuetext={`Stufe ${value} – ${names[value - 1] ?? ""}${recommended === value ? ", empfohlen" : ""}`}
+          aria-valuetext={`Stufe ${value} – ${names[value - 1] ?? ""}`}
           onKeyDown={(e) => {
             const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
             if (!d) return;
@@ -135,9 +135,6 @@ export function LevelDial({ value, names, onChange, recommended = null }: { valu
               </g>
             );
           })}
-          {recommended !== null && (
-            <path className="nx-dial-rec" d={arcPath(Math.max(START, angleOf(recommended) - 11), Math.min(START + SWEEP, angleOf(recommended) + 11), 90.5)} data-level={recommended} />
-          )}
           <path d={arcPath(START, START + SWEEP, R)} fill="none" stroke="rgba(244,242,236,0.1)" strokeWidth={12} strokeLinecap="round" />
           {/* gefüllter Bogen als Farbverlauf: jedes Teilstück in der Farbe seiner Stufe */}
           {Array.from({ length: max - 1 }, (_, i) => {

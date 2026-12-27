@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { chooseRoom, chooseView, startSquat, openAnalysis } from "./stage-colors";
+import { chooseRoom, chooseView, startSquat } from "./stage-colors";
 
 test.use({ launchOptions: { args: ["--enable-unsafe-swiftshader"] } });
 
@@ -23,13 +23,11 @@ test("Muskelansicht und Bewegungszonen rendern dieselbe laufende 3D-Pose", async
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("/");
-  await openAnalysis(page);
-  await page.getByRole("button", { name: "Analyse-Demo ohne Kamera" }).click();
+  await startSquat(page, "demo");
+  await chooseView(page, "Muskelansicht");
   const canvas = page.getByLabel("Live-Ansicht mit Körpererkennung");
   await expect(canvas).toHaveAttribute("data-live-visual", "muskel", { timeout: 25_000 });
-  await expect(page.getByText("Einbeinstand", { exact: true })).toBeVisible({ timeout: 20_000 });
   await chooseView(page, "Bewegungszonen");
   await expect(canvas).toHaveAttribute("data-live-visual", "zonen");
-  await expect(page.getByText("Hampelmann", { exact: true })).toBeVisible({ timeout: 18_000 });
   expect(errors).toEqual([]);
 });

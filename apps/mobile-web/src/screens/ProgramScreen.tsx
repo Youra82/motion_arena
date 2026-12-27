@@ -5,7 +5,6 @@ import { phaseOf } from "../program/planner";
 import { programView } from "../program/view";
 import { useStage } from "./HomeScreen";
 import { LevelDial } from "../components/LevelDial";
-import { recommendedLevel } from "../program/check";
 
 /** Kurzer Name je Stufe 1–10. */
 const LEVEL_NAME = ["sehr leicht", "sehr leicht", "leicht", "leicht", "mittel", "mittel", "schwer", "schwer", "sehr schwer", "sehr schwer"];
@@ -25,7 +24,6 @@ function levelNote(level: number): string {
 export function ProgramScreen() {
   const program = useApp((s) => s.program);
   const { trainer, backdrop } = useStage();
-  const recommended = recommendedLevel(useApp((s) => s.checks));
   // Rückfrage vor „Neu starten“ bzw. „Programm beenden“ (nur eine offen)
   const [confirm, setConfirm] = useState<"neu" | "ende" | null>(null);
   const [restarted, setRestarted] = useState(false);
@@ -124,20 +122,7 @@ export function ProgramScreen() {
           Schwierigkeit
         </h2>
         <div className="card prog-level">
-          <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} recommended={recommended} />
-          {recommended === null ? (
-            <button className="link-btn" onClick={() => actions.navigate("analysis")}>
-              Welche Stufe passt zu mir? Körper-Check machen
-            </button>
-          ) : recommended === program.level ? (
-            <p className="nx-rec on">
-              <span aria-hidden="true" /> Das ist deine empfohlene Stufe
-            </p>
-          ) : (
-            <button className="btn btn-ghost nx-rec" onClick={() => actions.setProgramLevel(recommended)}>
-              <span aria-hidden="true" /> Empfohlene Stufe {recommended} übernehmen
-            </button>
-          )}
+          <LevelDial value={program.level} names={LEVEL_NAME} onChange={(l) => actions.setProgramLevel(l)} />
           <p className="nx-note" role="status">
             {levelNote(program.level)} Gilt ab der nächsten Einheit.
           </p>

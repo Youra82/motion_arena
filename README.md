@@ -2,7 +2,7 @@
 
 **Fitness-Bewegungsspiel für Smartphone und Browser.** Die Kamera erfasst die Person, MediaPipe Pose schätzt die
 Körperhaltung, Kniebeugen werden live gezählt, verständlich bewertet und mit Punkten und Combos belohnt. Dazu:
-die 3D-Trainingsansicht Arena, 10 weitere Ansichten der Körperspiegelung, eine Live-Körperanalyse,
+die 3D-Trainingsansicht Arena, 10 weitere Ansichten der Körperspiegelung,
 15 Avatare in 20 Trainingsräumen und ein TV-Modus.
 Die Erkennung läuft lokal auf dem Gerät – Kamerabild und Bewegungsdaten verlassen das Handy nur, wenn du selbst einen
 Fernseher koppelst (dann direkt zu diesem, das Bild nur mit deiner Zustimmung).
@@ -20,7 +20,7 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 </td>
 </tr></table>
 
-> **Stand:** Version 0.2 – Übung Kniebeuge, 3D-Arena, Startseite mit Fortschritt, Live-Körperanalyse,
+> **Stand:** Version 0.2 – Übung Kniebeuge, 3D-Arena, Startseite mit Fortschritt,
 > TV-Modus, Avatare und Räume. Abgesichert mit 242 Unit-Tests und 34 Browsertests. **Noch nicht erfolgt:** der Test mit einer echten Person vor einer echten Handykamera und auf
 > einem echten Fernseher – siehe [Status](docs/STATUS.md).
 
@@ -28,7 +28,6 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 <p align="center">
   <img src="docs/screenshots/01-start.png" width="190" alt="Startseite" />
   <img src="docs/screenshots/05-wiederholung-gezaehlt.png" width="190" alt="Wiederholung gezählt" />
-  <img src="docs/screenshots/38-analyse-kniebeuge.png" width="190" alt="Live-Körperanalyse" />
   <img src="docs/screenshots/33-avatar-raum.png" width="190" alt="Avatar und Raum" />
 </p>
 <p align="center"><img src="docs/screenshots/42-tv-spiegelung.png" width="770" alt="Fernseher zeigt dasselbe wie das Handy" /></p>
@@ -69,7 +68,6 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 | **3D-Arena** | 20 Raummotive plus Lebombo, animierter Kniebeugen-Trainer, leuchtendes Hologramm mit Nachbildern, Präzisionsring und Trainingsanzeige. Standard für neue Einstellungen und Demo. |
 | **Startseite & Fortschritt** | Startseite im Kinetic-Studio-Stil mit Versionsnummer, Bewegungspräzision des letzten Trainings, Wochenplan mit Wochenziel, 30-Tage-Challenge, Serie, Verlauf der letzten 14 Tage. Nur echte Kamera-Trainings zählen; gespeichert nur auf dem Gerät (höchstens 1000 Einträge) |
 | **10 Ansichten** | Echtbild, grüne Silhouette, geteilte Hybridansicht aus freigestelltem Kamerabild und Hologramm, Skelett, Gittermodell, Hologramm, Avatar, Muskelansicht (geschätzte Beanspruchung), Bewegungszonen (Bewegungsintensität), Bewegungsspur. Die geriggte 3D-Figur folgt den erkannten Körperpunkten. |
-| **Live-Körperanalyse** | Freier Modus ohne Übung: erkennt Stehen, Kniebeuge, Einbeinstand, Ausfallschritt, Hampelmann, Arme heben, Stütz – sonst „unbekannt“ statt geraten. Trennt **Bewegungsintensität** von **vermuteter Beanspruchung** je Körperzone (gering/mittel/hoch/unsicher, keine Prozente), Körperschema mit deiner linken/rechten Seite |
 | **Avatare & Räume** | 20 Trainingsräume (Core Studio … Sunrise Deck) als fotografische Kulisse der Arena – Figuren stehen je Raum auf dem Boden (Standhöhe je Raumbild, bei Bedarf Plattform). Als 3D-Figur animiert ist Trainer Lukas (CC0-Modell, ausstaffiert); die 15 Avatare (Lukas … Echo) erscheinen als Porträtkarten. Quellen und Lizenzen: [docs/ASSETS.md](docs/ASSETS.md) |
 | **TV-Modus** | Fernseher zeigt **dasselbe wie die App** – gleiche Anzeige im gleichen Seitenverhältnis, mit Zustimmung als Live-Bild 1:1. Kopplung per QR-Code (sofort) oder Code (Bestätigung am Fernseher), direkt per WebRTC |
 | **Signaturen** | Präzisionsring am Boden (zeigt die Beugetiefe, leuchtet bei gezählter Wiederholung), Bewegungsspur mit Nachbildern |
@@ -93,14 +91,13 @@ Jeder Bildschirm und Zustand, den die App darstellen kann. Die Bilder erzeugt `p
 <sub>Die Arena in allen 20 Räumen (Demo): Hologramm-Spieler und Trainer stehen jeweils auf dem Boden des Raumbilds.</sub></p>
 
 <table>
-<tr><td align="center" valign="top" width="50%"><img src="docs/screenshots/46-koerperanalyse-3d.png" width="420" alt="3D-Körperanalyse" /><br/><b>3D-Körperanalyse</b><br/><sub>Vermutete Bewegung und geschätzte Beanspruchung auf der Figur</sub></td>
-<td align="center" valign="top" width="50%"><img src="docs/screenshots/48-lukas-live.png" width="420" alt="Ansicht Avatar" /><br/><b>Ansicht „Avatar“</b><br/><sub>Lukas als 3D-Figur folgt der Bewegung</sub></td></tr>
+<tr><td align="center" valign="top" width="50%"><img src="docs/screenshots/48-lukas-live.png" width="420" alt="Ansicht Avatar" /><br/><b>Ansicht „Avatar“</b><br/><sub>Lukas als 3D-Figur folgt der Bewegung</sub></td></tr>
 </table>
 
 ### Startseite und Bereiche
 
 <table>
-<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/01-start.png" width="230" alt="Startseite" /><br/><b>Startseite</b><br/><sub>Nächstes Training, Ziel 5–20, Bewegungspräzision, Versionsnummer oben rechts</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/02-start-ganze-seite.png" width="230" alt="Startseite (ganz)" /><br/><b>Startseite (ganz)</b><br/><sub>Körperanalyse, Fernseher, Bereiche, Challenge, Datenschutz</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/30-workouts.png" width="230" alt="Workouts" /><br/><b>Workouts</b><br/><sub>Kniebeuge mit Ziel, Live-Körperanalyse, Tipps zur Aufstellung</sub></td></tr>
+<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/01-start.png" width="230" alt="Startseite" /><br/><b>Startseite</b><br/><sub>Nächstes Training, Ziel 5–20, Bewegungspräzision, Versionsnummer oben rechts</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/02-start-ganze-seite.png" width="230" alt="Startseite (ganz)" /><br/><b>Startseite (ganz)</b><br/><sub>Fernseher, Bereiche, Challenge, Datenschutz</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/30-workouts.png" width="230" alt="Workouts" /><br/><b>Workouts</b><br/><sub>Kniebeuge mit Ziel, Tipps zur Aufstellung</sub></td></tr>
 <tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/31-fortschritt.png" width="230" alt="Fortschritt" /><br/><b>Fortschritt</b><br/><sub>Wochenplan, 30-Tage-Challenge, Kennzahlen, letzte 14 Tage, Verlauf</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/32-profil.png" width="230" alt="Profil" /><br/><b>Profil</b><br/><sub>Avatar & Raum, Modell, Standard-Ziel und -Ansicht, Fernseher, Verlauf löschen</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/33-avatar-raum.png" width="230" alt="Avatar & Raum" /><br/><b>Avatar & Raum</b><br/><sub>15 Avatare, 20 Räume, animierte Vorschau</sub></td></tr>
 </table>
 
@@ -131,14 +128,6 @@ Jeder Bildschirm und Zustand, den die App darstellen kann. Die Bilder erzeugt `p
 <tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/08-ansicht-skelett.png" width="230" alt="Skelett" /><br/><b>Skelett</b><br/><sub>Gelenkpunkte im Trainingsraum</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/34-ansicht-gitter.png" width="230" alt="Gittermodell" /><br/><b>Gittermodell</b><br/><sub>Triangulierte Körperhülle</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/35-ansicht-hologramm.png" width="230" alt="Hologramm" /><br/><b>Hologramm</b><br/><sub>Leuchtende Körperform mit Scanlines (ruhig bei „Bewegung reduzieren“)</sub></td></tr>
 <tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/07-ansicht-avatar.png" width="230" alt="Avatar" /><br/><b>Avatar</b><br/><sub>Gewählter Avatar folgt live der Bewegung (stilisiert 2D)</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/36-ansicht-muskel.png" width="230" alt="Muskelansicht" /><br/><b>Muskelansicht</b><br/><sub>Geschätzte Beanspruchung je Zone – keine Messung</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/37-ansicht-zonen.png" width="230" alt="Bewegungszonen" /><br/><b>Bewegungszonen</b><br/><sub>Bewegungsintensität der Gelenke (Geschwindigkeit)</sub></td></tr>
 <tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/06-ansicht-bewegungsspur.png" width="230" alt="Bewegungsspur" /><br/><b>Bewegungsspur</b><br/><sub>Nachbilder der letzten Posen (Motion-Spur)</sub></td></tr>
-</table>
-
-### Live-Körperanalyse
-
-<p align="center"><img src="docs/screenshots/46-koerperanalyse-3d.png" width="820" alt="Live-Körperanalyse mit einem Ausfallschritt der 3D-Figur und markierten Körperzonen" /></p>
-
-<table>
-<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/38-analyse-kniebeuge.png" width="230" alt="Kniebeuge erkannt" /><br/><b>Kniebeuge erkannt</b><br/><sub>Vermutete Bewegung, Intensität, Körperschema mit L/R</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/38b-analyse-einbeinstand.png" width="230" alt="Einbeinstand erkannt" /><br/><b>Einbeinstand erkannt</b><br/><sub>Standbein stärker beansprucht (geschätzt)</sub></td></tr>
 </table>
 
 ### Auf dem Fernseher
@@ -177,7 +166,7 @@ Visuelle Richtung für spätere Phasen – **keine** verwendbaren 3D-Modelle ode
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/references/avatars_15.png" width="230" alt="15 Avatare" /><br/><b>15 Avatare</b><br/><sub>Umgesetzt als stilisierte 2D-Figuren</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/references/training_rooms_20.png" width="230" alt="20 Trainingsräume" /><br/><b>20 Trainingsräume</b><br/><sub>Umgesetzt als gezeichnete Räume mit Lichtreaktion</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/references/body_load_concept.png" width="230" alt="Live Body Load" /><br/><b>Live Body Load</b><br/><sub>Umgesetzt als Live-Körperanalyse</sub></td>
+<td align="center" valign="top" width="33%"><img src="docs/references/body_load_concept.png" width="230" alt="Live Body Load" /><br/><b>Live Body Load</b><br/><sub>Umgesetzt als Muskelansicht</sub></td>
 </tr>
 </table>
 
@@ -195,7 +184,7 @@ gebraucht (Smart-TV-Browser, Fire TV/Android TV mit Browser, Laptop am HDMI-Eing
    Fernseher **„Annehmen“** drücken (Fernbedienung: der Knopf ist schon ausgewählt).
 3. Einmalig fragt das Handy, ob das **Bild 1:1** gespiegelt werden darf (mit Kamerabild in Echtbild/Hybrid).
    Ohne Zustimmung zeigt der Fernseher die Figur aus den Körperpunkten im gewählten Raum – ohne Kamerabild.
-4. Training oder Analyse am Handy starten – der Fernseher zeigt Zähler, Punkte, Hinweise, Analyse und Ergebnis.
+4. Training am Handy starten – der Fernseher zeigt Zähler, Punkte, Hinweise und Ergebnis.
    Im Live-Bild am Handy zeigt **„📺 TV: Bild/Figur“**, dass gerade gesendet wird. „Trennen“ beendet die Kopplung.
 
 Tipps: Handy im **Querformat** aufstellen, damit das Bild den Fernseher füllt. Handy und Fernseher sollten im selben
@@ -635,10 +624,10 @@ pnpm build && pnpm e2e   # 34 Browsertests
 | **Session** | Punkte, Combo, Fehlversuche, Erkennungsaussetzer ohne Strafe, Pause ohne Zeitzählung |
 | **Engine** | Abbruch während Kamera-/Modellladen, React-StrictMode-Doppelstart, Fehler im Lauf, Masken-Umschaltung, GPU→CPU, Pause zwischen zwei Bildern, Ziel-Timer (MediaPipe-Attrappe) |
 | **Fortschritt & Speicher** | Kalendertage, Sommerzeit, Wochenbeginn Montag, Challenge-Abschnitte, Zukunftsdaten, beschädigte/manipulierte/doppelte Einträge, Speicher voll oder gesperrt, Aufbewahrungsgrenze |
-| **Körperanalyse** | Bewegungen frontal/seitlich, gekippte Kamera, Gehen, Hinsetzen, Vorbeugen, Armschwingen, Ausreißer, Bildlücken, verdeckte Gelenke, fehlende 3D-Daten, Seitenzuordnung |
+| **Muskelansicht** | Bewegungen frontal/seitlich, gekippte Kamera, Gehen, Hinsetzen, Vorbeugen, Armschwingen, Ausreißer, Bildlücken, verdeckte Gelenke, fehlende 3D-Daten, Seitenzuordnung |
 | **TV** | Protokollprüfung (Typen, Längen, Grenzen, Version), Sitzungsbindung, Bestätigung, Rennen bei Auf-/Abbau, Aufräumen von Video/Timern, Widerruf auch bei Speicherfehler |
 | **Darstellung** | Körpergitter bei degenerierten/seitlichen Posen, 20 Räume, 15 Avatare, Einstellungen |
-| **Browser** | Kompletter Demo-Ablauf inkl. Ansichtswechsel ohne Datenverlust; echte MediaPipe-Erkennung mit Chrome-Testkamera und Personenbild (Silhouette, Körperanalyse); verweigerte Kamera; Laden abbrechen; Netzwerk-Nachweis Datenschutz; **Service Worker mit Offline-Start**; Installationskarten; Navigation und Einstellungen; **TV-Kopplung** (QR, Code mit Annehmen/Ablehnen, zweites Handy, gleiche Anzeige, Ergebnis); Avatar & Raum |
+| **Browser** | Kompletter Demo-Ablauf inkl. Ansichtswechsel ohne Datenverlust; echte MediaPipe-Erkennung mit Chrome-Testkamera und Personenbild (Silhouette); verweigerte Kamera; Laden abbrechen; Netzwerk-Nachweis Datenschutz; **Service Worker mit Offline-Start**; Installationskarten; Navigation und Einstellungen; **TV-Kopplung** (QR, Code mit Annehmen/Ablehnen, zweites Handy, gleiche Anzeige, Ergebnis); Avatar & Raum |
 
 Die Bewegungstests nutzen einen **synthetischen Posen-Generator** (`synthPose`, `synthSequence`) mit realistischen
 Proportionen, Front- und Seitenansicht, 3D-Weltkoordinaten, Rauschen, Verdeckung und Kameradrehung.
@@ -683,7 +672,7 @@ Aufträge und Berichte liegen in [`docs/reviews/`](docs/reviews/), die Codex-Tes
   schematische Schätzung und **keine medizinische oder trainerische Beurteilung**.
 - Frontal ist der Kniewinkel nur über die geschätzten 3D-Weltkoordinaten bestimmbar; am genauesten ist eine leicht
   schräge oder seitliche Aufstellung.
-- Die **Live-Körperanalyse** zeigt eine grobe, modellbasierte **Vermutung**, welche Zonen beansprucht werden – keine
+- Die **Muskelansicht** zeigt eine grobe, modellbasierte **Vermutung**, welche Zonen beansprucht werden – keine
   Messung von Muskelaktivität, Kräften, Gewichtsverteilung oder Verletzungsrisiko.
 - **3D-Figuren:** Animiert ist bisher ein Trainer (Lukas, CC0-Grundmodell ausstaffiert); die übrigen 14 Avatare
   gibt es nur als Porträt – fotorealistische riggbare Modelle je Person bräuchten lizenzierte Assets. Einige Raumbilder
@@ -719,7 +708,7 @@ Aufträge und Berichte liegen in [`docs/reviews/`](docs/reviews/), die Codex-Tes
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Kinetic Studio: Farben, Signaturen, UI-Zustände |
 | [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Architekturvorschlag aus der Konzeption |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Phasen und Definition of Done |
-| [docs/LIVE_BODY_LOAD.md](docs/LIVE_BODY_LOAD.md) | Anforderungen an den Analysemodus |
+| [docs/LIVE_BODY_LOAD.md](docs/LIVE_BODY_LOAD.md) | Anforderungen an die Muskelansicht |
 | [docs/references/](docs/references/) | Konzeptbilder (nur visuelle Richtung, keine Assets) |
 
 Die Gestaltung ist von der Bewegungsfreude früherer Kamera-Fitnessspiele inspiriert, übernimmt aber keine fremden

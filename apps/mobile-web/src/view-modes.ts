@@ -34,7 +34,7 @@ export const VIEW_GROUPS: Array<{ title: string; note: string; ids: ViewMode[] }
   { title: "Mit Trainer", note: "Trainer und Hologramm in der Arena", ids: ["arena"] },
   { title: "Kamerabild", note: "Du selbst, wie die Kamera dich sieht", ids: ["echtbild", "hybrid", "silhouette"] },
   { title: "Figur", note: "Deine Bewegung als Figur", ids: ["skelett", "gitter", "hologramm"] },
-  { title: "Analyse", note: "Was dein Körper gerade leistet (geschätzt)", ids: ["muskel", "zonen", "spur"] },
+  { title: "Muskeln & Bewegung", note: "Welche Muskeln arbeiten, Tempo und Spur (geschätzt)", ids: ["muskel", "zonen", "spur"] },
 ];
 
 export const isViewMode = (v: string): v is ViewMode => VIEW_MODES.some((m) => m.id === v);

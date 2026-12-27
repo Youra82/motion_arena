@@ -333,7 +333,7 @@ export function TvScreen() {
         <div className="tv-center-msg" role="status">
           <BrandMark />
           <b>Handy verbunden</b>
-          <span>Starte auf dem Handy ein Training oder die Körperanalyse – hier erscheint dasselbe Bild.</span>
+          <span>Starte auf dem Handy ein Training – hier erscheint dasselbe Bild.</span>
         </div>
       )}
       <button className="tv-exit" onClick={() => actions.home()}>

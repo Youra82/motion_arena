@@ -1,10 +1,6 @@
-import type { CheckView } from "@motion-arena/motion-scoring";
 import { seededRng, synthPose, type SynthOptions } from "@motion-arena/pose-engine";
 import type { Landmark } from "@motion-arena/shared";
 import { GUIDE_CYCLE_MS, squatFlex } from "../arena/metrics";
-
-/** Demo des Körper-Checks im Zeitraffer (so viel schneller als echt) – sonst dauert sie über zwei Minuten. */
-export const DEMO_CHECK_SPEED = 8;
 
 /**
  * DEMO-Quelle: synthetische Kniebeugen ohne Kamera (klar gekennzeichnet in der UI).
@@ -17,16 +13,15 @@ export class DemoSource {
 
   constructor(
     now: number,
-    private readonly mode: "squat" | "analysis" = "squat",
+    private readonly mode: "squat" | "frei" = "squat",
   ) {
     this.t0 = now;
   }
 
   /**
-   * Analyse-Demo: führt nacheinander typische Bewegungen vor (je 4 s, mit weichen Übergängen).
-   * Rein synthetisch – zeigt, wie die Körperanalyse auf verschiedene Haltungen reagiert.
+   * Demo geführter Übungen: führt nacheinander typische Bewegungen vor (je 4 s, mit weichen Übergängen).
    */
-  private analysisPose(ms: number): SynthOptions {
+  private freePose(ms: number): SynthOptions {
     const base = { view: "front" as const, noise: 0.0015, rng: this.rng, aspect: 9 / 16, scale: 0.56, groundY: 0.76 };
     const seg = 4000;
     const steps = ["stehen", "kniebeuge", "einbein", "ausfall", "hampel", "arme", "stuetz"] as const;
@@ -63,38 +58,9 @@ export class DemoSource {
     return squatFlex(p, depth);
   }
 
-  private checkKey = "";
-  private checkSince = 0;
-  /** Körper-Check-Demo: macht vor, was der aktuelle Test verlangt (Einbeinstand hält 22 bzw. 12 s). */
-  checkFrame(now: number, v: CheckView): { landmarks: Landmark[] | null; worldLandmarks: Landmark[] | null } {
-    const key = `${v.test}:${v.phase}`;
-    if (key !== this.checkKey) {
-      this.checkKey = key;
-      this.checkSince = now;
-    }
-    const ms = now - this.checkSince;
-    const base: SynthOptions = { kneeFlexDeg: 0, arms: "down", view: "front", noise: 0.0015, rng: this.rng, aspect: 9 / 16, scale: 0.56, groundY: 0.76 };
-    if (v.phase === "done") return synthPose(base);
-    if (v.test === "side") return synthPose({ ...base, view: "side" });
-    if (v.test === "arms") return synthPose({ ...base, arms: 150 });
-    if (v.test === "legs" && v.phase === "measure") return synthPose({ ...base, kneeFlexDeg: squatFlex((ms % 2300) / 2300, 94), arms: "forward" });
-    if (v.test !== "balance1" && v.test !== "balance2") return synthPose(base);
-    const up = v.phase === "position" ? ms > 1500 : ms < (v.test === "balance1" ? 22_000 : 12_000);
-    const pose = synthPose({ ...base, liftLeftKneeDeg: up ? 70 : 0 });
-    if (v.test === "balance2") {
-      // andere Seite: Person spiegeln
-      for (const list of [pose.landmarks, pose.worldLandmarks]) {
-        if (!list) continue;
-        for (let i = 7; i < 33; i += 2) [list[i], list[i + 1]] = [list[i + 1]!, list[i]!];
-        for (const p of list) p.x = list === pose.landmarks ? 1 - p.x : -p.x;
-      }
-    }
-    return pose;
-  }
-
   frame(now: number): { landmarks: Landmark[] | null; worldLandmarks: Landmark[] | null } {
     const ms = now - this.t0;
-    if (this.mode === "analysis") return synthPose(this.analysisPose(ms));
+    if (this.mode === "frei") return synthPose(this.freePose(ms));
     // Kurz "verschwinden" nach ca. 25 s, um den Warnzustand zu zeigen.
     const cycleMs = 40_000;
     const local = ms % cycleMs;

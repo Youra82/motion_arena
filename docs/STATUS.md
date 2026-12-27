@@ -1,4 +1,4 @@
-# Status — Version 0.2 (Kniebeuge, Fortschritt, 10 Ansichten, Körperanalyse, TV, Avatare & Räume)
+# Status — Version 0.2 (Kniebeuge, Fortschritt, 10 Ansichten, TV, Avatare & Räume)
 
 Stand: 26.11.2026. Gebaut von Claude Code, geprüft in fünf Runden von Codex (`docs/reviews/`).
 
@@ -19,9 +19,9 @@ Stand: 26.11.2026. Gebaut von Claude Code, geprüft in fünf Runden von Codex (`
 | Windows-Installer (`Installieren.bat`): Node-Download mit Prüfsumme, pnpm, Build, Verknüpfung; Start mit QR-Code; Aktualisieren; Deinstallieren | echter Lauf in isolierter Kopie | grün (Firewall-Dialog und SmartScreen nicht automatisiert prüfbar) |
 | Kalibrierung, Bewertung, Combo, Pause/Fortsetzen, Zusammenfassung | Vitest | grün |
 | Kompletter UI-Ablauf Start → Kalibrierung → Countdown → Training → Ansichtswechsel → Pause → Ergebnis | Playwright, Demo-Quelle | grün, keine Konsolenfehler |
-| Kamera + MediaPipe im Browser (Testbild und **Personenbild**): Modell lokal, „Keine Person“, Silhouette mit GPU-Maske, Körperanalyse erkennt Ausfallschritt | Playwright mit Chrome-Testkamera | grün |
+| Kamera + MediaPipe im Browser (Testbild und **Personenbild**): Modell lokal, „Keine Person“, Silhouette mit GPU-Maske | Playwright mit Chrome-Testkamera | grün |
 | **Fortschritt & Speicher:** Kalendertage, Sommerzeit, Wochenbeginn, Challenge-Abschnitte, Zukunftsdaten, beschädigte/doppelte Einträge, Speicher voll/gesperrt, Aufbewahrung 1000, Löschfehler sichtbar | Vitest (Codex-Runden 3–4) | grün |
-| **Live-Körperanalyse:** Bewegungen frontal/seitlich, gekippte Kamera, Gehen, Hinsetzen, Vorbeugen, tiefe Kniebeuge mit Vorlage, Armschwingen, Ausreißer (auch Knöchel), Bildlücken, verdeckte Gelenke, NaN, fehlende 3D-Daten, kollabierte Pose, Seitenzuordnung | Vitest (Codex-Runden 3–5) | grün |
+| **Muskelansicht:** Bewegungen frontal/seitlich, gekippte Kamera, Gehen, Hinsetzen, Vorbeugen, tiefe Kniebeuge mit Vorlage, Armschwingen, Ausreißer (auch Knöchel), Bildlücken, verdeckte Gelenke, NaN, fehlende 3D-Daten, kollabierte Pose, Seitenzuordnung | Vitest (Codex-Runden 3–5) | grün |
 | **10 Ansichten** inkl. Gittermodell (degenerierte/seitliche Posen), Hologramm (halbe Auflösung, reduzierte Bewegung), Muskelansicht, Bewegungszonen | Vitest + Sichtprüfung der Screenshots | grün |
 | **TV-Modus, Protokoll:** Typen, Längen, Grenzen, Version, Tiefenreihenfolge, ältere Posen verworfen | Vitest (Codex-Runden 4–5) | grün |
 | **TV-Modus, Sitzung:** QR mit Schlüssel koppelt sofort; Code braucht „Annehmen“ am TV; Ablehnen; zweites Handy abgewiesen; Rennen beim Auf-/Abbau; Aufräumen von Anruf, Videospuren, Timern; Widerruf auch bei Speicherfehler und nach Neuladen; Start-Fehler und Fristen | Vitest + Playwright (lokaler Kanal) | grün |
@@ -43,7 +43,7 @@ Gesamt: **242 Vitest-Tests grün** (eigene + Codex-Tests aus 5 Runden), 1 Aufnah
 - Installation auf einem echten Handy und Offline-Betrieb dort.
 - **TV-Modus auf einem echten Fernseher** (Smart-TV-Browser, Fernbedienung) und in Heimnetzen mit Gast-WLAN/Client-
   Isolation (ohne Relay kann die Direktverbindung dort scheitern).
-- Schwellenwerte (Zähltiefe, Körperanalyse-Heuristiken) sind Annahmen, nicht an echten Menschen kalibriert.
+- Schwellenwerte (Zähltiefe, Muskelansicht-Heuristiken) sind Annahmen, nicht an echten Menschen kalibriert.
 
 ## Echte Aufnahmen als Testfälle
 
@@ -57,8 +57,8 @@ Gesamt: **242 Vitest-Tests grün** (eigene + Codex-Tests aus 5 Runden), 1 Aufnah
 
 - **MediaPipe-Telemetrie:** `@mediapipe/tasks-vision` 1.2.3 versucht beim Schließen, Nutzungsmetriken an Google zu
   senden. Die Content-Security-Policy blockiert das; der Browsertest prüft es. Bei jedem SDK-Update erneut `pnpm e2e`.
-- Eine Kamera misst **keine** Muskelkraft, Gelenkbelastung oder Verletzungsrisiko. Bewertung und Körperanalyse sind
-  schematische Schätzungen; die Körperanalyse nennt eine **vermutete** Bewegung und Beanspruchung, sonst „unbekannt“.
+- Eine Kamera misst **keine** Muskelkraft, Gelenkbelastung oder Verletzungsrisiko. Bewertung und Muskelansicht sind
+  schematische Schätzungen; die Muskelansicht zeigt eine **vermutete** Beanspruchung, sonst „unbekannt“.
 - Frontal ist der Kniewinkel nur über MediaPipe-Weltkoordinaten bestimmbar. Am genauesten: leicht schräg oder seitlich.
 - **3D-Figuren:** animiert ist bisher nur Trainer Lukas (CC0-Grundmodell); die übrigen Avatare sind Porträtkarten. Ohne Bildfreigabe zeigt der Fernseher Kamera-Ansichten (Echtbild, Hybrid, Silhouette) als Skelett.
 - Nur die Übung Kniebeuge wird gezählt und bewertet.

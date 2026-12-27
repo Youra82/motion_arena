@@ -115,7 +115,7 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
     }
     onClose();
   };
-  const looks = LOOKS.filter((v) => !live || (!(liveMode === "analysis" && v === "arena") && !(source === "demo" && VIEW_MODES.find((m) => m.id === v)!.needsCamera)));
+  const looks = LOOKS.filter((v) => !live || !(source === "demo" && VIEW_MODES.find((m) => m.id === v)!.needsCamera));
   // Körper nur dort wählbar, wo die Figur ihn zeigt (Kamerabild und Umriss folgen dir selbst)
   const showBody = ["hologramm", "muskel", "zonen", "gitter", "skelett", "spur"].includes(look);
   const body = bodyOf(settings.avatar);

@@ -36,8 +36,7 @@ export function LiveScreen() {
   const recording = useApp((s) => s.recording);
   const recordedFrames = useApp((s) => s.recordedFrames);
   const liveMode = useApp((s) => s.liveMode);
-  const avatar = useApp((s) => s.settings.avatar);
-  const arena = viewMode === "arena" && liveMode !== "analysis";
+  const arena = viewMode === "arena";
   const guidedName = useApp((s) => (s.workout && s.workout.index < s.workout.steps.length ? exerciseById(s.workout.steps[s.workout.index]!.exerciseId)?.name : undefined));
   const [viewOpen, setViewOpen] = useState(false);
 
@@ -100,10 +99,10 @@ export function LiveScreen() {
       <canvas ref={canvasRef} aria-label="Live-Ansicht mit Körpererkennung" />
 
       <h1 className="sr-only">
-        {liveMode === "analysis" ? "Live-Körperanalyse" : liveMode === "check" ? "Körper-Check" : liveMode === "guided" ? `Live-Training ${guidedName ?? ""}`.trim() : "Live-Training Kniebeugen"}
+        {liveMode === "guided" ? `Live-Training ${guidedName ?? ""}`.trim() : "Live-Training Kniebeugen"}
       </h1>
       <div className="topbar">
-        <button className="icon-btn" aria-label={liveMode === "analysis" ? "Analyse beenden" : liveMode === "check" ? "Check beenden" : "Training beenden"} onClick={() => actions.finish(now())}>
+        <button className="icon-btn" aria-label="Training beenden" onClick={() => actions.finish(now())}>
           ✕
         </button>
         {source === "demo" && <span className="chip chip-demo" title="Synthetische Bewegungsdaten, keine Kamera">DEMO</span>}
@@ -117,7 +116,7 @@ export function LiveScreen() {
         {engineStatus === "running" && <span className="chip muted" title="Bilder pro Sekunde der Körpererkennung">{hud.fps} fps</span>}
       </div>
 
-      {liveMode !== "check" && (liveMode !== "analysis" || hasLiveStage(viewMode, avatar)) && <StagePicker />}
+      <StagePicker />
 
       <div className="live-consent">
         <TvVideoConsent />
@@ -127,7 +126,6 @@ export function LiveScreen() {
         view={view}
         arena={arena}
         collapsible
-        check={liveMode === "check"}
         bannerAction={
           <button className="btn btn-ghost" style={{ marginTop: 8, minHeight: 40 }} onClick={() => actions.recalibrate(now())}>
             Neu kalibrieren
@@ -200,7 +198,6 @@ export function LiveScreen() {
               setViewOpen(false);
             }}
             available={(v) => ({
-              hidden: (liveMode === "analysis" || liveMode === "check") && v === "arena",
               disabled: VIEW_MODES.find((m) => m.id === v)!.needsCamera && source === "demo" ? "Im Demo-Modus nicht verfügbar" : undefined,
             })}
           />
@@ -237,16 +234,6 @@ export function LiveScreen() {
             <span className="muted" style={{ alignSelf: "center", flex: 1, fontSize: 13 }}>
               Aufrecht und ruhig stehen – der ganze Körper muss sichtbar sein.
             </span>
-          )}
-          {liveMode === "check" && engineStatus === "running" && stageReady && (
-            <button className="btn" onClick={() => actions.skipCheckTest()}>
-              Test auslassen
-            </button>
-          )}
-          {stage === "analysis" && (
-            <button className="btn" onClick={() => actions.finish(now())}>
-              Analyse beenden
-            </button>
           )}
           {recording && (
             <button className="btn btn-ghost" onClick={toggleRecording} aria-pressed={true}>

@@ -18,7 +18,7 @@
 16 Waterfall Oasis — Regeneration
 17 Nordic Field — Kondition
 18 Fight Arena — kontaktlose Kampf-Fitness
-19 Futuristic Lab — Körperanalyse
+19 Futuristic Lab — Technik
 20 Sunrise Deck — Stretching
 
 ## 15 Avatare

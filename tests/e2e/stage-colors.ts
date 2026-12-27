@@ -53,12 +53,6 @@ export async function startSquat(page: Page, source: "camera" | "demo"): Promise
   await page.getByRole("button", source === "camera" ? { name: /Im Raum trainieren/ } : { name: "Demo", exact: true }).click();
 }
 
-/** Startseite: Karte „Körperanalyse“ im Stapel nach vorn holen und öffnen. */
-export async function openAnalysis(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Körperanalyse nach vorn holen" }).click();
-  await page.getByRole("button", { name: /^Körperanalyse –/ }).click();
-}
-
 /** Fernseher-Kopplung über Profil › Fernseher öffnen (falls die Code-Eingabe nicht schon offen ist). */
 export async function openTvPanel(page: Page): Promise<void> {
   if (await page.getByRole("textbox", { name: "Code vom Fernseher" }).isVisible()) return;

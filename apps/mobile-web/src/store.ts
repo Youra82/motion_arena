@@ -12,9 +12,6 @@ import {
   type SquatPhase,
   type BodyLoadResult,
   type TrainingEntry,
-  type AgeGroup,
-  type CheckData,
-  type CheckPain,
 } from "@motion-arena/motion-scoring";
 import {
   DEFAULT_SETTINGS,
@@ -29,23 +26,18 @@ import {
   loadWorkout,
   saveWorkout,
   saveSettings,
-  loadChecks,
-  saveChecks,
-  MAX_CHECKS,
-  type CheckEntry,
+  dropOldChecks,
   type CustomWorkout,
   type Settings,
   type StoredProgram,
 } from "./persist";
 import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
-import { recommendedLevel } from "./program/check";
 import { unlockAudio } from "./audio";
 import { CUSTOM_MAX_STEPS, exerciseById } from "./program/catalog";
 
 /** Hauptbereiche (untere Navigation), Programm-Seiten, Live-Training und Ergebnis. */
 export type Screen =
   | "home"
-  | "analysis"
   | "progress"
   | "profile"
   | "programs"
@@ -89,14 +81,13 @@ export interface EngineError {
   message: string;
 }
 
-export type LiveStage = "calibrating" | "countdown" | "training" | "analysis" | "guided";
+export type LiveStage = "calibrating" | "countdown" | "training" | "guided";
 
 /**
- * Live-Modus: Kniebeugen-Training (zählen, bewerten), freie Körperanalyse (Live Body Load) oder eine geführte Übung
- * im Raum (Timer bzw. Takt, ohne Zählen – die Kamera bewertet bisher nur die Kniebeuge) oder der Körper-Check
- * (Bewegungstests, Anzeige über dieselbe `guidedView`).
+ * Live-Modus: Kniebeugen-Training (zählen, bewerten) oder eine geführte Übung im Raum (Timer bzw. Takt, ohne Zählen –
+ * die Kamera bewertet bisher nur die Kniebeuge).
  */
-export type LiveMode = "squat" | "analysis" | "guided" | "check";
+export type LiveMode = "squat" | "guided";
 
 /** Anzeige einer geführten Übung im Raum – serialisierbar, der Fernseher zeigt dasselbe. */
 export interface GuidedView {
@@ -129,7 +120,7 @@ export interface Hud {
   /** Warum gerade nicht gewertet wird (z. B. „Blickwinkel geändert“), sonst null. */
   issue: string[] | null;
   fps: number;
-  /** Ergebnis der Körperanalyse (nur im Analysemodus bzw. Muskel-/Zonen-Ansicht). */
+  /** Geschätzte Beanspruchung (nur Muskel-/Zonen-Ansicht). */
   bodyLoad: BodyLoadResult | null;
 }
 
@@ -183,13 +174,6 @@ export interface AppState {
   stageReady: boolean;
   /** Geführte Übung im Raum: was die Live-Anzeige gerade zeigt (null = keine). */
   guidedView: GuidedView | null;
-  /** Körper-Checks (neuester zuletzt) und ob das letzte Speichern geklappt hat. */
-  checks: CheckEntry[];
-  checkSaveFailed: boolean;
-  /** Angaben für den laufenden Check. */
-  checkProfile: { age: AgeGroup; pain: CheckPain };
-  /** Zählt „Test auslassen“ – die Engine überspringt dann den aktuellen Test. */
-  checkSkips: number;
   /** Zählt jedes Antippen in der Navigation – Seiten mit Unterseiten springen damit zurück zur Übersicht. */
   navSeq: number;
 }
@@ -205,7 +189,7 @@ const initialHud: Hud = {
 };
 
 const initialSettings = loadSettings();
-const initialChecks = loadChecks();
+dropOldChecks();
 
 export const useApp = create<AppState>(() => ({
   screen: "home",
@@ -238,10 +222,6 @@ export const useApp = create<AppState>(() => ({
   guidedStartNow: false,
   stageReady: true,
   guidedView: null,
-  checks: initialChecks,
-  checkSaveFailed: false,
-  checkProfile: { age: initialChecks.at(-1)?.age ?? "u40", pain: initialChecks.at(-1)?.pain ?? "keine" },
-  checkSkips: 0,
   navSeq: 0,
 }));
 
@@ -293,23 +273,22 @@ export const actions = {
       recordedFrames: 0,
       source,
       error: null,
-      stage: liveMode === "analysis" ? "analysis" : liveMode === "guided" || liveMode === "check" ? "guided" : "calibrating",
+      stage: liveMode === "guided" ? "guided" : "calibrating",
       guidedView: null,
       calibration: null,
       calibrationProgress: null,
       hud: initialHud,
       feedback: null,
       session: createSession(targetReps),
-      // Kameratraining startet immer mit der gespeicherten Standard-Ansicht (Analyse/Check/Demo überschreiben sie nicht).
-      // Körper-Check: immer das eigene Hologramm neben dem Trainer – die Arena-Figur macht nur Kniebeugen mit.
-      viewMode: view ?? (liveMode === "analysis" ? "muskel" : liveMode === "check" ? "hologramm" : source === "demo" ? "arena" : s.settings.defaultView),
+      // Kameratraining startet immer mit der gespeicherten Standard-Ansicht (die Demo überschreibt sie nicht).
+      viewMode: view ?? (source === "demo" ? "arena" : s.settings.defaultView),
     }));
   },
   setViewMode(viewMode: ViewMode) {
     // Ansichtswechsel berührt nur die Darstellung – Session bleibt unverändert.
     useApp.setState({ viewMode });
     const s = useApp.getState();
-    if (s.source === "camera" && s.liveMode !== "analysis" && s.liveMode !== "check") actions.updateSettings({ defaultView: viewMode });
+    if (s.source === "camera") actions.updateSettings({ defaultView: viewMode });
   },
   /** Nach Kalibrierung/Countdown: neue Session starten oder pausierte fortsetzen. */
   startTraining(now: number) {
@@ -325,16 +304,6 @@ export const actions = {
     useApp.setState((s) => ({ session: resumeSession(s.session, now), motionEpoch: s.motionEpoch + 1 }));
   },
   finish(now: number) {
-    if (useApp.getState().liveMode === "analysis") {
-      // Analyse hat kein Ergebnis/Punkte – zurück zur Startseite.
-      useApp.setState({ screen: "home", engineStatus: "idle", error: null });
-      return;
-    }
-    if (useApp.getState().liveMode === "check") {
-      // Check abgebrochen: nichts speichern, zurück zur Übersicht
-      useApp.setState({ screen: "analysis", engineStatus: "idle", error: null, guidedView: null });
-      return;
-    }
     if (useApp.getState().liveMode === "guided") {
       // Geführte Übung verlassen: zurück zur Trainingsübersicht, der Satz zählt nicht
       useApp.setState({ screen: "workout", engineStatus: "idle", error: null, guidedView: null, restUntil: null, guidedStartNow: false });
@@ -363,31 +332,6 @@ export const actions = {
   home() {
     useApp.setState({ screen: "home", error: null, engineStatus: "idle" });
   },
-  /** Körper-Check starten (unlockAudio: die Töne führen durch die Tests). */
-  startCheck(source: Source, checkProfile: AppState["checkProfile"]) {
-    unlockAudio();
-    useApp.setState({ checkProfile, checkSkips: 0 });
-    actions.openLive(source, 10, "check");
-  },
-  skipCheckTest() {
-    useApp.setState((s) => ({ checkSkips: s.checkSkips + 1 }));
-  },
-  /** Alle Tests durch: Messwerte ablegen (Demo nur zur Ansicht, ohne Speichern) und das Ergebnis zeigen. */
-  finishCheck(data: CheckData) {
-    useApp.setState((s) => {
-      const leave = { screen: "analysis" as const, engineStatus: "idle" as const, error: null, guidedView: null };
-      if (Object.values(data).every((v) => v === null)) return leave; // alles ausgelassen
-      const entry: CheckEntry = { date: new Date().toISOString(), ...s.checkProfile, data };
-      const checks = [...s.checks, entry].slice(-MAX_CHECKS);
-      return { ...leave, checks, checkSaveFailed: s.source === "camera" && !saveChecks(checks) };
-    });
-  },
-  /** Alle Check-Ergebnisse löschen; false, wenn der Speicher das verweigert. */
-  clearChecks(): boolean {
-    if (!saveChecks([])) return false;
-    useApp.setState({ checks: [], checkSaveFailed: false });
-    return true;
-  },
   /** Dieses Gerät als Fernseher verwenden (zeigt Kopplungscode). */
   openTv() {
     useApp.setState({ screen: "tv", error: null, engineStatus: "idle" });
@@ -414,9 +358,9 @@ export const actions = {
     });
     return ok;
   },
-  /** Neues Programm aus den Planer-Antworten anlegen (ersetzt ein laufendes) – Stufe nach dem Körper-Check, sonst 5. */
+  /** Neues Programm aus den Planer-Antworten anlegen (ersetzt ein laufendes) auf Stufe 5. */
   createProgram(answers: Answers, name?: string) {
-    const program: StoredProgram = { answers, done: 0, level: recommendedLevel(useApp.getState().checks) ?? 5, startedAt: new Date().toISOString(), ...(name ? { name } : {}) };
+    const program: StoredProgram = { answers, done: 0, level: 5, startedAt: new Date().toISOString(), ...(name ? { name } : {}) };
     saveProgram(program);
     useApp.setState({ program });
     actions.updateSettings({ weeklyGoal: answers.days });
@@ -469,11 +413,6 @@ export const actions = {
     if (!e) return;
     const step: Step = e.measure === "reps" ? { exerciseId, sets: 3, reps: 10 } : { exerciseId, sets: 2, seconds: 30 };
     useApp.setState({ workout: toRun("single", e.name, [step]), screen: "workout", error: null, engineStatus: "idle" });
-  },
-  /** Fertig zusammengestelltes Training starten (z. B. passend zum Körper-Check), ohne das selbst gebaute zu ersetzen. */
-  startSteps(title: string, steps: Step[]) {
-    unlockAudio();
-    if (steps.length) useApp.setState({ workout: toRun("single", title, steps), screen: "workout", error: null, engineStatus: "idle", restUntil: null });
   },
   /** Kniebeugen mit Kamera als eigenes Training (3 Sätze) starten – so lässt es sich auf der Startseite fortsetzen. */
   startSquat(target: number) {

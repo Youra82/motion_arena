@@ -84,7 +84,7 @@ export interface DrawInput {
   /** Eingefärbte Personenmaske (Türkis, transparent außerhalb der Person) oder null. */
   mask: HTMLCanvasElement | null;
   trail: Landmark[][];
-  /** Körperanalyse (Muskelansicht) und Gelenkgeschwindigkeiten in m/s (Bewegungszonen). */
+  /** Beanspruchung (Muskelansicht) und Gelenkgeschwindigkeiten in m/s (Bewegungszonen). */
   bodyLoad?: BodyLoadResult | null;
   jointSpeeds?: ReadonlyMap<number, number> | null;
   ring: RingState;

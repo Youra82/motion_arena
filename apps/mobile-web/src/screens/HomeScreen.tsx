@@ -2,7 +2,6 @@ import { ICONS, MainLayout, trainerPhoto } from "../components/common";
 import { actions, useApp } from "../store";
 import { InstallCard } from "./InstallCard";
 import { TvLinkCard, TvVideoConsent } from "../components/TvLink";
-import { checkDue, evaluate } from "../program/check";
 import { avatarById } from "../render/avatars";
 import { roomById } from "../render/rooms";
 import { roomBackdrop } from "../render/concept-art";
@@ -33,14 +32,13 @@ export function useStage() {
 
 /**
  * Startseite: Begrüßung in der eigenen Arena mit dem eigenen Trainer, ein klarer nächster Schritt (Training fortsetzen,
- * nächste Programm-Einheit, Training wählen oder Körperanalyse) als Kartenstapel. Alle Zahlen stammen
+ * nächste Programm-Einheit oder Training wählen) als Kartenstapel. Alle Zahlen stammen
  * aus Programm und gespeichertem Verlauf.
  */
 export function HomeScreen() {
   const program = useApp((s) => s.program);
   const workout = useApp((s) => s.workout);
   const history = useApp((s) => s.history);
-  const checks = useApp((s) => s.checks);
   const { trainer, backdrop, roomName } = useStage();
   const view = program ? programView(program) : null;
   const running = workout && workout.index < workout.steps.length ? workout : null;
@@ -52,13 +50,6 @@ export function HomeScreen() {
     : lastSquat
       ? { label: `Neu starten: Kniebeugen ${lastSquat.targetReps}×`, run: () => actions.openLive("camera", lastSquat.targetReps) }
       : null;
-
-  const lastCheck = checks.at(-1);
-  const checkText = !lastCheck
-    ? "Welche Schwierigkeit passt zu dir?"
-    : checkDue(checks)
-      ? "Zeit für einen neuen Check"
-      : `Check vom ${new Date(lastCheck.date).toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })} · ${evaluate(lastCheck).total ?? "–"} von 100`;
 
   const coach = running
     ? `Wir waren bei ${running.title} – machen wir weiter?`
@@ -96,7 +87,6 @@ export function HomeScreen() {
             else if (view && !view.finished) options.push({ title: `Weiter: ${view.next.title}`, sub: `${view.name} · Woche ${view.week} · Tag ${view.dayInWeek} · ${view.next.minutes} Min`, icon: ICONS.play, run: () => actions.startProgramSession() });
             if (restart) options.push({ title: restart.label, icon: ICONS.restart, run: restart.run });
             options.push({ title: running || (view && !view.finished) ? "Anderes Training" : "Training wählen", sub: "Programm, fertig oder selbst gebaut", icon: ICONS.next, run: () => actions.navigate("programs") });
-            options.push({ title: "Körperanalyse", sub: checkText, icon: ICONS.analysis, run: () => actions.navigate("analysis") });
             return <CardDeck options={options} />;
           })()}
         </div>
