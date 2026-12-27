@@ -43,7 +43,6 @@ function ProgressRing({ value }: { value: number }) {
 
 /**
  * Live-Anzeige über dem Kamerabild (Zähler, Tiefe, Rückmeldungen, Kalibrierung, Countdown).
- * Wird am Handy UND am Fernseher mit denselben Daten gerendert – deshalb sieht beides gleich aus.
  * Bedienelemente (Knöpfe) liegen außerhalb, nur am Handy.
  */
 export function LiveHud({ view, bannerAction, arena = false, collapsible = false }: { view: HudView; bannerAction?: React.ReactNode; arena?: boolean; collapsible?: boolean }) {
@@ -116,7 +115,7 @@ export function LiveHud({ view, bannerAction, arena = false, collapsible = false
 /**
  * Geführte Übung im Raum: Name, Satz, große Zahl (Sekunden bzw. Wiederholung im Takt) und die drei Hinweise.
  * Am Handy (`collapsible`) in jeder Phase nur der Countdown oben – was zu tun ist, zeigt der Trainer; die Karte würde
- * ihn verdecken. Ohne laufenden Countdown (Warten auf „Jetzt starten“) nichts. Der Fernseher zeigt die volle Karte.
+ * ihn verdecken. Ohne laufenden Countdown (Warten auf „Jetzt starten“) nichts.
  */
 function GuidedPanel({ g, collapsible }: { g: NonNullable<HudView["guided"]>; collapsible: boolean }) {
   if (collapsible) {

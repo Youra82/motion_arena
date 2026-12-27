@@ -2,16 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ICONS, Icon, MainLayout } from "../components/common";
 import { actions, useApp } from "../store";
 import { VERSION_LABEL } from "../version";
-import { TvLinkCard } from "../components/TvLink";
 import { FlowSwitches } from "../components/TrainingSettings";
-import { usePhoneLink } from "../tv/phone-link";
 
-type Section = "training" | "progress" | "tv" | "camera" | "data";
+type Section = "training" | "progress" | "camera" | "data";
 
 const TITLES: Record<Section, string> = {
   training: "Training",
   progress: "Fortschritt zurücksetzen",
-  tv: "Fernseher",
   camera: "Kamera & Erkennung",
   data: "Daten & Datenschutz",
 };
@@ -27,7 +24,6 @@ export function ProfileScreen() {
   const count = history.length;
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
-  const tvStatus = usePhoneLink((s) => s.status);
   const headRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
   // Beim Wechsel zwischen Übersicht und Unterseite: nach oben und Überschrift fokussieren (Tastatur/Screenreader)
@@ -57,7 +53,6 @@ export function ProfileScreen() {
           </section>
         )}
         {section === "progress" && <ProgressReset />}
-        {section === "tv" && <TvLinkCard />}
         {section === "camera" && <CameraSection />}
         {section === "data" && <DataSection />}
       </MainLayout>
@@ -87,7 +82,6 @@ export function ProfileScreen() {
           value={count ? `${count} ${count === 1 ? "Training" : "Trainings"} · ${history.reduce((t, e) => t + e.points, 0)} Punkte` : "Noch kein Training gespeichert"}
           onClick={() => setSection("progress")}
         />
-        <GroupRow icon={ICONS.tv} title="Fernseher" value={tvStatus === "connected" ? "Verbunden" : "Nicht gekoppelt"} onClick={() => setSection("tv")} />
         <GroupRow
           icon={ICONS.lens}
           title="Kamera & Erkennung"
@@ -172,9 +166,8 @@ function DataSection() {
       <section className="card muted-card">
         <p className="eyebrow">Über</p>
         <p className="muted small">
-          Motion Arena {VERSION_LABEL}. Kamerabilder werden auf diesem Gerät verarbeitet und nicht gespeichert. Nur wenn du
-          einen Fernseher koppelst, gehen Live-Anzeige und Körperpunkte – und nur mit deiner Zustimmung auch das Bild – direkt an
-          diesen Fernseher; für die Kopplung wird einmal der Vermittlungsdienst 0.peerjs.com kontaktiert. Bewertungen sind
+          Motion Arena {VERSION_LABEL}. Kamerabilder werden auf diesem Gerät verarbeitet und nicht gespeichert, nichts wird
+          hochgeladen. Bewertungen sind
           Schätzungen aus dem Kamerabild und keine medizinische Beurteilung.
         </p>
         <a className="small" href="https://github.com/Youra82/motion_arena" target="_blank" rel="noreferrer">

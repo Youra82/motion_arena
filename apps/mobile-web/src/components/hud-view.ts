@@ -4,8 +4,7 @@ import type { AppState, Feedback, GuidedView } from "../store";
 import { activeTimeMs, arenaChecks, estimateKcal, type ArenaChecks } from "../arena/metrics";
 
 /**
- * Alles, was die Live-Anzeige darstellt – serialisierbar, damit der Fernseher exakt dieselbe Anzeige
- * wie das Handy rendern kann (gleiche Komponente, gleiche Daten).
+ * Alles, was die Live-Anzeige darstellt.
  */
 export interface HudView {
   stage: "calibrating" | "countdown" | "training" | "guided";
@@ -28,7 +27,6 @@ export interface HudView {
   calib: { progress: number; message: string } | null;
   countdown: number;
   countdownHold: boolean;
-  /** Optional für Fernseher und Handys mit älterem Protokollstand. */
   arena?: { activeMs: number; kcal: number; checks: ArenaChecks };
   /** Geführte Übung im Raum (Timer/Takt). */
   guided?: GuidedView;

@@ -22,7 +22,6 @@ import { DemoSource } from "./demo";
 // MediaPipe erst beim Kameratraining laden (Start und Demo bleiben schlank).
 import type { PoseDetector } from "./landmarker";
 import { Recorder } from "./recorder";
-import { attachLiveCanvas, detachLiveCanvas, sendPoseToTv, usePhoneLink } from "../tv/phone-link";
 
 const HUD_INTERVAL_MS = 100;
 const COUNTDOWN_S = 3;
@@ -130,7 +129,6 @@ export class LiveEngine {
       if (this.stopped) throw CANCELLED;
       const st = useApp.getState();
       useApp.setState({ engineStatus: "running", stageReady: !hasLiveStage(st.viewMode, st.settings.avatar) });
-      attachLiveCanvas(this.canvas); // gekoppelter Fernseher bekommt (mit Zustimmung) dasselbe Live-Bild
       this.lastEpoch = useApp.getState().motionEpoch;
       this.loop();
     } catch (e) {
@@ -195,7 +193,6 @@ export class LiveEngine {
 
   stop(): void {
     this.stopped = true;
-    detachLiveCanvas(this.canvas);
     cancelAnimationFrame(this.raf);
     cancelAnimationFrame(this.renderRaf);
     if (this.videoCb && "cancelVideoFrameCallback" in this.video) this.video.cancelVideoFrameCallback(this.videoCb);
@@ -280,9 +277,6 @@ export class LiveEngine {
     const features = extractSquatFeatures(smooth);
     const display = this.displaySmoother.smooth(landmarks, now);
     this.displayWorld.smooth(worldLandmarks, now);
-    // Mit dem TV gekoppelt? Dann Gelenkpunkte (keine Bilder) weitergeben.
-    // (schnell geglättete Anzeige-Punkte: der Fernseher zeigt Bewegungen und Sprünge ohne Verzögerung)
-    if (draw) sendPoseToTv(display, aspect, this.source === "camera" ? this.mirror : true, now);
     const state = useApp.getState();
 
     let depth: number | null = null;
@@ -411,7 +405,6 @@ export class LiveEngine {
           demo: this.source === "demo", squat: true, trainerStill: state.liveMode === "guided", clip,
           now, activeMs: activeTimeMs(session, now),
           running: session.status === "running", precision: session.reps.at(-1)?.score.total ?? null,
-          capture: usePhoneLink.getState().streaming,
         });
         // erstes fertiges Bild: Ladeanzeige weg, Training darf beginnen (danach bleibt es dabei)
         if (!this.arena.preparing && !useApp.getState().stageReady) useApp.setState({ stageReady: true });

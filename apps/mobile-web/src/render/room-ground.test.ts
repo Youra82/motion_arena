@@ -39,7 +39,7 @@ describe("Standhöhe je Raumbild", () => {
         expect(Math.max(c.x + c.w, c.y + c.h)).toBeLessThanOrEqual(1.0001);
         expect((g.player - c.y) / c.h).toBeCloseTo(g.player);
       }
-      // Querformat, Fernseher: das breite Bild
+      // Querformat: das breite Bild
       expect(roomBackdropFor(nr, 16 / 9)).not.toContain("/hoch/");
     }
   });

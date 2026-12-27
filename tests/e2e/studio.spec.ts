@@ -33,12 +33,12 @@ test("Die Demo ändert die eigene Standard-Ansicht nicht; Arena-Auswahl zeigt al
   await expect(page.getByRole("dialog", { name: "Arena wählen" }).locator(".picker-card img")).toHaveCount(20);
 });
 
-test("Profil: Training (nur zwei Schalter), Fortschritt zurücksetzen, Fernseher, Kamera und Daten", async ({ page }) => {
+test("Profil: Training (nur zwei Schalter), Fortschritt zurücksetzen, Kamera und Daten", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
   const list = page.getByRole("list", { name: "Einstellungen" });
-  for (const t of [/^Training/, /^Fortschritt zurücksetzen/, /^Fernseher/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
-  await expect(list.getByRole("button")).toHaveCount(5);
+  for (const t of [/^Training/, /^Fortschritt zurücksetzen/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
+  await expect(list.getByRole("button")).toHaveCount(4);
   await list.getByRole("button", { name: /^Training/ }).click();
   await expect(page.getByRole("heading", { name: "Training", level: 1, exact: true })).toBeFocused();
   await expect(page.getByRole("checkbox")).toHaveCount(2);

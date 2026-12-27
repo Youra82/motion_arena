@@ -41,22 +41,3 @@ test("Arena lädt lokal bei Bedarf, rendert in 3D und zählt im Demo-Training", 
   expect(requests.filter((url) => !url.startsWith(`${root}/`) && !/^(blob|data):/.test(url))).toEqual([]);
   expect(errors).toEqual([]);
 });
-
-test("TV rendert die Arena und dasselbe HUD ohne Bildfreigabe", async ({ context }) => {
-  const tv = await context.newPage();
-  await tv.setViewportSize({ width: 1050, height: 610 });
-  await tv.goto("/?tv&transport=local");
-  const qr = tv.getByAltText("QR-Code zum Koppeln");
-  await expect(qr).toBeVisible();
-  const phone = await context.newPage();
-  await phone.goto((await qr.getAttribute("data-pair-url"))!);
-  await phone.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
-  await startSquat(phone, "demo");
-  const stage = tv.locator(".tv-stage");
-  await expect(stage.locator("canvas.tv-video")).toHaveAttribute("data-arena-renderer", "3d", { timeout: 30_000 });
-  await expect(stage.getByText(/Darstellung aus Gelenkpunkten/)).toBeVisible();
-  await expect(stage.locator("video")).toBeHidden();
-  await startSet(phone);
-  await expect(guidedNumber(stage)).toHaveText(/^[1-9]/, { timeout: 5_000 });
-  await expect(stage.locator(".guided-name")).toHaveText("Kniebeugen");
-});

@@ -16,8 +16,7 @@ function csp(dev: boolean): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'wasm-unsafe-eval'${dev ? " 'unsafe-inline'" : ""}`,
-    // 0.peerjs.com: nur Verbindungsaufnahme für den TV-Modus (siehe src/tv/transport.ts)
-    `connect-src 'self' https://0.peerjs.com wss://0.peerjs.com${dev ? " ws: wss:" : ""}`,
+    `connect-src 'self'${dev ? " ws: wss:" : ""}`,
     "img-src 'self' data: blob:",
     "media-src 'self' blob: mediastream:",
     "worker-src 'self' blob:",

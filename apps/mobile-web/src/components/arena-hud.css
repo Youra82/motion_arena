@@ -16,9 +16,6 @@ canvas.arena-webgl-surface {
 canvas.arena-webgl-surface[hidden] { display: none; }
 
 .arena-live .topbar,
-.arena-live .live-consent {
-  z-index: 2;
-}
 
 .arena-live .overlay,
 .arena-live .banner {
@@ -64,8 +61,7 @@ canvas.arena-webgl-surface[hidden] { display: none; }
   display: block;
 }
 
-.arena-live:has(canvas[data-arena-renderer="3d"][data-arena="loft"]) .arena-brand,
-.tv-stage:has(canvas[data-arena-renderer="3d"][data-arena="loft"]) .arena-brand {
+.arena-live:has(canvas[data-arena-renderer="3d"][data-arena="loft"]) .arena-brand {
   visibility: hidden;
 }
 
@@ -323,7 +319,6 @@ canvas.arena-webgl-surface[hidden] { display: none; }
   bottom: var(--arena-bottom);
 }
 
-.arena-live.live-embedded { --arena-bottom: 38px; }
 
 @media (orientation: portrait) {
   .arena-live { --arena-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 102px); }

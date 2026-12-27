@@ -46,8 +46,7 @@ export type Screen =
   | "builder"
   | "workout"
   | "live"
-  | "result"
-  | "tv";
+  | "result";
 
 /** Ein Schritt im laufenden Training (Programm-Einheit oder eigenes Training). */
 export interface WorkoutStep extends Step {
@@ -89,7 +88,7 @@ export type LiveStage = "calibrating" | "countdown" | "training" | "guided";
  */
 export type LiveMode = "squat" | "guided";
 
-/** Anzeige einer geführten Übung im Raum – serialisierbar, der Fernseher zeigt dasselbe. */
+/** Anzeige einer geführten Übung im Raum. */
 export interface GuidedView {
   name: string;
   /** z. B. „Satz 1 von 2“ */
@@ -332,11 +331,7 @@ export const actions = {
   home() {
     useApp.setState({ screen: "home", error: null, engineStatus: "idle" });
   },
-  /** Dieses Gerät als Fernseher verwenden (zeigt Kopplungscode). */
-  openTv() {
-    useApp.setState({ screen: "tv", error: null, engineStatus: "idle" });
-  },
-  navigate(screen: Exclude<Screen, "live" | "result" | "tv">) {
+  navigate(screen: Exclude<Screen, "live" | "result">) {
     // navSeq: Antippen der Leiste setzt Seiten mit Untermenüs auf ihr Menü zurück
     useApp.setState((s) => ({ screen, error: null, engineStatus: "idle", navSeq: s.navSeq + 1 }));
   },

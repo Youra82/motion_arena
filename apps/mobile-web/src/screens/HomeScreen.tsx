@@ -1,7 +1,6 @@
 import { ICONS, MainLayout, trainerPhoto } from "../components/common";
 import { actions, useApp } from "../store";
 import { InstallCard } from "./InstallCard";
-import { TvLinkCard, TvVideoConsent } from "../components/TvLink";
 import { avatarById } from "../render/avatars";
 import { roomById } from "../render/rooms";
 import { roomBackdrop } from "../render/concept-art";
@@ -124,13 +123,11 @@ export function HomeScreen() {
       )}
 
       <InstallCard />
-      <TvVideoConsent />
-      <TvLinkCard compact />
 
       <p className="privacy">
         <span aria-hidden="true">🔒</span>
         <span>
-          Kamerabild, Programm und Trainingsverlauf bleiben auf diesem Gerät – außer du koppelst einen Fernseher.
+          Kamerabild, Programm und Trainingsverlauf bleiben auf diesem Gerät.
           Bewertungen sind Schätzungen aus dem Kamerabild – keine medizinische Beurteilung.
         </span>
       </p>

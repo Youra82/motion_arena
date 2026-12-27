@@ -53,12 +53,6 @@ export async function startSquat(page: Page, source: "camera" | "demo"): Promise
   await page.getByRole("button", source === "camera" ? { name: /Im Raum trainieren/ } : { name: "Demo", exact: true }).click();
 }
 
-/** Fernseher-Kopplung über Profil › Fernseher öffnen (falls die Code-Eingabe nicht schon offen ist). */
-export async function openTvPanel(page: Page): Promise<void> {
-  if (await page.getByRole("textbox", { name: "Code vom Fernseher" }).isVisible()) return;
-  await openProfileGroup(page, "Fernseher");
-}
-
 /** Große Zahl im Raum: geschaffte Wiederholungen im Takt des Trainers (vorher Countdown in Sekunden). */
 export const guidedNumber = (root: Page | Locator): Locator => root.locator(".guided-hud.work .guided-big b");
 

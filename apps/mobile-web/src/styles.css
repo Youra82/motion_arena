@@ -783,7 +783,6 @@ button:disabled {
 }
 
 
-
 .precision-text {
   display: flex;
   flex-direction: column;
@@ -1120,12 +1119,6 @@ button:disabled {
 .guided-hud.compact .guided-big small {
   font-size: 14px;
 }
-/* Fernseher: keine Bedienleiste – unten links in der Bühne */
-.tv-stage .guided-hud {
-  right: auto;
-  width: min(88%, 560px);
-  bottom: 6%;
-}
 .guided-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1190,269 +1183,11 @@ button:disabled {
 }
 
 
-/* ---------- TV-Kopplung (Handy) ---------- */
-.tv-link.connected {
-  box-shadow: inset 0 0 0 2px var(--success);
-}
-
-.tv-link-status {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  margin: var(--s2) 0;
-}
-
-.tv-code-form {
-  display: flex;
-  gap: var(--s2);
-  margin: var(--s3) 0 var(--s2);
-}
-
-.tv-code-form input {
-  flex: 1;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 var(--s3);
-  border-radius: var(--r-sm);
-  border: 1px solid rgba(244, 242, 236, 0.2);
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 18px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.tv-consent {
-  box-shadow: inset 0 0 0 2px var(--motion);
-}
-
-.live-consent {
-  position: absolute;
-  left: var(--s3);
-  right: var(--s3);
-  top: calc(max(var(--s3), env(safe-area-inset-top)) + 60px);
-  z-index: 5;
-}
-
-/* ---------- TV-Bildschirm ---------- */
-.tv {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-  background: radial-gradient(90% 80% at 50% 40%, #1f3a40, var(--bg) 75%);
-  color: var(--text);
-}
-
-.tv-brand {
-  display: flex;
-  align-items: center;
-  gap: 1vw;
-  padding: 3vh 4vw 0;
-  font-size: 2.2vw;
-  font-weight: 800;
-}
-
-.tv-brand .brand-mark {
-  width: 3.4vw;
-  height: 3.4vw;
-}
-
-.tv-brand .app-version {
-  font-size: 1vw;
-}
-
-.tv-pair-body {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 5vw;
-  align-items: center;
-  padding: 4vh 6vw;
-}
-
-.tv-qr img,
-.tv-qr .spinner {
-  width: min(36vw, 62vh);
-  height: auto;
-  border-radius: 2vw;
-  display: block;
-}
-
-.tv-pair-text h1 {
-  font-size: 3.6vw;
-  margin: 0 0 2vh;
-}
-
-.tv-pair-text ol {
-  font-size: 1.7vw;
-  line-height: 1.6;
-  padding-left: 2.2vw;
-  margin: 0 0 3vh;
-}
-
-.tv-code-label {
-  font-size: 1.3vw;
-  color: var(--muted);
-  margin: 0;
-}
-
-.tv-code {
-  font-size: 6vw;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--primary);
-  margin: 0.5vh 0 2vh;
-  font-variant-numeric: tabular-nums;
-}
-
-.tv-status {
-  font-size: 1.5vw;
-  margin: 0 0 2vh;
-}
-
-.tv-actions {
-  display: flex;
-  gap: 1vw;
-}
-
-.tv-actions .btn {
-  font-size: 1.4vw;
-  min-height: 6vh;
-}
-
-.tv-note {
-  margin-top: 3vh;
-  font-size: 1.05vw;
-  color: var(--muted);
-  max-width: 48vw;
-  line-height: 1.5;
-}
-
 /* Spiegelung: Handy-Ansicht im gleichen Seitenverhältnis, mittig, so groß wie möglich */
-.tv-stage {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform-origin: center center;
-  overflow: hidden;
-  border-radius: 12px;
-  box-shadow: 0 0 80px rgba(0, 0, 0, 0.6);
-  background: var(--bg);
-}
 
-.tv-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-}
-
-.live.live-embedded {
-  position: absolute;
-  inset: 0;
-  background: transparent;
-}
-
-.tv-hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 12px;
-  margin: 0;
-  text-align: center;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.tv-center-msg {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2vh;
-  text-align: center;
-  font-size: 1.8vw;
-}
-
-.tv-center-msg .brand-mark {
-  width: 7vw;
-  height: 7vw;
-}
-
-.tv-center-msg b {
-  font-size: 3.4vw;
-}
-
-.tv-center-msg span {
-  color: var(--muted);
-  max-width: 60vw;
-}
-
-.tv-result {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4vh;
-}
-
-.tv-result h2 {
-  font-size: 4vw;
-  margin: 0;
-}
-
-.tv-result-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2vw;
-}
-
-.tv-result-grid div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1vh;
-  padding: 3vh 2vw;
-  border-radius: 1.5vw;
-  background: var(--surface);
-}
-
-.tv-result-grid b {
-  font-size: 4vw;
-  font-variant-numeric: tabular-nums;
-}
-
-.tv-result-grid span {
-  font-size: 1.3vw;
-  color: var(--muted);
-}
-
-.tv-exit {
-  position: absolute;
-  right: 1.5vw;
-  bottom: 1.5vh;
-  padding: 0.8vh 1vw;
-  border-radius: 999px;
-  background: rgba(28, 43, 48, 0.6);
-  color: var(--muted);
-  font-size: 0.9vw;
-}
-
-.tv-exit:focus-visible {
-  color: var(--text);
-}
 
 .error-text {
   color: var(--error);
-}
-.chip-tv {
-  background: rgba(70, 130, 255, 0.22);
-  border: 1px solid rgba(110, 160, 255, 0.5);
 }
 
 .sr-only {
@@ -1475,52 +1210,6 @@ h1[tabindex="-1"]:focus {
   margin: 2px 0 0;
 }
 
-.tv-approval {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--surface-raised);
-  border: 2px solid var(--primary);
-}
-.tv-scores {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-.tv-scores span {
-  min-width: 2.4em;
-  padding: 4px 8px;
-  border-radius: 10px;
-  background: var(--surface);
-  font-weight: 700;
-}
-.tv-scores .good {
-  color: var(--motion);
-}
-.tv-scores .warn {
-  color: var(--warning);
-}
-.tv-mirror:focus {
-  outline: none;
-}
-/* Schmales Fenster / starker Zoom am TV-Browser: Inhalte umbrechen statt abschneiden */
-@media (max-width: 900px) {
-  .tv-pair-body {
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
-  .tv-pair-text {
-    font-size: 16px;
-  }
-  .tv-actions {
-    flex-wrap: wrap;
-  }
-}
 
 /* ---------- Auswahl-Chips ---------- */
 .chips {
@@ -1925,14 +1614,6 @@ button.menu-tile:focus-visible {
 }
 .menu-cards > .card {
   margin: 0;
-}
-.tv-dialog {
-  width: min(620px, 100%);
-}
-.tv-dialog .tv-link {
-  background: transparent;
-  border: none;
-  padding: 0;
 }
 .menu-top .app-version {
   position: absolute;

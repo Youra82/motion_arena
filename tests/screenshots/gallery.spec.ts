@@ -140,44 +140,6 @@ test.describe("Demo-Ablauf", () => {
   });
 });
 
-test.describe("TV-Modus (lokaler Kanal, ohne Netzwerk)", () => {
-  test("Koppeln, Bestätigen, Zustimmung, Spiegelung, Ergebnis", async ({ browser }) => {
-    const ctx = await browser.newContext({ deviceScaleFactor: 1 });
-    const tv = await ctx.newPage();
-    await tv.setViewportSize({ width: 1280, height: 720 });
-    await tv.goto("/?tv&transport=local");
-    await expect(tv.getByText("Bereit – warte auf das Handy …")).toBeVisible();
-    await tv.waitForTimeout(400);
-    await shot(tv, "39-tv-koppeln");
-    const code = (await tv.locator(".tv-code").textContent())!.replace(/\s/g, "");
-
-    const phone = await ctx.newPage();
-    await phone.setViewportSize({ width: 390, height: 844 });
-    await phone.goto("/?transport=local");
-    await phone.getByLabel("Code vom Fernseher").fill(code);
-    await phone.getByRole("button", { name: "Verbinden" }).click();
-    await expect(tv.getByRole("button", { name: "Annehmen" })).toBeVisible();
-    await shot(tv, "40-tv-bestaetigen");
-    await tv.getByRole("button", { name: "Annehmen" }).click();
-    await expect(phone.getByText("Auf dem Fernseher dasselbe Bild zeigen?")).toBeVisible();
-    await phone.locator(".tv-consent").scrollIntoViewIfNeeded();
-    await phone.screenshot({ path: `${dir}/41-tv-zustimmung-handy.png` });
-    await phone.getByRole("button", { name: "Nein, nur Figur ohne Kamerabild" }).click();
-
-    await phone.setViewportSize({ width: 844, height: 390 }); // Handy quer – füllt den Fernseher
-    await phone.getByRole("button", { name: "Demo ohne Kamera ansehen" }).first().click();
-    await expect(tv.locator(".tv-stage .hud-reps")).toContainText(/^[1-9]/, { timeout: 25_000 });
-    await view(phone, /^Avatar/);
-    await tv.waitForTimeout(1500);
-    await shot(tv, "42-tv-spiegelung");
-    await phone.screenshot({ path: `${dir}/43-tv-handy-sendet.png` });
-    await phone.getByRole("button", { name: "Training beenden" }).click();
-    await expect(tv.getByRole("heading", { name: /Training beendet|Ziel erreicht/ })).toBeVisible();
-    await shot(tv, "44-tv-ergebnis");
-    await ctx.close();
-  });
-});
-
 test.describe("Fehlerzustände", () => {
   test("Kamera verweigert", async ({ page }) => {
     await page.goto("/");

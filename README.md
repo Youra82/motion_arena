@@ -3,9 +3,8 @@
 **Fitness-Bewegungsspiel für Smartphone und Browser.** Die Kamera erfasst die Person, MediaPipe Pose schätzt die
 Körperhaltung, Kniebeugen werden live gezählt, verständlich bewertet und mit Punkten und Combos belohnt. Dazu:
 die 3D-Trainingsansicht Arena, 10 weitere Ansichten der Körperspiegelung,
-15 Avatare in 20 Trainingsräumen und ein TV-Modus.
-Die Erkennung läuft lokal auf dem Gerät – Kamerabild und Bewegungsdaten verlassen das Handy nur, wenn du selbst einen
-Fernseher koppelst (dann direkt zu diesem, das Bild nur mit deiner Zustimmung).
+20 Trainingsräume.
+Die Erkennung läuft lokal auf dem Gerät – Kamerabild und Bewegungsdaten verlassen das Handy nie.
 
 Designrichtung **Kinetic Studio**: dunkles Petrol/Graphit, warmes Weiß, Korallorange als Akzent, Türkis für die
 Körperspiegelung.
@@ -21,8 +20,8 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 </tr></table>
 
 > **Stand:** Version 0.2 – Übung Kniebeuge, 3D-Arena, Startseite mit Fortschritt,
-> TV-Modus, Avatare und Räume. Abgesichert mit 242 Unit-Tests und 34 Browsertests. **Noch nicht erfolgt:** der Test mit einer echten Person vor einer echten Handykamera und auf
-> einem echten Fernseher – siehe [Status](docs/STATUS.md).
+> Avatare und Räume. Abgesichert mit 242 Unit-Tests und 34 Browsertests. **Noch nicht erfolgt:** der Test mit einer echten Person vor einer echten Handykamera
+> – siehe [Status](docs/STATUS.md).
 
 <p align="center"><img src="docs/screenshots/45-arena.png" width="770" alt="3D-Arena: Hologramm-Spieler, Trainer und Trainingsanzeige im Core Studio" /></p>
 <p align="center">
@@ -30,7 +29,6 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
   <img src="docs/screenshots/05-wiederholung-gezaehlt.png" width="190" alt="Wiederholung gezählt" />
   <img src="docs/screenshots/33-avatar-raum.png" width="190" alt="Avatar und Raum" />
 </p>
-<p align="center"><img src="docs/screenshots/42-tv-spiegelung.png" width="770" alt="Fernseher zeigt dasselbe wie das Handy" /></p>
 <p align="center"><sub>Alle Bildschirme der App: <a href="#galerie">Galerie</a>. Screenshots automatisch erzeugt (Demo-Modus mit synthetischer Bewegung bzw. Chrome-Testkamera – keine echte Person).</sub></p>
 
 ---
@@ -39,7 +37,6 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 
 - [Funktionen](#funktionen)
 - [Galerie](#galerie)
-- [Auf dem Fernseher anzeigen](#auf-dem-fernseher-anzeigen)
 - [Installation](#installation) – Handy per QR-Code, Windows automatisch, manuell, Dauerbetrieb, [Fehlerbehebung](#fehlerbehebung)
 - [So funktioniert die Erkennung](#so-funktioniert-die-erkennung)
 - [Bewertung und Punkte](#bewertung-und-punkte)
@@ -69,7 +66,6 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 | **Startseite & Fortschritt** | Startseite im Kinetic-Studio-Stil mit Versionsnummer, Bewegungspräzision des letzten Trainings, Wochenplan mit Wochenziel, 30-Tage-Challenge, Serie, Verlauf der letzten 14 Tage. Nur echte Kamera-Trainings zählen; gespeichert nur auf dem Gerät (höchstens 1000 Einträge) |
 | **10 Ansichten** | Echtbild, grüne Silhouette, geteilte Hybridansicht aus freigestelltem Kamerabild und Hologramm, Skelett, Gittermodell, Hologramm, Avatar, Muskelansicht (geschätzte Beanspruchung), Bewegungszonen (Bewegungsintensität), Bewegungsspur. Die geriggte 3D-Figur folgt den erkannten Körperpunkten. |
 | **Avatare & Räume** | 20 Trainingsräume (Core Studio … Sunrise Deck) als fotografische Kulisse der Arena – Figuren stehen je Raum auf dem Boden (Standhöhe je Raumbild, bei Bedarf Plattform). Als 3D-Figur animiert ist Trainer Lukas (CC0-Modell, ausstaffiert); die 15 Avatare (Lukas … Echo) erscheinen als Porträtkarten. Quellen und Lizenzen: [docs/ASSETS.md](docs/ASSETS.md) |
-| **TV-Modus** | Fernseher zeigt **dasselbe wie die App** – gleiche Anzeige im gleichen Seitenverhältnis, mit Zustimmung als Live-Bild 1:1. Kopplung per QR-Code (sofort) oder Code (Bestätigung am Fernseher), direkt per WebRTC |
 | **Signaturen** | Präzisionsring am Boden (zeigt die Beugetiefe, leuchtet bei gezählter Wiederholung), Bewegungsspur mit Nachbildern |
 | **Installierbar** | Per QR-Code auf dem Handy installieren: Android mit einem Tipp („Jetzt installieren“), iPhone mit geführter Anleitung. Startet ohne Browserleiste und funktioniert danach **offline** (Service Worker speichert App, Erkennung und Modell) |
 | **Demo-Modus** | Synthetische Kniebeugen ohne Kamera, deutlich als **DEMO** gekennzeichnet |
@@ -97,8 +93,8 @@ Jeder Bildschirm und Zustand, den die App darstellen kann. Die Bilder erzeugt `p
 ### Startseite und Bereiche
 
 <table>
-<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/01-start.png" width="230" alt="Startseite" /><br/><b>Startseite</b><br/><sub>Nächstes Training, Ziel 5–20, Bewegungspräzision, Versionsnummer oben rechts</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/02-start-ganze-seite.png" width="230" alt="Startseite (ganz)" /><br/><b>Startseite (ganz)</b><br/><sub>Fernseher, Bereiche, Challenge, Datenschutz</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/30-workouts.png" width="230" alt="Workouts" /><br/><b>Workouts</b><br/><sub>Kniebeuge mit Ziel, Tipps zur Aufstellung</sub></td></tr>
-<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/31-fortschritt.png" width="230" alt="Fortschritt" /><br/><b>Fortschritt</b><br/><sub>Wochenplan, 30-Tage-Challenge, Kennzahlen, letzte 14 Tage, Verlauf</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/32-profil.png" width="230" alt="Profil" /><br/><b>Profil</b><br/><sub>Avatar & Raum, Modell, Standard-Ziel und -Ansicht, Fernseher, Verlauf löschen</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/33-avatar-raum.png" width="230" alt="Avatar & Raum" /><br/><b>Avatar & Raum</b><br/><sub>15 Avatare, 20 Räume, animierte Vorschau</sub></td></tr>
+<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/01-start.png" width="230" alt="Startseite" /><br/><b>Startseite</b><br/><sub>Nächstes Training, Ziel 5–20, Bewegungspräzision, Versionsnummer oben rechts</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/02-start-ganze-seite.png" width="230" alt="Startseite (ganz)" /><br/><b>Startseite (ganz)</b><br/><sub>Bereiche, Challenge, Datenschutz</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/30-workouts.png" width="230" alt="Workouts" /><br/><b>Workouts</b><br/><sub>Kniebeuge mit Ziel, Tipps zur Aufstellung</sub></td></tr>
+<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/31-fortschritt.png" width="230" alt="Fortschritt" /><br/><b>Fortschritt</b><br/><sub>Wochenplan, 30-Tage-Challenge, Kennzahlen, letzte 14 Tage, Verlauf</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/32-profil.png" width="230" alt="Profil" /><br/><b>Profil</b><br/><sub>Avatar & Raum, Modell, Standard-Ziel und -Ansicht, Verlauf löschen</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/33-avatar-raum.png" width="230" alt="Avatar & Raum" /><br/><b>Avatar & Raum</b><br/><sub>15 Avatare, 20 Räume, animierte Vorschau</sub></td></tr>
 </table>
 
 <p align="center"><img src="docs/screenshots/33b-avatar-raum-ganze-seite.png" width="300" alt="Avatar & Raum (ganze Seite)" /><br/>
@@ -130,13 +126,6 @@ Jeder Bildschirm und Zustand, den die App darstellen kann. Die Bilder erzeugt `p
 <tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/06-ansicht-bewegungsspur.png" width="230" alt="Bewegungsspur" /><br/><b>Bewegungsspur</b><br/><sub>Nachbilder der letzten Posen (Motion-Spur)</sub></td></tr>
 </table>
 
-### Auf dem Fernseher
-
-<table>
-<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/39-tv-koppeln.png" width="230" alt="TV wartet" /><br/><b>TV wartet</b><br/><sub>QR-Code (koppelt sofort) und Code zum Eintippen</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/40-tv-bestaetigen.png" width="230" alt="Code eingetippt" /><br/><b>Code eingetippt</b><br/><sub>Am Fernseher annehmen oder ablehnen – Knopf für die Fernbedienung ausgewählt</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/41-tv-zustimmung-handy.png" width="230" alt="Zustimmung am Handy" /><br/><b>Zustimmung am Handy</b><br/><sub>Bild 1:1 spiegeln oder nur Figur ohne Kamerabild</sub></td></tr>
-<tr><td align="center" valign="top" width="33%"><img src="docs/screenshots/42-tv-spiegelung.png" width="230" alt="Spiegelung" /><br/><b>Spiegelung</b><br/><sub>Fernseher zeigt dieselbe Anzeige wie das Handy (hier: Figur im Raum)</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/43-tv-handy-sendet.png" width="230" alt="Handy sendet" /><br/><b>Handy sendet</b><br/><sub>„📺 TV: Figur/Bild“ zeigt, dass gesendet wird</sub></td><td align="center" valign="top" width="33%"><img src="docs/screenshots/44-tv-ergebnis.png" width="230" alt="Ergebnis am TV" /><br/><b>Ergebnis am TV</b><br/><sub>Wie am Handy, inklusive DEMO-Kennzeichnung und Einzelwertungen</sub></td></tr>
-</table>
-
 ### Installation auf dem Handy
 
 <table>
@@ -150,7 +139,7 @@ Jeder Bildschirm und Zustand, den die App darstellen kann. Die Bilder erzeugt `p
 ### Querformat
 
 <p align="center"><img src="docs/screenshots/15-querformat-training.png" width="760" alt="Training im Querformat" /><br/>
-<sub>Training im Querformat (Tablet, Laptop, TV-nah): HUD links, Rückmeldung rechts, Bedienleiste in einer Zeile.</sub></p>
+<sub>Training im Querformat (Tablet, Laptop): HUD links, Rückmeldung rechts, Bedienleiste in einer Zeile.</sub></p>
 
 ### Konzeptbilder aus der Produktkonzeption
 
@@ -160,7 +149,6 @@ Visuelle Richtung für spätere Phasen – **keine** verwendbaren 3D-Modelle ode
 <table>
 <tr>
 <td align="center" valign="top" width="33%"><img src="docs/references/mobile_kinetic_studio.png" width="230" alt="Mobile Kinetic Studio" /><br/><b>Mobile – Kinetic Studio</b><br/><sub>Zielbild der Smartphone-Startseite</sub></td>
-<td align="center" valign="top" width="33%"><img src="docs/references/tv_kinetic_studio.png" width="230" alt="TV Kinetic Studio" /><br/><b>TV-Modus</b><br/><sub>Umgesetzt als 1:1-Spiegelung der App</sub></td>
 <td align="center" valign="top" width="33%"><img src="docs/references/mirror_modes_10.png" width="230" alt="10 Spiegelungsmodi" /><br/><b>10 Spiegelungsmodi</b><br/><sub>Alle 10 umgesetzt</sub></td>
 </tr>
 <tr>
@@ -169,27 +157,6 @@ Visuelle Richtung für spätere Phasen – **keine** verwendbaren 3D-Modelle ode
 <td align="center" valign="top" width="33%"><img src="docs/references/body_load_concept.png" width="230" alt="Live Body Load" /><br/><b>Live Body Load</b><br/><sub>Umgesetzt als Muskelansicht</sub></td>
 </tr>
 </table>
-
----
-
-## Auf dem Fernseher anzeigen
-
-Der Fernseher zeigt dasselbe wie die App am Handy – nur groß. Am Fernseher wird nichts installiert, nur ein Browser
-gebraucht (Smart-TV-Browser, Fire TV/Android TV mit Browser, Laptop am HDMI-Eingang …).
-
-1. Am Fernseher **[youra82.github.io/motion_arena/?tv](https://youra82.github.io/motion_arena/?tv)** öffnen – oder in der
-   App „Dieses Gerät ist der Fernseher“ wählen. Es erscheinen ein QR-Code und ein 6-stelliger Code.
-2. Mit dem Handy den **QR-Code scannen** → Motion Arena öffnet sich und koppelt sofort.
-   Alternativ in der App auf der Startseite unter „Auf dem Fernseher anzeigen“ den **Code eintippen** – dann am
-   Fernseher **„Annehmen“** drücken (Fernbedienung: der Knopf ist schon ausgewählt).
-3. Einmalig fragt das Handy, ob das **Bild 1:1** gespiegelt werden darf (mit Kamerabild in Echtbild/Hybrid).
-   Ohne Zustimmung zeigt der Fernseher die Figur aus den Körperpunkten im gewählten Raum – ohne Kamerabild.
-4. Training am Handy starten – der Fernseher zeigt Zähler, Punkte, Hinweise und Ergebnis.
-   Im Live-Bild am Handy zeigt **„📺 TV: Bild/Figur“**, dass gerade gesendet wird. „Trennen“ beendet die Kopplung.
-
-Tipps: Handy im **Querformat** aufstellen, damit das Bild den Fernseher füllt. Handy und Fernseher sollten im selben
-WLAN sein. Es kann immer nur **ein** Handy mit einem Fernseher verbunden sein; unbenutzte Codes werden nach 10 Minuten
-erneuert.
 
 ---
 
@@ -458,8 +425,6 @@ pnpm build && pnpm e2e   # Browsertests mit installiertem Chrome
 | Port 5173 belegt | anderes Programm beenden oder `pnpm --filter @motion-arena/mobile-web exec vite --port 5174` |
 | Ständig „Keine Person“ / „Teilkörper“ | weiter weg (2–3 m), Kopf bis Füße im Bild, mehr Licht, ruhiger Hintergrund |
 | Ruckelt (niedrige fps) | Profil: Modell **„Schnell (lite)“**; Ansicht **Skelett** statt Silhouette oder Hologramm |
-| Fernseher koppelt nicht | Beide Geräte im selben WLAN? Gast-WLAN/„Client-Isolation“ verhindert die Direktverbindung (es gibt bewusst keinen Umweg über fremde Server). Am TV „Neuer Code“, am Handy „Trennen“ und erneut scannen |
-| „Der Fernseher ist schon mit einem anderen Handy verbunden“ | Am anderen Handy „Trennen“ oder am TV „TV-Modus beenden“ und neu öffnen |
 | `pnpm e2e` findet keinen Browser | Google Chrome installieren (die Tests nutzen das installierte Chrome) |
 
 ---
@@ -588,16 +553,10 @@ motion_arena/
 
 ## Datenschutz
 
-- Kamerabilder werden **im Browser auf dem Gerät** verarbeitet und nicht gespeichert. Ohne TV-Kopplung verlässt nichts
+- Kamerabilder werden **im Browser auf dem Gerät** verarbeitet und nicht gespeichert. Nichts davon verlässt
   das Gerät (Browsertest mit Netzwerkmitschnitt).
 - **Trainingsverlauf und Einstellungen** liegen nur im Speicher des Browsers (localStorage) und werden nie gesendet;
   im Profil löschbar.
-- **TV-Kopplung (nur wenn du sie startest):** Zum Finden der Geräte werden der Vermittlungsdienst `0.peerjs.com` und
-  ein STUN-Server von Google (`stun.l.google.com`, nennt jedem Gerät seine Netzadresse) kontaktiert. Danach gehen
-  Körperpunkte und Live-Werte – und **nur mit Zustimmung** das Live-Bild – verschlüsselt (WebRTC) **direkt** vom Handy
-  zum Fernseher; Relay-Server (TURN) sind bewusst nicht eingerichtet. Der QR-Code enthält einen geheimen Schlüssel,
-  ein eingetippter Code muss am Fernseher bestätigt werden, weitere Handys werden abgewiesen. Alle Nachrichten werden
-  am Fernseher streng geprüft. Ein Widerruf der Bildfreigabe beendet den Videostream sofort.
 - Modelle und WASM werden vom eigenen Server ausgeliefert, nicht von einem CDN. Auf GitHub Pages liefert GitHub
   nur die statischen Dateien aus – es gibt kein Backend, keine Anmeldung, keine Analyse-Tools.
 - Nach der Installation hält ein Service Worker App und Modell auf dem Gerät vor; es werden dabei nur die
@@ -625,9 +584,8 @@ pnpm build && pnpm e2e   # 34 Browsertests
 | **Engine** | Abbruch während Kamera-/Modellladen, React-StrictMode-Doppelstart, Fehler im Lauf, Masken-Umschaltung, GPU→CPU, Pause zwischen zwei Bildern, Ziel-Timer (MediaPipe-Attrappe) |
 | **Fortschritt & Speicher** | Kalendertage, Sommerzeit, Wochenbeginn Montag, Challenge-Abschnitte, Zukunftsdaten, beschädigte/manipulierte/doppelte Einträge, Speicher voll oder gesperrt, Aufbewahrungsgrenze |
 | **Muskelansicht** | Bewegungen frontal/seitlich, gekippte Kamera, Gehen, Hinsetzen, Vorbeugen, Armschwingen, Ausreißer, Bildlücken, verdeckte Gelenke, fehlende 3D-Daten, Seitenzuordnung |
-| **TV** | Protokollprüfung (Typen, Längen, Grenzen, Version), Sitzungsbindung, Bestätigung, Rennen bei Auf-/Abbau, Aufräumen von Video/Timern, Widerruf auch bei Speicherfehler |
 | **Darstellung** | Körpergitter bei degenerierten/seitlichen Posen, 20 Räume, 15 Avatare, Einstellungen |
-| **Browser** | Kompletter Demo-Ablauf inkl. Ansichtswechsel ohne Datenverlust; echte MediaPipe-Erkennung mit Chrome-Testkamera und Personenbild (Silhouette); verweigerte Kamera; Laden abbrechen; Netzwerk-Nachweis Datenschutz; **Service Worker mit Offline-Start**; Installationskarten; Navigation und Einstellungen; **TV-Kopplung** (QR, Code mit Annehmen/Ablehnen, zweites Handy, gleiche Anzeige, Ergebnis); Avatar & Raum |
+| **Browser** | Kompletter Demo-Ablauf inkl. Ansichtswechsel ohne Datenverlust; echte MediaPipe-Erkennung mit Chrome-Testkamera und Personenbild (Silhouette); verweigerte Kamera; Laden abbrechen; Netzwerk-Nachweis Datenschutz; **Service Worker mit Offline-Start**; Installationskarten; Navigation und Einstellungen; Avatar & Raum |
 
 Die Bewegungstests nutzen einen **synthetischen Posen-Generator** (`synthPose`, `synthSequence`) mit realistischen
 Proportionen, Front- und Seitenansicht, 3D-Weltkoordinaten, Rauschen, Verdeckung und Kameradrehung.
@@ -679,10 +637,8 @@ Aufträge und Berichte liegen in [`docs/reviews/`](docs/reviews/), die Codex-Tes
   sind aus den Konzeptkarten hochskaliert und etwas weicher; Waterfall Oasis nutzt eine Plattform, weil das Bild im
   Vordergrund nur Wasser zeigt.
 - Nur die Übung Kniebeuge wird gezählt und bewertet.
-- **TV-Modus ohne Relay:** Lassen Router/Firewall keine direkte Verbindung zu, klappt die Kopplung nicht (kein Umweg
-  über fremde Server).
 - **Nicht getestet:** echte Person vor echter Kamera, Leistung auf Handys (fps, Wärme, Akku), iOS Safari/Android
-  Chrome, echter Fernseher. Details: [docs/STATUS.md](docs/STATUS.md).
+  Chrome. Details: [docs/STATUS.md](docs/STATUS.md).
 
 ---
 
@@ -691,7 +647,7 @@ Aufträge und Berichte liegen in [`docs/reviews/`](docs/reviews/), die Codex-Tes
 | Phase | Inhalt | Stand |
 | --- | --- | --- |
 | 1 | Smartphone-MVP: Kamera, Pose, Kalibrierung, Kniebeuge, Punkte, Ansichten | **gebaut**, Handytest offen |
-| 2 | TV-Modus: Kopplung per QR/Code, gleiche Anzeige, Live-Bild per WebRTC | **gebaut**, Test am echten TV offen |
+| 2 | Anzeige auf dem Fernseher: über die Bildschirmspiegelung des Handys (AirPlay o. Ä.), keine eigene Kopplung in der App | entfällt |
 | 3 | Live Body Load: grobe, relative Beanspruchungszonen mit Konfidenz und Hinweis „geschätzt“ | **gebaut** (Heuristik, synthetisch geprüft) |
 | 4 | Inhalte: 20 Trainingsräume, 15 Avatare, 10 Ansichten | **gebaut** als stilisierte 2D-Fassung; 3D-Avatare erst mit lizenzierten Assets |
 | 5 | Weitere Übungen (Ausfallschritt, Hampelmann …) mit Zählung und Bewertung; Trainer-Avatar macht vor | geplant |

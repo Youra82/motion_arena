@@ -9,10 +9,7 @@ import { PlannerScreen } from "./screens/PlannerScreen";
 import { ProgramScreen } from "./screens/ProgramScreen";
 import { BuilderScreen } from "./screens/BuilderScreen";
 import { WorkoutScreen } from "./screens/WorkoutScreen";
-import { Suspense, lazy, useEffect, useRef } from "react";
-
-// TV-Bildschirm (mit QR-Erzeugung) nur bei Bedarf laden – auf dem Handy meist nie nötig.
-const TvScreen = lazy(() => import("./screens/TvScreen").then((m) => ({ default: m.TvScreen })));
+import { useEffect, useRef } from "react";
 
 export function App() {
   const screen = useApp((s) => s.screen);
@@ -53,12 +50,6 @@ export function App() {
       return <BuilderScreen />;
     case "workout":
       return <WorkoutScreen />;
-    case "tv":
-      return (
-        <Suspense fallback={<div className="tv" />}>
-          <TvScreen />
-        </Suspense>
-      );
     default:
       return <HomeScreen />;
   }

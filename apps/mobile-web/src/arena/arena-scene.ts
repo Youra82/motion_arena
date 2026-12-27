@@ -35,7 +35,6 @@ export interface ArenaFrame {
   activeMs: number;
   running: boolean;
   precision: number | null;
-  capture?: boolean;
 }
 
 const TRAINER = { ...avatarById("lukas"), shorts: true };
@@ -94,7 +93,7 @@ function trainerPose(flex: number): Landmark[] {
     .landmarks.map((p) => ({ ...p, x: 0.5 + (p.x - 0.5) * Math.cos(TRAINER_YAW) + p.z * Math.sin(TRAINER_YAW) }));
 }
 
-/** Gemeinsame 2D-Ersatzszene für Handy und Fernseher, bis der 3D-Renderer verfügbar ist. */
+/** Gemeinsame 2D-Ersatzszene bis der 3D-Renderer verfügbar ist. */
 export class ArenaScene {
   private photos = new Map<ArenaRoom, HTMLImageElement>();
   private trail: Array<{ pose: Landmark[]; fit: Fit; at: number }> = [];

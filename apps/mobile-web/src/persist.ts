@@ -21,8 +21,6 @@ export interface Settings {
   defaultView: ViewMode;
   /** Trainingstage pro Woche (Trainingsplan). */
   weeklyGoal: number;
-  /** Live-Bild (inkl. Kamerabild) an gekoppelten Fernseher senden: noch fragen / ja / nein. */
-  tvVideo: "ask" | "on" | "off";
   /** Trainingsraum (Hintergrund der Ansichten ohne Kamerabild). */
   room: string;
   /** Avatar für die Ansicht „Avatar“. */
@@ -44,7 +42,7 @@ export interface Settings {
 const REST_MIN = 5;
 const REST_MAX = 120;
 
-export const DEFAULT_SETTINGS: Settings = { modelVariant: "lite", defaultTarget: 10, defaultView: "echtbild", weeklyGoal: 3, tvVideo: "ask", room: DEFAULT_ROOM, avatar: DEFAULT_AVATAR, trainer: DEFAULT_AVATAR, arenaRoom: ARENA_ROOMS[0].id, realView: true, autoFlow: true, beeps: true, restSeconds: 30 };
+export const DEFAULT_SETTINGS: Settings = { modelVariant: "lite", defaultTarget: 10, defaultView: "echtbild", weeklyGoal: 3, room: DEFAULT_ROOM, avatar: DEFAULT_AVATAR, trainer: DEFAULT_AVATAR, arenaRoom: ARENA_ROOMS[0].id, realView: true, autoFlow: true, beeps: true, restSeconds: 30 };
 
 /** Speicher des Browsers; null = gibt es nicht, "denied" = Zugriff verweigert (z. B. Datenschutzeinstellung). */
 function storage(): Storage | null | "denied" {
@@ -136,7 +134,6 @@ export function loadSettings(): Settings {
       typeof v.weeklyGoal === "number" && Number.isInteger(v.weeklyGoal) && v.weeklyGoal >= 1 && v.weeklyGoal <= 7
         ? v.weeklyGoal
         : DEFAULT_SETTINGS.weeklyGoal,
-    tvVideo: v.tvVideo === "on" || v.tvVideo === "off" ? v.tvVideo : "ask",
     room: isRoomId(v.room) ? v.room : DEFAULT_SETTINGS.room,
     avatar: isAvatarId(v.avatar) ? v.avatar : DEFAULT_SETTINGS.avatar,
     // Es gibt nur noch einen Trainer (Max) – früher gewählte fallen auf ihn zurück

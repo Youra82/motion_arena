@@ -42,7 +42,7 @@ Umsetzungsstand: 15 Porträts aus der Projektvorlage. Lukas folgt den Körperpun
 
 ## 3D-Arena
 
-Standardansicht für das Kniebeugentraining mit zwei Arenaräumen, einem prozedural animierten 3D-Trainer und einem Spielerhologramm. Der Fernseher nutzt dieselben Anzeigedaten und zeichnet die Arena bei deaktivierter Bildfreigabe aus Körperpunkten. [Asset-Lizenzen](ASSETS.md)
+Standardansicht für das Kniebeugentraining mit zwei Arenaräumen, einem prozedural animierten 3D-Trainer und einem Spielerhologramm. [Asset-Lizenzen](ASSETS.md)
 
 ## Weitere Spiegelungsmodi
 01 Echtbild; 02 Silhouette; 03 Skelett; 04 Gittermodell; 05 Hologramm; 06 3D-Avatar (Zielbild; umgesetzt als stilisierter 2D-Avatar); 07 Muskelansicht (schematische Beanspruchung); 08 Bewegungszonen (relative Beanspruchung/Bewegungsqualität getrennt); 09 Bewegungsspur; 10 Hybrid (Echtbild + Overlay).

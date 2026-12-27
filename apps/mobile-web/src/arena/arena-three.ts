@@ -917,7 +917,7 @@ export class ArenaThree {
     this.moveRoom(frame.now, calm);
     this.renderer.render(this.scene, this.camera);
     if (!kitShown && this.player.root.visible) this.renderFloorMirror(this.player.root, this.reflectOf(frame));
-    compositeArena(ctx, this.renderer.domElement, frame.capture ?? false);
+    compositeArena(ctx, this.renderer.domElement);
     if (frame.mode === "skelett" && this.player.root.visible) this.drawRigSkeleton(ctx, this.player, w, h);
     // Hologramm genau so groß wie eine Person mit Trainergröße an der Spielerposition im Raum
     if (filmed) this.drawCameraPlayer(ctx, frame, playerX * w, playerY * h, this.projectedHeight(this.player.root.position, this.trainerHeight, h), calm);

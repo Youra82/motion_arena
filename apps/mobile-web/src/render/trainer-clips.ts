@@ -106,8 +106,8 @@ export function clipView(clip: TrainerClip): { kind: "clip"; id: string; ms: num
 }
 
 /**
- * Bewegungszeit des Trainers als eigene, gleichmäßig laufende Uhr. Die Messwerte (Handy-Anzeige ~5×/s, der Fernseher
- * über die Verbindung) kommen unregelmäßig – am iPhone mit Kamera und Erkennung oft erst nach einer halben Sekunde.
+ * Bewegungszeit des Trainers als eigene, gleichmäßig laufende Uhr. Die Messwerte (Handy-Anzeige ~5×/s) kommen
+ * unregelmäßig – am iPhone mit Kamera und Erkennung oft erst nach einer halben Sekunde.
  * Würde die Uhr auf jeden Messwert springen bzw. bis zum nächsten anhalten, stünde der Trainer kurz still und spränge
  * dann mehrere Bilder weiter (wirkt wie Teleportieren). Deshalb läuft sie frei weiter und übernimmt einen Messwert nur,
  * wenn er deutlich abweicht (neuer Satz, Pause/Weiter, andere Übung).

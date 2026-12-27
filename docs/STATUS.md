@@ -1,4 +1,4 @@
-# Status — Version 0.2 (Kniebeuge, Fortschritt, 10 Ansichten, TV, Avatare & Räume)
+# Status — Version 0.2 (Kniebeuge, Fortschritt, 10 Ansichten, Avatare & Räume)
 
 Stand: 26.11.2026. Gebaut von Claude Code, geprüft in fünf Runden von Codex (`docs/reviews/`).
 
@@ -13,7 +13,7 @@ Stand: 26.11.2026. Gebaut von Claude Code, geprüft in fünf Runden von Codex (`
 | Ungültige Daten (NaN/Infinity, < 33 Punkte, doppelte/rückwärts laufende Zeitstempel, lange Kameralücken, Einzelausreißer) | Vitest (Codex-Runde 1) | grün |
 | Gekippte/gerollte Kamera, Wechsel 3D↔2D-Messung, Lücken mit ungültigen Zwischenbildern, zu dünn abgetastete Wiederholungen, Pause zwischen zwei Bildern | Vitest (Codex-Runde 2) | grün |
 | Engine-Lebenszyklus: Abbruch während Kamera-/Modell-Laden, React-StrictMode-Doppelstart, Fehler im laufenden Betrieb, Kamera getrennt, Masken-Umschaltung, Ziel-Timer | Vitest mit MediaPipe-Attrappe (Codex-Runde 2) | grün |
-| **Datenschutz:** ohne TV-Kopplung verlässt keine Anfrage das Gerät (Start, Silhouette, Beenden) | Playwright mit Netzwerkmitschnitt + CSP | grün – MediaPipe-Telemetrie an `odml.pa.googleapis.com` wird per CSP blockiert |
+| **Datenschutz:** es verlässt keine Anfrage das Gerät (Start, Silhouette, Beenden) | Playwright mit Netzwerkmitschnitt + CSP | grün – MediaPipe-Telemetrie an `odml.pa.googleapis.com` wird per CSP blockiert |
 | Laden abbrechen → zurück zum Start | Playwright | grün |
 | Installierbare Web-App: Manifest/Icons, Service Worker, **Offline-Start**, Installationskarte Android/iPhone, Unterpfad `/motion_arena/` für GitHub Pages | Playwright + Unterpfad-Prüfung | grün |
 | Windows-Installer (`Installieren.bat`): Node-Download mit Prüfsumme, pnpm, Build, Verknüpfung; Start mit QR-Code; Aktualisieren; Deinstallieren | echter Lauf in isolierter Kopie | grün (Firewall-Dialog und SmartScreen nicht automatisiert prüfbar) |
@@ -23,13 +23,10 @@ Stand: 26.11.2026. Gebaut von Claude Code, geprüft in fünf Runden von Codex (`
 | **Fortschritt & Speicher:** Kalendertage, Sommerzeit, Wochenbeginn, Challenge-Abschnitte, Zukunftsdaten, beschädigte/doppelte Einträge, Speicher voll/gesperrt, Aufbewahrung 1000, Löschfehler sichtbar | Vitest (Codex-Runden 3–4) | grün |
 | **Muskelansicht:** Bewegungen frontal/seitlich, gekippte Kamera, Gehen, Hinsetzen, Vorbeugen, tiefe Kniebeuge mit Vorlage, Armschwingen, Ausreißer (auch Knöchel), Bildlücken, verdeckte Gelenke, NaN, fehlende 3D-Daten, kollabierte Pose, Seitenzuordnung | Vitest (Codex-Runden 3–5) | grün |
 | **10 Ansichten** inkl. Gittermodell (degenerierte/seitliche Posen), Hologramm (halbe Auflösung, reduzierte Bewegung), Muskelansicht, Bewegungszonen | Vitest + Sichtprüfung der Screenshots | grün |
-| **TV-Modus, Protokoll:** Typen, Längen, Grenzen, Version, Tiefenreihenfolge, ältere Posen verworfen | Vitest (Codex-Runden 4–5) | grün |
-| **TV-Modus, Sitzung:** QR mit Schlüssel koppelt sofort; Code braucht „Annehmen“ am TV; Ablehnen; zweites Handy abgewiesen; Rennen beim Auf-/Abbau; Aufräumen von Anruf, Videospuren, Timern; Widerruf auch bei Speicherfehler und nach Neuladen; Start-Fehler und Fristen | Vitest + Playwright (lokaler Kanal) | grün |
-| **TV-Modus, echte Verbindung:** zwei Chrome-Instanzen über 0.peerjs.com + WebRTC-Video | Skript mit Chrome-Testkamera | grün: gekoppelt in ~1 s, Video 390×844, nur 0.peerjs.com extern |
-| **Avatare & Räume:** 15 Avatare, 20 Räume, Einstellungen (alt/manipuliert), fehlende/ungültige Punkte, kollabierte Pose, Raum-Cache, Auswahlseite, Größenwechsel, reduzierte Bewegung, TV zeigt Raum/Avatar | Vitest + Playwright (Codex-Runde 5) | grün |
+| **Avatare & Räume:** 15 Avatare, 20 Räume, Einstellungen (alt/manipuliert), fehlende/ungültige Punkte, kollabierte Pose, Raum-Cache, Auswahlseite, Größenwechsel, reduzierte Bewegung | Vitest + Playwright (Codex-Runde 5) | grün |
 | Typprüfung strikt, Produktions-Build (Hauptbündel 377 kB, Körpererkennung lädt erst beim Kameratraining) | `tsc -b`, `vite build` | grün |
 
-| **3D-Arena:** Start ohne Konsolenfehler, Demo-Wertung, Raumwechsel, Laufzeit-Cache, TV ohne Bildfreigabe; Figuren stehen in allen 20 Räumen auf dem Boden (Standhöhe je Raumbild, Waterfall mit Plattform) | Vitest + Playwright + Sichtprüfung aller 20 Räume (`docs/screenshots/51-arena-20-raeume.jpg`) | grün |
+| **3D-Arena:** Start ohne Konsolenfehler, Demo-Wertung, Raumwechsel, Laufzeit-Cache; Figuren stehen in allen 20 Räumen auf dem Boden (Standhöhe je Raumbild, Waterfall mit Plattform) | Vitest + Playwright + Sichtprüfung aller 20 Räume (`docs/screenshots/51-arena-20-raeume.jpg`) | grün |
 
 Gesamt: **242 Vitest-Tests grün** (eigene + Codex-Tests aus 5 Runden), 1 Aufnahme-Suite wartet auf echte Daten;
 **34 Playwright-Tests grün**.
@@ -41,8 +38,6 @@ Gesamt: **242 Vitest-Tests grün** (eigene + Codex-Tests aus 5 Runden), 1 Aufnah
 - Leistung auf Handys (fps, Wärme, Akku) – besonders Hologramm, Gitter, Avatar-Seite; iOS Safari, Android Chrome,
   Lichtverhältnisse, Kleidung, Hintergrund.
 - Installation auf einem echten Handy und Offline-Betrieb dort.
-- **TV-Modus auf einem echten Fernseher** (Smart-TV-Browser, Fernbedienung) und in Heimnetzen mit Gast-WLAN/Client-
-  Isolation (ohne Relay kann die Direktverbindung dort scheitern).
 - Schwellenwerte (Zähltiefe, Muskelansicht-Heuristiken) sind Annahmen, nicht an echten Menschen kalibriert.
 
 ## Echte Aufnahmen als Testfälle
@@ -60,7 +55,7 @@ Gesamt: **242 Vitest-Tests grün** (eigene + Codex-Tests aus 5 Runden), 1 Aufnah
 - Eine Kamera misst **keine** Muskelkraft, Gelenkbelastung oder Verletzungsrisiko. Bewertung und Muskelansicht sind
   schematische Schätzungen; die Muskelansicht zeigt eine **vermutete** Beanspruchung, sonst „unbekannt“.
 - Frontal ist der Kniewinkel nur über MediaPipe-Weltkoordinaten bestimmbar. Am genauesten: leicht schräg oder seitlich.
-- **3D-Figuren:** animiert ist bisher nur Trainer Lukas (CC0-Grundmodell); die übrigen Avatare sind Porträtkarten. Ohne Bildfreigabe zeigt der Fernseher Kamera-Ansichten (Echtbild, Hybrid, Silhouette) als Skelett.
+- **3D-Figuren:** animiert ist bisher nur Trainer Lukas (CC0-Grundmodell); die übrigen Avatare sind Porträtkarten.
 - Nur die Übung Kniebeuge wird gezählt und bewertet.
 - **Programme (v0.3):** Der Planer (`src/program/planner.ts`) baut aus 6 Antworten ein 6–8-Wochen-Programm
   (Phasen Grundlage/Aufbau/Steigerung, Ersatzübungen bei Knie-/Rücken-/Schulterbeschwerden, Dauer passend zur
@@ -71,5 +66,4 @@ Gesamt: **242 Vitest-Tests grün** (eigene + Codex-Tests aus 5 Runden), 1 Aufnah
 ## Nächste Schritte
 
 1. Echte Aufnahmen auf 1–2 Handys (frontal, schräg, seitlich; Fehlerfälle) → Schwellen anpassen.
-2. Test am echten Fernseher.
-3. Weitere Übungen mit Zählung und Bewertung; Trainer-Avatar, der die Übung vormacht.
+2. Weitere Übungen mit Zählung und Bewertung; Trainer-Avatar, der die Übung vormacht.

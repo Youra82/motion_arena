@@ -6,9 +6,7 @@ import { ViewGroups } from "../components/ViewGroups";
 import { viewLabel } from "../view-modes";
 import { LiveHud, QualityChip } from "../components/LiveHud";
 import { hudViewFrom } from "../components/hud-view";
-import { TvVideoConsent } from "../components/TvLink";
 import { StagePicker } from "../components/StagePicker";
-import { usePhoneLink } from "../tv/phone-link";
 import { arenaDpr } from "../arena/arena-renderer";
 import { SHOW_DEMO } from "../demo-mode";
 import { hasLiveStage } from "../view-modes";
@@ -90,9 +88,6 @@ export function LiveScreen() {
     }
   };
 
-  const tvLinked = usePhoneLink((s) => s.status === "connected");
-  const tvStreaming = usePhoneLink((s) => s.streaming);
-
   return (
     <div className={`live${arena ? " arena-live" : ""}`}>
       <video ref={videoRef} playsInline muted />
@@ -106,21 +101,12 @@ export function LiveScreen() {
           ✕
         </button>
         {source === "demo" && <span className="chip chip-demo" title="Synthetische Bewegungsdaten, keine Kamera">DEMO</span>}
-        {tvLinked && (
-          <span className="chip chip-tv" role="status" title="Live-Anzeige wird an den gekoppelten Fernseher gesendet">
-            📺 {tvStreaming ? "TV: Bild" : "TV: Figur"}
-          </span>
-        )}
         <div className="spacer" />
         {engineStatus === "running" && <QualityChip view={view} />}
         {engineStatus === "running" && <span className="chip muted" title="Bilder pro Sekunde der Körpererkennung">{hud.fps} fps</span>}
       </div>
 
       <StagePicker />
-
-      <div className="live-consent">
-        <TvVideoConsent />
-      </div>
 
       <LiveHud
         view={view}

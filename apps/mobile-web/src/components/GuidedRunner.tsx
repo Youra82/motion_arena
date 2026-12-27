@@ -16,7 +16,7 @@ type Phase = GuidedView["phase"];
 /**
  * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Bereitmachen → Timer bzw. Takt → Pause →
  * nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause verschiebt
- * sie – so laufen Anzeige, Töne und Fernseher gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
+ * sie – so laufen Anzeige und Töne gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
  * Ton: keine Sprache, nur Signaltöne – Ticken in den letzten 10 Sekunden jedes Countdowns, Startton, Endton,
  * Doppelton zum Seitenwechsel.
  */
@@ -184,7 +184,7 @@ export function GuidedRunner() {
     useApp.setState({ restUntil: null });
   };
 
-  // Anzeige für Handy und Fernseher
+  // Anzeige
   const view: GuidedView | null =
     step && e
       ? (() => {
