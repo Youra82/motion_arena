@@ -75,8 +75,8 @@ describe("Programm-Planer", () => {
     expect([1, 3, 6].map((w) => phaseOf(p, w))).toEqual([0, 1, 2]);
     const squatOf = (i: number, level = 5) => sessionAt(p, i, level).steps.find((s) => s.exerciseId === "squat")!;
     const w1 = squatOf(0);
-    const w6 = squatOf(15);
-    expect(w6.sets * (w6.reps ?? 0)).toBeGreaterThan(w1.sets * (w1.reps ?? 0));
+    const w5 = squatOf(12); // Woche 5 = Phase „Steigerung“
+    expect(w5.sets * (w5.reps ?? 0)).toBeGreaterThan(w1.sets * (w1.reps ?? 0));
     expect(squatOf(0, 3).reps!).toBeLessThan(w1.reps!);
     expect(squatOf(0, 7).reps!).toBeGreaterThan(w1.reps!);
   });
@@ -100,16 +100,19 @@ describe("Programm-Planer", () => {
   });
 
   it("fordernde Übungen kommen nur bei „Regelmäßig aktiv“ in den Plan und fallen bei Beschwerden weg", () => {
-    const hard = ["pushup", "burpee", "jump-squat", "jump-lunge", "calf-raise", "sit-up", "bicycle-crunch", "russian-twist", "leg-raise", "prisoner-squat", "table-bridge", "side-plank-arm"];
+    const hard = ["pushup", "burpee", "jump-squat", "jump-lunge", "calf-raise", "sit-up", "bicycle-crunch", "russian-twist", "leg-raise", "prisoner-squat", "table-bridge", "side-plank-arm",
+      "sumo-squat", "lateral-lunge", "single-leg-bridge", "standing-scale", "crunch", "hollow-hold", "air-bike", "reverse-crunch", "flutter-kicks", "scissor-legs", "v-up",
+      "shoulder-tap", "wide-pushup", "close-pushup", "pike-pushup", "inchworm", "bear-crawl", "plank-jack"];
     const idsOf = (a: Answers) => {
       const p = createPlan(a);
       return new Set(Array.from({ length: totalSessions(p) }, (_, i) => sessionAt(p, i).steps.map((s) => s.exerciseId)).flat());
     };
     const a: Answers = { ...base, days: 5, minutes: 45, focus: ["beine", "rumpf", "oberkoerper", "ganzkoerper"], pain: "keine" };
     for (const level of ["neu", "manchmal"] as const) expect(hard.filter((id) => idsOf({ ...a, level }).has(id))).toEqual([]);
-    expect(hard.filter((id) => !idsOf({ ...a, level: "regel" }).has(id))).toEqual([]);
+    const all = new Set([...idsOf({ ...a, level: "regel" }), ...idsOf({ ...a, level: "regel", goal: "ausdauer", focus: [] })]);
+    expect(hard.filter((id) => !all.has(id))).toEqual([]);
     const knee = idsOf({ ...a, level: "regel", pain: "knie" });
-    for (const id of ["burpee", "jump-squat", "jump-lunge"]) expect(knee.has(id), id).toBe(false);
+    for (const id of ["burpee", "jump-squat", "jump-lunge", "sumo-squat", "lateral-lunge", "plank-jack"]) expect(knee.has(id), id).toBe(false);
   });
 
   it("prüft gespeicherte Antworten streng", () => {

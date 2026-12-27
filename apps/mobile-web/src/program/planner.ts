@@ -78,22 +78,22 @@ export const ALL_WEEKDAYS: Weekday[] = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"
 
 /** Übungsauswahl je Schwerpunkt, wichtigste zuerst. */
 const POOL: Record<SlotKind, string[]> = {
-  beine: ["squat", "glute-bridge", "lunge", "side-leg-raise", "half-squat"],
-  rumpf: ["plank", "dead-bug", "bird-dog", "side-plank"],
+  beine: ["squat", "glute-bridge", "lunge", "side-leg-raise", "half-squat", "donkey-kick", "reverse-lunge", "fire-hydrant"],
+  rumpf: ["plank", "dead-bug", "bird-dog", "side-plank", "superman", "standing-crunch", "heel-touch"],
   oberkoerper: ["knee-pushup", "plank", "arm-circles", "side-plank", "bird-dog"],
   ganzkoerper: ["squat", "knee-pushup", "plank", "glute-bridge", "jumping-jack", "dead-bug"],
-  ausdauer: ["jumping-jack", "high-knees", "burpee-light", "squat", "step-jack"],
-  mobilitaet: ["cat-cow", "hip-circles", "shoulder-circles", "bird-dog"],
+  ausdauer: ["jumping-jack", "high-knees", "burpee-light", "squat", "step-jack", "shadow-boxing", "butt-kicks"],
+  mobilitaet: ["cat-cow", "hip-circles", "shoulder-circles", "bird-dog", "child-pose", "cobra", "hip-flexor", "forward-fold"],
 };
 
 /** Fordernde Übungen – kommen nur bei „Regelmäßig aktiv“ zur Auswahl dazu. */
 const POOL_PLUS: Record<SlotKind, string[]> = {
-  beine: ["jump-squat", "calf-raise", "jump-lunge", "prisoner-squat", "table-bridge"],
-  rumpf: ["leg-raise", "russian-twist", "bicycle-crunch", "sit-up", "side-plank-arm"],
-  oberkoerper: ["pushup"],
+  beine: ["jump-squat", "calf-raise", "jump-lunge", "prisoner-squat", "table-bridge", "sumo-squat", "lateral-lunge", "single-leg-bridge", "standing-scale"],
+  rumpf: ["leg-raise", "russian-twist", "bicycle-crunch", "sit-up", "side-plank-arm", "crunch", "hollow-hold", "air-bike", "reverse-crunch", "flutter-kicks", "scissor-legs", "v-up"],
+  oberkoerper: ["pushup", "shoulder-tap", "wide-pushup", "close-pushup", "pike-pushup", "inchworm"],
   ganzkoerper: ["burpee", "pushup", "leg-raise"],
-  ausdauer: ["burpee", "jump-squat"],
-  mobilitaet: ["down-dog"],
+  ausdauer: ["burpee", "jump-squat", "bear-crawl", "plank-jack"],
+  mobilitaet: ["down-dog", "greatest-stretch"],
 };
 
 /** Ersatz, wenn eine Übung wegen Beschwerden entfällt. */
@@ -117,6 +117,30 @@ const SWAP: Record<string, string[]> = {
   "jumping-jack": ["step-jack", "high-knees"],
   "burpee-light": ["step-jack", "high-knees"],
   burpee: ["step-jack", "high-knees"],
+  "reverse-lunge": ["donkey-kick", "side-leg-raise"],
+  "lateral-lunge": ["side-leg-raise", "fire-hydrant"],
+  "sumo-squat": ["half-squat", "glute-bridge"],
+  superman: ["bird-dog", "dead-bug"],
+  crunch: ["dead-bug", "standing-crunch"],
+  "heel-touch": ["standing-crunch", "dead-bug"],
+  "hollow-hold": ["dead-bug", "standing-crunch"],
+  "air-bike": ["dead-bug", "standing-crunch"],
+  "reverse-crunch": ["dead-bug", "standing-crunch"],
+  "flutter-kicks": ["dead-bug", "standing-crunch"],
+  "scissor-legs": ["dead-bug", "standing-crunch"],
+  "v-up": ["dead-bug", "standing-crunch"],
+  "shoulder-tap": ["bird-dog", "dead-bug"],
+  "close-pushup": ["knee-pushup", "bird-dog"],
+  "wide-pushup": ["knee-pushup", "bird-dog"],
+  "pike-pushup": ["bird-dog", "arm-circles"],
+  inchworm: ["bird-dog", "arm-circles"],
+  "butt-kicks": ["step-jack", "high-knees"],
+  "bear-crawl": ["high-knees", "step-jack"],
+  "plank-jack": ["step-jack", "high-knees"],
+  "child-pose": ["cat-cow"],
+  "hip-flexor": ["hip-circles", "cobra"],
+  "greatest-stretch": ["cat-cow", "hip-circles"],
+  "forward-fold": ["cat-cow", "child-pose"],
 };
 
 const PAIN_STRAIN: Record<Exclude<Pain, "keine">, keyof Strain> = { knie: "knee", ruecken: "back", schultern: "shoulder" };
@@ -234,7 +258,9 @@ export function sessionAt(plan: Plan, index: number, level: number = LEVEL_DEFAU
   const phase = phaseOf(plan, week);
   // Wechselnde Reihenfolge von Woche zu Woche, damit es nicht immer gleich ist (deterministisch)
   const pool = a.level === "regel" ? [...POOL[kind], ...POOL_PLUS[kind]] : POOL[kind];
-  const rotated = pool.map((_, i) => pool[(i + (week - 1)) % pool.length]!);
+  // Schrittweite so, dass über alle Wochen jede Übung der Auswahl einmal vorn steht
+  const stride = Math.ceil(pool.length / plan.weeks);
+  const rotated = pool.map((_, i) => pool[(i + (week - 1) * stride) % pool.length]!);
   const fallback = POOL[kind === "ganzkoerper" ? "rumpf" : "ganzkoerper"];
   const budget = a.minutes * 60;
   const steps: Step[] = [];

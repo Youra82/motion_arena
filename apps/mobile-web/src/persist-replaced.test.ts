@@ -8,7 +8,7 @@ const stub = (key: string, value: unknown) =>
 
 it("eigenes Training: entfernte Übungen (Vorlage mit Gerät) fallen still weg", () => {
   stub("motion-arena.custom.v1", { name: "Oben", steps: [{ exerciseId: "wall-pushup", sets: 3, reps: 10 },
-    { exerciseId: "chest-press", sets: 3, reps: 10 }, { exerciseId: "squat", sets: 2, reps: 8 }, { exerciseId: "shadow-boxing", sets: 2, seconds: 30 }] });
+    { exerciseId: "chest-press", sets: 3, reps: 10 }, { exerciseId: "squat", sets: 2, reps: 8 }, { exerciseId: "scap-squeeze", sets: 2, seconds: 30 }] });
   expect(loadCustom()?.steps.map((s) => s.exerciseId)).toEqual(["squat"]);
 });
 
