@@ -1119,6 +1119,28 @@ button:disabled {
 .guided-hud.compact .guided-big small {
   font-size: 14px;
 }
+/* Seitenwechsel: kleine Zeile unter der Zahl, blendet sanft ein */
+.guided-change {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #0b151b99;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #eaf5f7;
+  animation: guided-change-in 0.35s ease-out both;
+}
+@keyframes guided-change-in {
+  from {
+    opacity: 0;
+  }
+}
 .guided-controls {
   display: flex;
   flex-wrap: wrap;

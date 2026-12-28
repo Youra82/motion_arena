@@ -221,10 +221,10 @@ export const REST_SECONDS = 30;
 /** Takt für Übungen ohne Kamera: eine Wiederholung alle 3 s. */
 export const PACE_SECONDS = 3;
 
-/** Geschätzte Sekunden eines Schritts: Ausführung (3 s je Wiederholung) plus Pause je Satz (Standard 30 s). */
+/** Geschätzte Sekunden eines Schritts: Ausführung (3 s je Wiederholung, einseitig mit Umstellen) plus Pause je Satz. */
 export function stepSeconds(s: Step, rest = REST_SECONDS): number {
   const work = s.seconds ?? (s.reps ?? 0) * PACE_SECONDS;
-  return s.sets * (work + rest);
+  return s.sets * (work + (exerciseById(s.exerciseId)?.sides ?? 0) + rest);
 }
 
 const WARMUP_SECONDS = 120;

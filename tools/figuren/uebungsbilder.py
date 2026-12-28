@@ -27,13 +27,13 @@ BILDER = {
     "step-jack": [33], "high-knees": [0], "burpee-light": [4, 98], "burpee": [72, 24], "mountain-climber": [28],
     "skater-step": [29], "cat-cow": [54], "down-dog": [66], "hip-circles": [20], "shoulder-circles": [58],
     # neu 27.12. (Clip-Bild × 2, weil zwischenbilder.py verdoppelt)
-    "reverse-lunge": [39], "lateral-lunge": [6], "sumo-squat": [6], "single-leg-bridge": [50], "donkey-kick": [38],
-    "fire-hydrant": [34], "standing-scale": [30], "superman": [28], "crunch": [0], "heel-touch": [25],
+    "reverse-lunge": [39], "lateral-lunge": [6], "sumo-squat": [6], "single-leg-bridge": [49], "donkey-kick": [38],
+    "fire-hydrant": [43], "standing-scale": [30], "superman": [28], "crunch": [0], "heel-touch": [25],
     "standing-crunch": [29], "hollow-hold": [52], "shoulder-tap": [40], "close-pushup": [4], "wide-pushup": [28],
     "pike-pushup": [0], "inchworm": [22, 84], "butt-kicks": [20], "plank-jack": [40],
     "shadow-boxing": [94], "cobra": [74], "child-pose": [150], "hip-flexor": [54], "greatest-stretch": [97],
     "forward-fold": [110], "air-bike": [24], "reverse-crunch": [14], "flutter-kicks": [8], "scissor-legs": [8],
-    "v-up": [42],
+    "v-up": [54],
     # Yoga: Endhaltung
     "mountain-pose": [118], "warrior-one": [70], "warrior-two": [110], "triangle-pose": [100], "side-angle": [130],
     "tree-pose": [86], "chair-pose": [110], "goddess": [100], "boat-pose": [80], "pigeon-pose": [88],

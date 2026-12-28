@@ -57,7 +57,8 @@ export function clipFile(clip: string, frame: number): string {
   return clip === SQUAT_CLIP ? `squat_${String(frame).padStart(3, "0")}.webp` : `f_${String(frame).padStart(2, "0")}.webp`;
 }
 
-/** Beim Halten einer Haltung: ruhiger Atemzug (s) und wie viele Bilder der Trainer dabei sacht zurückgeht. */
+/** Beim Halten einer Haltung (Yoga): ruhiger Atemzug (s) und wie viele Bilder der Trainer dabei sacht zurückgeht.
+ *  Eine kurze Pause am Umkehrpunkt bleibt ganz ruhig – ein Atemzug in einer halben Sekunde sähe wie Zucken aus. */
 const BREATH_S = 4.5;
 const BREATH_FRAMES = 5;
 
@@ -75,7 +76,7 @@ export function clipIndex(meta: Pick<ClipMeta, "frames" | "mode" | "cycle" | "ho
     const move = Math.max(0.1, (cycle / 1000 - meta.hold) / 2);
     if (t < move) return Math.round(ease(t / move) * (n - 1));
     if (t < move + meta.hold) {
-      const breaths = Math.max(1, Math.round(meta.hold / BREATH_S));
+      const breaths = Math.round(meta.hold / BREATH_S);
       const dip = (1 - Math.cos(((t - move) / meta.hold) * breaths * 2 * Math.PI)) / 2;
       return Math.max(0, n - 1 - Math.round(dip * BREATH_FRAMES));
     }

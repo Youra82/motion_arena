@@ -104,12 +104,14 @@ export interface GuidedView {
   cues: string[];
   /** Übung, die der Trainer vormacht (Katalog-id); leer = er steht ruhig (z. B. in der Pause) */
   ex: string;
-  /** Bewegungszeit im aktuellen Satz (ms) – danach läuft die Bildschleife des Trainers */
+  /** Zeit im aktuellen Satz (ms, mit Umstellen) – danach läuft die Bildschleife des Trainers */
   moveMs: number;
   /** Satz läuft gerade (Bewegungszeit zählt weiter) */
   moving: boolean;
   /** Einseitige Übung: wann der Trainer im Satz die andere Seite zeigt (gespiegelt) */
   side?: SideSwitch;
+  /** Seitenwechsel: die Zahl zählt die Zeit zum Umstellen herunter */
+  changing?: boolean;
 }
 
 export interface Hud {

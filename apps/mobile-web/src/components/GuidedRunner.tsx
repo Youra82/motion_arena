@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { actions, useApp, type GuidedView } from "../store";
 import { exerciseById } from "../program/catalog";
 import { PACE_SECONDS } from "../program/planner";
-import { sideSwitchMs } from "../program/sides";
+import { changeLeftMs, sideSwitchMs, workedMs, type SideSwitch } from "../program/sides";
 import { avatarById } from "../render/avatars";
 import { repCycleMs } from "../render/trainer-clips";
 import { signal, tickLate, type Signal } from "../signals";
@@ -19,7 +19,7 @@ type Phase = GuidedView["phase"];
  * nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause verschiebt
  * sie – so laufen Anzeige und Töne gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
  * Ton: keine Sprache, nur Signaltöne – Ticken in den letzten 10 Sekunden jedes Countdowns, Startton, Endton,
- * Doppelton zum Seitenwechsel.
+ * Doppelton zum Seitenwechsel. Zum Umstellen steht der Satz ein paar Sekunden still (Countdown „Seitenwechsel“).
  */
 export function GuidedRunner() {
   const run = useApp((s) => s.workout);
@@ -34,11 +34,11 @@ export function GuidedRunner() {
   /** Satz, zu dem `phase` gehört: beim Wechsel zur nächsten Übung gilt die alte Phase nicht mehr (sonst wäre z. B. der
    *  Takt der neuen Übung mit dem alten Startzeitpunkt sofort „fertig“ und sie würde übersprungen). */
   const [phaseKey, setPhaseKey] = useState("");
-  /** Ende von Bereitmachen/Pause bzw. Ende des Timers; 0 = noch nicht gestellt (Kamera lädt noch). */
+  /** Ende von Bereitmachen/Pause; 0 = noch nicht gestellt (Kamera lädt noch). */
   const [deadline, setDeadline] = useState(0);
-  /** Start des Takts (Wiederholungen). */
+  /** Start des Satzes. */
   const [startAt, setStartAt] = useState(0);
-  /** Pausiert: Restzeit (Timer) bzw. bisher vergangene Zeit (Takt) in ms. */
+  /** Pausiert: bisher vergangene Zeit im Satz (ms). */
   const [frozen, setFrozen] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   /** Dauer einer Wiederholung (ms) – so lange wie eine Wiederholung des Trainers in seinem Clip, damit die Zahl mit
@@ -120,37 +120,42 @@ export function GuidedRunner() {
     setNow(t);
     signaled.current = new Set();
     setPhase("work");
-    if (timed) setDeadline(t + step.seconds! * 1000);
-    else setStartAt(t);
+    setStartAt(t);
     beep("start");
   };
 
   // Wiederholungen im Takt des Trainers: Satzdauer = Wiederholungen × seine Wiederholungsdauer; angezeigt wird die Zahl
   // der geschafften Wiederholungen (zählt hoch, sobald er eine beendet hat)
   const reps = step?.reps ?? 0;
-  const repsMs = !timed && step ? reps * repMs : 0;
+  /** Übungszeit des Satzes (ms), ohne die Zeit zum Umstellen */
+  const workMs = timed ? step!.seconds! * 1000 : reps * repMs;
+  // Einseitige Übung: nach der ersten Seite kurz umstellen, dann die andere Seite
+  const switchMs = step && e ? sideSwitchMs(step, e.sides, repMs) : null;
+  const side: SideSwitch | undefined = switchMs !== null ? { at: switchMs, gap: (e?.sides ?? 0) * 1000, cycle: repMs, total: workMs } : undefined;
+  /** Zeit im laufenden bzw. pausierten Satz (ms), mit Umstellen */
+  const elapsed = phase === "work" ? Math.max(0, now - startAt) : phase === "paused" ? frozen : 0;
+  const worked = workedMs(elapsed, side);
+  /** Seitenwechsel läuft: Restzeit zum Umstellen (ms), sonst 0 */
+  const changeMs = changeLeftMs(elapsed, side);
   const repsDone = (elapsedMs: number) => String(Math.min(reps, Math.max(0, Math.floor(elapsedMs / repMs))));
-  /** Restzeit der laufenden Phase in ms (Bereitmachen, Pause, Timer oder Takt). */
-  const leftMs = phase === "work" && !timed ? repsMs - (now - startAt) : deadline - now;
+  /** Restzeit der laufenden Phase in ms (Bereitmachen, Pause, Umstellen, Timer oder Takt). */
+  const leftMs = phase === "work" ? changeMs || workMs - worked : deadline - now;
   const remain = Math.max(0, Math.ceil(leftMs / 1000));
 
   // Uhr: läuft, solange etwas abläuft – in den letzten Sekunden feiner, damit das Ticken gleichmäßig kommt
-  const ticking = (phase === "ready" || phase === "rest" || phase === "work") && (deadline > 0 || (phase === "work" && !timed));
-  const fine = ticking && leftMs < 11_000;
+  const ticking = ((phase === "ready" || phase === "rest") && deadline > 0) || phase === "work";
+  const nearSwitch = switchMs !== null && Math.abs(elapsed - switchMs) < 1000; // Doppelton genau zum Wechsel
+  const fine = ticking && (leftMs < 11_000 || nearSwitch);
   useEffect(() => {
     if (!ticking) return;
     const t = setInterval(() => setNow(Date.now()), fine ? 40 : 200);
     return () => clearInterval(t);
   }, [ticking, fine]);
 
-  // Einseitige Übung: ab hier (Bewegungszeit im Satz) die andere Seite
-  const switchMs = step && e ? sideSwitchMs(step, e.sides, repMs) : null;
   /** Gesamtdauer der laufenden Phase in s (fürs Ticken: nicht gleich nach dem Startton). */
-  const total = phase === "work" ? (timed ? step?.seconds ?? 0 : repsMs / 1000) : Infinity;
-  const moved = phase === "work" ? (timed ? (step?.seconds ?? 0) * 1000 - (deadline - now) : now - startAt) : 0;
-
-  /** Seitenwechsel, die in diesem Satz schon dran waren */
-  const turns = switchMs === null || moved < switchMs ? 0 : e?.sides === "each" ? Math.floor(moved / switchMs) : 1;
+  const total = phase === "work" ? workMs / 1000 : Infinity;
+  /** 0 = erste Seite, 1 = beim Umstellen, 2 = zweite Seite */
+  const part = switchMs === null || elapsed < switchMs ? 0 : changeMs > 0 ? 1 : 2;
 
   // Töne und Übergänge
   useEffect(() => {
@@ -162,23 +167,25 @@ export function GuidedRunner() {
       if (leftMs <= 0) {
         beep("ende");
         actions.guidedSetDone();
-      } else if (turns > 0 && !signaled.current.has(`side${turns}`)) beepOnce(`side${turns}`, "seite");
+      } else if (part === 1) {
+        if (!signaled.current.has("side")) beepOnce("side", "seite");
+        else if (remain <= 3) beepOnce(`c${remain}`, "tick");
+      } else if (part === 2 && !signaled.current.has("side2")) beepOnce("side2", "start");
       // Ticken nur beim Zeit-Countdown – bei Wiederholungen zählt die Anzeige mit dem Trainer
-      else if (timed && remain <= 10 && remain < total - 2 && !(switchMs !== null && Math.abs(moved - switchMs) < 1500)) beepOnce(`w${remain}`, "tick");
+      else if (timed && remain <= 10 && remain < total - 2 && !nearSwitch && !(part === 2 && workMs - switchMs! - leftMs < 900)) beepOnce(`w${remain}`, "tick");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remain, leftMs <= 0, phase, phaseKey, turns]);
+  }, [remain, leftMs <= 0, phase, phaseKey, part]);
 
   const pause = () => {
     const t = Date.now();
-    setFrozen(timed ? Math.max(0, deadline - t) : t - startAt);
+    setFrozen(t - startAt);
     setPhase("paused");
   };
   const resume = () => {
     const t = Date.now();
     setNow(t);
-    if (timed) setDeadline(t + frozen);
-    else setStartAt(t - frozen);
+    setStartAt(t - frozen);
     setPhase("work");
     beep("start");
   };
@@ -192,18 +199,15 @@ export function GuidedRunner() {
   const view: GuidedView | null =
     step && e
       ? (() => {
-          // Trainer: macht die Übung vor (Bewegungszeit des Satzes), zeigt vorher die Ausgangshaltung, steht in der Pause
-          const total = (step.seconds ?? 0) * 1000;
-          const moveMs = Math.max(0, Math.round(
-            phase === "work" ? (timed ? total - (deadline - now) : now - startAt)
-              : phase === "paused" ? (timed ? total - frozen : frozen) : 0,
-          ));
+          // Trainer: macht die Übung vor (Zeit im Satz), zeigt vorher die Ausgangshaltung, steht in der Pause
           const base = {
             name: e.name, set: tr("Satz {x} von {sets}", { x: step.setsDone + 1, sets: step.sets }), phase, cues: e.cues.slice(0, 3),
-            ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
-            ...(switchMs !== null ? { side: { at: switchMs, each: e.sides === "each", cycle: repMs, total: timed ? total : repsMs } } : {}),
+            ex: phase === "rest" ? "" : e.id, moveMs: Math.round(elapsed), moving: phase === "work",
+            ...(side && { side }),
           };
           const pace = tr("Wiederholungen – im Takt mit {name}", { name: avatarById(trainer).name });
+          if (changeMs > 0) return { ...base, changing: true, big: String(Math.ceil(changeMs / 1000)), unit: "s", caption: phase === "paused" ? tr("Pausiert") : tr("Seitenwechsel") };
+          const secondsLeft = String(Math.max(0, Math.ceil((workMs - worked) / 1000)));
           switch (phase) {
             case "ready":
               return {
@@ -221,12 +225,12 @@ export function GuidedRunner() {
               };
             case "work":
               return timed
-                ? { ...base, big: String(remain), unit: "s", caption: tr("Durchhalten – sauber bleiben") }
-                : { ...base, big: repsDone(now - startAt), unit: `/${reps}`, caption: pace };
+                ? { ...base, big: secondsLeft, unit: "s", caption: tr("Durchhalten – sauber bleiben") }
+                : { ...base, big: repsDone(worked), unit: `/${reps}`, caption: pace };
             case "paused":
               return timed
-                ? { ...base, big: String(Math.ceil(frozen / 1000)), unit: "s", caption: tr("Pausiert") }
-                : { ...base, big: repsDone(frozen), unit: `/${reps}`, caption: tr("Pausiert") };
+                ? { ...base, big: secondsLeft, unit: "s", caption: tr("Pausiert") }
+                : { ...base, big: repsDone(worked), unit: `/${reps}`, caption: tr("Pausiert") };
             default:
               return { ...base, big: "", unit: "", caption: tr("Bereit, wenn du es bist – {doseText}", { doseText: doseText(step) }) };
           }

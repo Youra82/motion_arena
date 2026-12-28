@@ -4,6 +4,9 @@ Aufruf: python tools/figuren/zwischenbilder.py <renders-ordner> <ziel-ordner> [�
 RIFE (MIT-Lizenz, Gewichte + Netz aus ComfyUI: COMFY=D:/tools/ComfyUI) schätzt die Bewegung zwischen zwei Bildern auf
 grauem Grund; dieselbe Verschiebung wird auf das vormultiplizierte RGBA-Bild angewandt, damit Kante und Farbe
 zusammenpassen. Vorhandene Bilder bleiben unverändert (nur neu nummeriert), Ablaufdauer und Maße ebenso.
+
+GLEICH=56: statt zu verdoppeln so viele Bilder mit gleich großer Bewegung von Bild zu Bild erzeugen (nur hin und
+zurück, frisch gepackt). Gleicht Ruckeln der Vorlage aus; An- und Abfahren macht die App beim Abspielen.
 """
 import glob
 import json
@@ -37,7 +40,7 @@ def lade(pfad):
 
 
 @torch.no_grad()
-def mitte(a, b):
+def mitte(a, b, t=0.5):
     h, w = a.shape[2:]
     rand = 32
     H, W = (-(-(h + 2 * rand) // 64) * 64, -(-(w + 2 * rand) // 64) * 64)
@@ -54,7 +57,7 @@ def mitte(a, b):
     netz.warp = merken
     masken = []
     haken = netz.blocks[-1].register_forward_hook(lambda _m, _i, o: masken.append(o[1]))
-    netz(a[:, :3] + 0.5 * (1 - a[:, 3:]), b[:, :3] + 0.5 * (1 - b[:, 3:]), timestep=0.5)
+    netz(a[:, :3] + 0.5 * (1 - a[:, 3:]), b[:, :3] + 0.5 * (1 - b[:, 3:]), timestep=t)
     haken.remove()
     del netz.warp
     m = torch.sigmoid(masken[-1])
@@ -66,6 +69,18 @@ def speichere(a, pfad):
     al = a[..., 3:]
     rgb = np.where(al > 1 / 255, a[..., :3] / np.maximum(al, 1 / 255), 0)
     Image.fromarray((np.concatenate([rgb.clip(0, 1), al], -1) * 255 + 0.5).astype(np.uint8), "RGBA").save(pfad, "WEBP", quality=82, method=4)
+
+
+def weg(bilder):
+    """Zurückgelegter Weg bis zu jedem Bild: wie weit sich die schnellsten Körperteile bewegen (optischer Fluss)."""
+    import cv2
+    grau = [cv2.cvtColor((x[0, :3] + 0.5 * (1 - x[0, 3:])).permute(1, 2, 0).cpu().numpy(), cv2.COLOR_RGB2GRAY) for x in bilder]
+    grau = [(g * 255).astype(np.uint8) for g in grau]
+    s = [0.0]
+    for a, b in zip(grau, grau[1:]):
+        f = cv2.calcOpticalFlowFarneback(a, b, None, 0.5, 4, 25, 3, 5, 1.1, 0)
+        s.append(s[-1] + float(np.percentile(np.linalg.norm(f, axis=2), 97)))
+    return np.array(s)
 
 
 schreiber = ThreadPoolExecutor(4)
@@ -85,6 +100,20 @@ for ordner in sorted(glob.glob(f"{quelle}/*/meta.json")):
     pfade = [f"{ordner}/f_{f:02d}.webp" for f in meta["frames"]]
     bilder = [lade(p) for p in pfade]
     jobs = []
+    if os.environ.get("GLEICH"):
+        assert meta["mode"] == "pingpong", name
+        zahl = int(os.environ["GLEICH"])
+        s = weg(bilder)
+        stellen = np.interp(np.linspace(0, s[-1], zahl), s, np.arange(n))
+        for k, x in enumerate(stellen):
+            i = min(n - 2, int(x))
+            t = float(x - i)
+            b = bilder[i] if t < 0.02 else bilder[i + 1] if t > 0.98 else mitte(bilder[i], bilder[i + 1], t)
+            speichere(b[0].permute(1, 2, 0).clamp(0, 1).cpu().numpy(), f"{dst}/f_{k:02d}.webp")
+        meta["frames"] = list(range(zahl))
+        json.dump(meta, open(f"{dst}/meta.json", "w", encoding="utf8"))
+        print(f"{name}: {n} -> {zahl} Bilder, gleichmäßig", flush=True)
+        continue
     for i, p in enumerate(pfade):
         shutil.copyfile(p, f"{dst}/f_{2 * i:02d}.webp")
         if i + 1 < n or meta["mode"] == "loop":

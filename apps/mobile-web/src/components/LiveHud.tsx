@@ -122,16 +122,17 @@ function GuidedPanel({ g, collapsible }: { g: NonNullable<HudView["guided"]>; co
   if (collapsible) {
     if (g.big === "") return null;
     return (
-      <div className={`guided-hud ${g.phase} compact`} aria-label={`${g.name}, ${g.set}`}>
+      <div className={`guided-hud ${g.phase}${g.changing ? " changing" : ""} compact`} aria-label={`${g.name}, ${g.set}`}>
         <div className="guided-big" role="timer" aria-live="off">
           <b>{g.big}</b>
           {g.unit && <small>{g.unit}</small>}
         </div>
+        {g.changing && <p className="guided-change" aria-live="polite">{g.caption}</p>}
       </div>
     );
   }
   return (
-    <div className={`guided-hud ${g.phase}`}>
+    <div className={`guided-hud ${g.phase}${g.changing ? " changing" : ""}`}>
       <div className="guided-head">
         <span className="guided-set">{g.set}</span>
         <span className="guided-name">{g.name}</span>
