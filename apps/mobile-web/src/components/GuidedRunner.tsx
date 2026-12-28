@@ -55,7 +55,7 @@ export function GuidedRunner() {
   // Takt des Trainers für diese Übung laden (meta.json des Clips, schon in der Bereit-Phase)
   const exId = e?.id;
   useEffect(() => {
-    if (!exId || timed) return;
+    if (!exId) return;
     let alive = true;
     void repCycleMs(trainer, exId).then((ms) => {
       if (alive) setRepMs(ms ?? PACE_SECONDS * 1000);
@@ -63,7 +63,7 @@ export function GuidedRunner() {
     return () => {
       alive = false;
     };
-  }, [trainer, exId, timed]);
+  }, [trainer, exId]);
 
   const beep = (kind: Signal) => {
     if (useApp.getState().settings.beeps) signal(kind);
@@ -201,7 +201,7 @@ export function GuidedRunner() {
           const base = {
             name: e.name, set: tr("Satz {x} von {sets}", { x: step.setsDone + 1, sets: step.sets }), phase, cues: e.cues.slice(0, 3),
             ex: phase === "rest" ? "" : e.id, moveMs, moving: phase === "work",
-            ...(switchMs !== null ? { side: { at: switchMs, each: e.sides === "each" } } : {}),
+            ...(switchMs !== null ? { side: { at: switchMs, each: e.sides === "each", cycle: repMs, total: timed ? total : repsMs } } : {}),
           };
           const pace = tr("Wiederholungen – im Takt mit {name}", { name: avatarById(trainer).name });
           switch (phase) {

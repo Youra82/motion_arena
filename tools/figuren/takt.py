@@ -14,6 +14,15 @@ seated-twist camel-pose seated-fold dancer-pose garland-pose child-pose""".split
 TAKT.update({u: (15, 8) for u in YOGA})
 # Blick von schräg oben: Bodenlinie zwischen vorderem Fuß und Hüfte (Clip-Pixel), sonst scheint der Trainer zu schweben
 LINIE = {"heel-touch": 352}
+# Ausgangslage: Rundläufe beginnen mit diesem Bild (Nummer der Datei) – hier wird die Seite gewechselt
+BEGINN = {"leg-swings": 5, "lateral-lunge": 64, "standing-scale": 90}
+for u, bild in BEGINN.items():
+    p = f"{R}/{u}/meta.json"
+    m = json.load(open(p, encoding="utf8"))
+    i = m["frames"].index(bild)
+    m["frames"] = m["frames"][i:] + m["frames"][:i]
+    json.dump(m, open(p, "w", encoding="utf8"))
+    print(f"{u}: beginnt mit Bild {bild}")
 for u, (cycle, hold) in TAKT.items():
     p = f"{R}/{u}/meta.json"
     if not os.path.exists(p):
