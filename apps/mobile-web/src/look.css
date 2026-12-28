@@ -1,0 +1,478 @@
+/* Erscheinungsbild (28.12.2026): Raum hinter jeder Seite, eine Farbe je Raum (render/theme.ts), sportliche Schrift,
+   schwebende Leiste, federnde Knöpfe. Lädt zuletzt und gestaltet die Bausteine aus styles.css, nx.css und groups.css. */
+
+/* ---------- Schrift: Sofia Sans Condensed (SIL OFL 1.1, fonts/OFL-SofiaSans.txt) ---------- */
+@font-face {
+  font-family: "Sofia Sans Condensed";
+  src: url("./fonts/ssc-latin-wght-italic.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 118%;
+  unicode-range: U+20-7E, U+A0-FF, U+131, U+152-153, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+20AC;
+}
+@font-face {
+  font-family: "Sofia Sans Condensed";
+  src: url("./fonts/ssc-latin-ext-wght-italic.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 118%;
+  unicode-range: U+100-130, U+132-151, U+154-17F, U+1E80-1E85, U+1E9E, U+1EF2-1EF3;
+}
+@font-face {
+  font-family: "Sofia Sans Condensed";
+  src: url("./fonts/ssc-cyrillic-wght-italic.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-style: italic;
+  font-display: swap;
+  size-adjust: 118%;
+  unicode-range: U+301, U+400-45F, U+490-491, U+2116;
+}
+:root {
+  --display: "Sofia Sans Condensed", Inter, "Segoe UI", system-ui, sans-serif;
+}
+.page h1,
+.page h2:not(.nx-section-title),
+.nx-planner h1,
+.nx-workout h1,
+.result h1,
+.picker-head h2,
+.panel h2,
+.nx-brand,
+.nx-tile b,
+.nx-plan-hero-text b,
+.nx-program-head b,
+.btn-primary,
+.nx-start,
+.nx-deck-card.front .nx-deck-text b,
+.countdown,
+.hud-reps,
+.guided-big b,
+.guided-name,
+.stat-value,
+.rep-score,
+.nx-stats b,
+.nx-timer,
+.nx-pace b,
+.nx-dial-value,
+.nx-auto-ring b,
+.big-nums b,
+.week-ring b {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 850;
+  letter-spacing: -0.005em;
+}
+.page-title {
+  font-size: 36px;
+  line-height: 1;
+}
+.nx-brand {
+  font-size: 21px;
+  letter-spacing: 0.02em;
+}
+.nx-today h1 {
+  font-size: clamp(36px, 11vw, 58px);
+  line-height: 0.95;
+}
+.nx-today > h1 {
+  max-width: 74%;
+}
+.btn-primary {
+  font-size: 19px;
+}
+
+/* ---------- Raum hinter jeder Seite ---------- */
+.room-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg);
+}
+.room-bg img {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(7px);
+  animation: room-in 0.6s ease-out;
+}
+.room-bg.sharp img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: none;
+}
+.room-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(var(--bg-rgb) / 0.7), rgb(var(--bg-rgb) / 0.62) 40%, rgb(var(--bg-rgb) / 0.88));
+}
+.room-bg.sharp::after {
+  background:
+    linear-gradient(rgb(var(--bg-rgb) / 0.5), rgb(var(--bg-rgb) / 0) 26%, rgb(var(--bg-rgb) / 0) 40%, rgb(var(--bg-rgb) / 0.62) 66%, rgb(var(--bg-rgb) / 0.94) 88%),
+    linear-gradient(90deg, rgb(var(--bg-rgb) / 0.55), rgb(var(--bg-rgb) / 0) 75%);
+}
+@keyframes room-in {
+  from {
+    opacity: 0;
+  }
+}
+.page {
+  background: none;
+  animation: page-in 0.32s ease-out;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- Karten: durchscheinend, der Raum bleibt zu ahnen ---------- */
+.page .card,
+.page .group-list,
+.nx-tile,
+.nx-program-card,
+.nx-stats > *,
+.result .card,
+.rep-list li {
+  background-color: rgb(var(--surface-rgb) / 0.74);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.swipe-content {
+  background: var(--surface);
+  border-radius: var(--r-md);
+}
+.nx-planner,
+.nx-workout,
+.result {
+  position: relative;
+}
+
+/* ---------- Startseite: der Raum füllt den Bildschirm ---------- */
+.nx-stage {
+  overflow: visible;
+  overflow-x: clip;
+  border-radius: 0;
+}
+.nx-stage::after {
+  content: none;
+}
+.nx-today .nx-hello {
+  color: var(--primary);
+}
+
+/* ---------- Hauptknöpfe ---------- */
+.btn-primary,
+.nx-start,
+.nx-deck-card.front .nx-deck-face {
+  background: linear-gradient(var(--primary-soft) -60%, var(--primary) 70%);
+  color: var(--on-primary);
+  box-shadow: 0 10px 28px rgb(var(--primary-rgb) / 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.nx-deck-card.front .nx-deck-icon {
+  background: var(--on-primary);
+}
+
+/* Bewegung: beim Drücken nachgeben, beim Loslassen federn (das Antippen federt zusätzlich, haptics.ts) */
+button {
+  transition: scale 0.28s cubic-bezier(0.2, 2.2, 0.4, 1), filter 0.2s;
+}
+button:active:not(:disabled) {
+  scale: 0.95;
+  filter: brightness(1.12);
+}
+.group-row:active:not(:disabled),
+.nx-program-card:active:not(:disabled),
+.nx-tile:active:not(:disabled) {
+  scale: 0.985;
+}
+
+/* ---------- Schwebende Leiste ---------- */
+.bottom-nav {
+  left: 14px;
+  right: 14px;
+  bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+  align-items: stretch;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 26px;
+  background: rgb(var(--bg-rgb) / 0.86);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+}
+.nav-item {
+  padding: 7px 0 6px;
+  border-radius: 20px;
+}
+.nav-item[aria-current="page"] {
+  color: var(--primary);
+  background: rgb(var(--primary-rgb) / 0.16);
+  box-shadow: 0 0 22px rgb(var(--primary-rgb) / 0.2);
+  animation: nav-on 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes nav-on {
+  from {
+    background: transparent;
+    scale: 0.88;
+  }
+}
+.page {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom));
+}
+@media (min-width: 700px) {
+  .bottom-nav {
+    max-width: 520px;
+    border-radius: 26px;
+  }
+}
+
+/* ---------- Fortschritt ---------- */
+.week-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.week-ring {
+  position: relative;
+  width: min(236px, 62vw);
+}
+.week-ring svg {
+  display: block;
+  overflow: visible;
+}
+.week-ring circle {
+  fill: none;
+  stroke-width: 13;
+}
+.week-ring-track {
+  stroke: rgba(255, 255, 255, 0.12);
+}
+.week-ring-arc {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 9px rgb(var(--primary-rgb) / 0.65));
+}
+.week-ring > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.week-ring b {
+  font-size: 80px;
+  line-height: 0.85;
+}
+.week-ring i {
+  font-size: 40px;
+  opacity: 0.6;
+}
+.week-ring span {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.week-note {
+  margin: 14px 0 6px;
+  font-size: 16px;
+}
+.week-card .week {
+  width: 100%;
+  margin-bottom: 0;
+}
+.week-dot {
+  width: 36px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.week-day.today .week-dot {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.big-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+}
+.big-nums b {
+  display: block;
+  font-size: 42px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.big-nums span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.bar {
+  background: rgba(255, 255, 255, 0.12);
+}
+.challenge-card h2,
+.progress .card h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.chart-note {
+  margin: 6px 0 0;
+}
+.goal-card b {
+  font-size: 16px;
+}
+.first-day {
+  min-height: 100dvh;
+}
+.first-day-trainer {
+  align-self: center;
+  flex: 1 1 0;
+  min-height: 200px;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.6));
+}
+.first-day-text {
+  text-align: center;
+}
+.first-day-text h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.05;
+}
+.first-day-text p {
+  margin: 6px 0 18px;
+}
+
+/* ---------- Profil: Optik ---------- */
+.look-colors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 0;
+}
+.look-colors i {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.look-room {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  text-align: left;
+}
+.look-room span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.look-room small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.look-room svg {
+  color: var(--primary);
+}
+.look-room[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.look-color {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-radius: 16px;
+  background: none;
+  font-size: 12px;
+}
+.look-color[aria-pressed="true"] {
+  font-weight: 700;
+}
+.look-color[aria-pressed="true"] i {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .room-bg img,
+  .nav-item[aria-current="page"] {
+    animation: none;
+  }
+  button {
+    transition: none;
+  }
+}
+
+/* Inhalt läuft unter der schwebenden Leiste weich aus */
+.page::after {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: calc(104px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgb(var(--bg-rgb) / 0), rgb(var(--bg-rgb) / 0.92) 70%);
+  pointer-events: none;
+}
+.swipe-row .nx-active {
+  background: var(--surface);
+}
+.profile .card + .card {
+  margin-top: 0;
+}
+.nx-name-input {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 850;
+}
+.look-colors + .muted,
+.training-settings .muted {
+  margin: 0;
+}
+
+/* Startseite: Schrift bleibt auch vor hellen Räumen (Schnee, Himmel) gut lesbar */
+.nx-today .nx-hello {
+  color: var(--primary-soft);
+}
+.nx-top .app-version {
+  color: var(--text);
+  text-shadow: 0 1px 6px rgb(var(--bg-rgb) / 0.9);
+}
+@media (min-width: 600px) {
+  .nx-stage-trainer {
+    right: 0;
+  }
+}
+
+/* Handy quer: flache Leiste, damit der Inhalt Platz behält */
+@media (max-height: 500px) {
+  .bottom-nav {
+    bottom: max(6px, calc(env(safe-area-inset-bottom) - 10px));
+    padding: 4px;
+  }
+  .nav-item {
+    flex-direction: row;
+    justify-content: center;
+    gap: 7px;
+    padding: 7px 0;
+    font-size: 12px;
+  }
+  .nav-item svg {
+    width: 19px;
+    height: 19px;
+  }
+  .page {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .page::after {
+    height: calc(58px + env(safe-area-inset-bottom));
+  }
+}
+.nx-deck-hint {
+  text-shadow: 0 1px 6px rgb(var(--bg-rgb)), 0 0 2px rgb(var(--bg-rgb));
+}

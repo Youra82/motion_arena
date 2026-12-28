@@ -10,6 +10,7 @@ import {
   progressStats,
   startSession,
   weekPlan,
+  weekStreak,
   type RepRecord,
   type TrainingEntry,
 } from "../src/index.js";
@@ -87,6 +88,15 @@ describe("Fortschritt", () => {
   it("Bewegungsbeschreibung aus den Teilwerten", () => {
     expect(movementSummary(entry("2026-11-24T10:00"))).toEqual(["Tief", "Langsamer absenken", "Gleichmäßig"]);
     expect(movementSummary(null)).toEqual([]);
+  });
+
+  it("Wochen-Serie: volle Wochen in Folge, die laufende zählt erst mit erreichtem Ziel", () => {
+    const now = new Date("2026-12-30T12:00"); // Mittwoch
+    const two = [entry("2026-12-14T18:00"), entry("2026-12-20T23:30"), entry("2026-12-21T08:00"), entry("2026-12-25T18:00")];
+    expect(weekStreak(two, now, 2)).toBe(2);
+    expect(weekStreak([...two, entry("2026-12-28T18:00"), entry("2026-12-29T18:00")], now, 2)).toBe(3);
+    expect(weekStreak(two, now, 3)).toBe(0);
+    expect(weekStreak([], now, 2)).toBe(0);
   });
 
   it("dayKey nutzt lokale Zeit", () => {

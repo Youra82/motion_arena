@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { buzz } from "../haptics";
 import { actions, useApp, type GuidedView } from "../store";
 import { exerciseById } from "../program/catalog";
 import { PACE_SECONDS } from "../program/planner";
@@ -67,6 +68,7 @@ export function GuidedRunner() {
 
   const beep = (kind: Signal) => {
     if (useApp.getState().settings.beeps) signal(kind);
+    buzz(kind);
   };
   /** Signal einmal je Phase; ein verspäteter Tick (Browser kurz blockiert) entfällt. */
   const beepOnce = (key: string, kind: Signal) => {

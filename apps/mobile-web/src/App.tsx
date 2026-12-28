@@ -9,9 +9,20 @@ import { PlannerScreen } from "./screens/PlannerScreen";
 import { ProgramScreen } from "./screens/ProgramScreen";
 import { BuilderScreen } from "./screens/BuilderScreen";
 import { WorkoutScreen } from "./screens/WorkoutScreen";
+import { RoomBackdrop, useTheme } from "./components/RoomBackdrop";
 import { useEffect, useRef } from "react";
 
 export function App() {
+  useTheme();
+  return (
+    <>
+      <RoomBackdrop />
+      <Screens />
+    </>
+  );
+}
+
+function Screens() {
   const screen = useApp((s) => s.screen);
   const navSeq = useApp((s) => s.navSeq);
   // Nach einem Seitenwechsel die neue Überschrift fokussieren (Tastatur/Screenreader verlieren sonst die Orientierung).

@@ -40,14 +40,22 @@ function daysBetween(a: Date, b: Date): number {
   return Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / 86_400_000);
 }
 
+/** Was für den Fortschritt zählt: jedes Training mit Datum, Wiederholungen, Punkten und (falls bekannt) Minuten. */
+export interface Countable {
+  date: string;
+  reps: number;
+  points: number;
+  minutes?: number;
+}
+
 /** Zeitpunkt eines Eintrags in ms; NaN bei ungültigem Datum. */
-const timeOf = (e: TrainingEntry): number => Date.parse(e.date);
+const timeOf = (e: Countable): number => Date.parse(e.date);
 
 /**
  * Nur gültige, nicht in der Zukunft liegende Einträge zählen (z. B. nach einer Uhrkorrektur am Gerät).
  * Sortiert nach echtem Zeitpunkt, nicht nach ISO-Text (Zeitzonen-Offsets!).
  */
-function usable(entries: TrainingEntry[], now: Date): TrainingEntry[] {
+function usable<T extends Countable>(entries: T[], now: Date): T[] {
   const limit = now.getTime();
   return entries
     .filter((e) => {
@@ -90,35 +98,38 @@ export interface DayStat {
   day: string;
   reps: number;
   points: number;
+  minutes: number;
   trainings: number;
 }
 
-export interface ProgressStats {
+export interface ProgressStats<T extends Countable = TrainingEntry> {
   totalTrainings: number;
   totalReps: number;
   totalPoints: number;
+  totalMinutes: number;
   /** Aufeinanderfolgende Trainingstage bis heute (oder bis gestern, wenn heute noch nicht trainiert). */
   streakDays: number;
   /** Letzte N Tage, ältester zuerst. */
   recentDays: DayStat[];
-  last: TrainingEntry | null;
+  last: T | null;
 }
 
-export function progressStats(all: TrainingEntry[], now: Date, days = 14): ProgressStats {
+export function progressStats<T extends Countable>(all: T[], now: Date, days = 14): ProgressStats<T> {
   const entries = usable(all, now);
   const byDay = new Map<string, DayStat>();
   for (const e of entries) {
     const k = dayKey(new Date(e.date));
-    const d = byDay.get(k) ?? { day: k, reps: 0, points: 0, trainings: 0 };
+    const d = byDay.get(k) ?? { day: k, reps: 0, points: 0, minutes: 0, trainings: 0 };
     d.reps += e.reps;
     d.points += e.points;
+    d.minutes += e.minutes ?? 0;
     d.trainings += 1;
     byDay.set(k, d);
   }
   const recentDays: DayStat[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const k = dayKey(addDays(now, -i));
-    recentDays.push(byDay.get(k) ?? { day: k, reps: 0, points: 0, trainings: 0 });
+    recentDays.push(byDay.get(k) ?? { day: k, reps: 0, points: 0, minutes: 0, trainings: 0 });
   }
   let streak = 0;
   let cursor = byDay.has(dayKey(now)) ? now : addDays(now, -1);
@@ -130,6 +141,7 @@ export function progressStats(all: TrainingEntry[], now: Date, days = 14): Progr
     totalTrainings: entries.length,
     totalReps: entries.reduce((a, e) => a + e.reps, 0),
     totalPoints: entries.reduce((a, e) => a + e.points, 0),
+    totalMinutes: entries.reduce((a, e) => a + (e.minutes ?? 0), 0),
     streakDays: streak,
     recentDays,
     last: entries[entries.length - 1] ?? null,
@@ -146,7 +158,7 @@ export interface WeekPlan {
 const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
 /** Wochenplan: an wie vielen Tagen dieser Woche (Mo–So) trainiert wurde, gemessen am Wochenziel. */
-export function weekPlan(all: TrainingEntry[], now: Date, goal = 3): WeekPlan {
+export function weekPlan(all: Countable[], now: Date, goal = 3): WeekPlan {
   const entries = usable(all, now);
   const trainedDays = new Set(entries.map((e) => dayKey(new Date(e.date))));
   const monday = addDays(now, -((now.getDay() + 6) % 7));
@@ -157,6 +169,17 @@ export function weekPlan(all: TrainingEntry[], now: Date, goal = 3): WeekPlan {
     return { day: k, label, trained: trainedDays.has(k), isToday: k === today, isFuture: d > now && k !== today };
   });
   return { days, done: days.filter((d) => d.trained).length, goal };
+}
+
+/** Wochen in Folge, in denen das Wochenziel erreicht wurde; die laufende zählt mit, sobald sie es erreicht hat. */
+export function weekStreak(all: Countable[], now: Date, goal = 3): number {
+  let streak = weekPlan(all, now, goal).done >= goal ? 1 : 0;
+  for (let i = 1; ; i++) {
+    const sunday = addDays(now, -((now.getDay() + 6) % 7) - 1 - 7 * (i - 1));
+    const end = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate(), 23, 59, 59, 999);
+    if (weekPlan(all, end, goal).done < goal) return streak;
+    streak++;
+  }
 }
 
 export interface Challenge {
@@ -175,7 +198,7 @@ export interface Challenge {
  * 30-Tage-Challenge: beginnt mit dem ersten Training und läuft in 30-Tage-Abschnitten weiter.
  * Ziel: an `goalDays` verschiedenen Tagen innerhalb des Abschnitts trainieren.
  */
-export function challenge30(all: TrainingEntry[], now: Date, goalDays = 20, length = 30): Challenge {
+export function challenge30(all: Countable[], now: Date, goalDays = 20, length = 30): Challenge {
   const title = "30-Tage-Challenge";
   const entries = usable(all, now);
   if (entries.length === 0) return { title, day: 0, length, trainedDays: 0, goalDays, progress: 0, completed: false };

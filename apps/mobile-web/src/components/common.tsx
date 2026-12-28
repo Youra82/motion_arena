@@ -10,9 +10,9 @@ export function BrandMark() {
   // Eigene Wort-/Bildmarke: drei versetzte Bewegungsbalken (keine Fremdmarke).
   return (
     <svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="4" y="10" width="9" height="24" rx="4.5" fill="#FF704B" transform="skewX(-14)" />
-      <rect x="17" y="6" width="9" height="28" rx="4.5" fill="#FF704B" opacity="0.75" transform="skewX(-14)" />
-      <rect x="30" y="14" width="9" height="20" rx="4.5" fill="#47D4D0" transform="skewX(-14)" />
+      <rect x="4" y="10" width="9" height="24" rx="4.5" fill="var(--primary)" transform="skewX(-14)" />
+      <rect x="17" y="6" width="9" height="28" rx="4.5" fill="var(--primary)" opacity="0.75" transform="skewX(-14)" />
+      <rect x="30" y="14" width="9" height="20" rx="4.5" fill="var(--primary-soft)" transform="skewX(-14)" />
     </svg>
   );
 }
@@ -54,8 +54,8 @@ export function Ring({ value, label, size = 120 }: { value: number | null; label
       />
       <defs>
         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FF8A62" />
-          <stop offset="1" stopColor="#FF704B" />
+          <stop offset="0" stopColor="var(--primary-soft)" />
+          <stop offset="1" stopColor="var(--primary)" />
         </linearGradient>
       </defs>
       <text x="50%" y="52%" textAnchor="middle" dominantBaseline="middle" fill="var(--text)" fontSize={size * 0.24} fontWeight="800">
@@ -161,6 +161,8 @@ export const ICONS = {
   restart: "M4 12a8 8 0 1 0 2.3-5.6M4 4v5h5",
   /** Schieberegler – Einstellungen */
   settings: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
+  /** Farbpalette – Optik */
+  palette: "M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.2-.7-1.3 0-2.8 1.6-2.8h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 12.5h.01M10 8h.01M15 8h.01",
   /** Kamera-Linse für „Kamera & Erkennung“ */
   lens: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
   /** Schloss – Daten & Datenschutz */

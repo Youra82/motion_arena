@@ -4,6 +4,8 @@ import { DEFAULT_ROOM, isRoomId } from "./render/rooms";
 import { DEFAULT_AVATAR, isAvatarId } from "./render/avatars";
 import { ARENA_ROOMS, isArenaRoom, type ArenaRoom } from "./arena/rooms";
 import { isAnswers, type Answers, type Step } from "./program/planner";
+import type { DiaryEntry } from "./program/diary";
+import { isLook, type Look } from "./render/theme";
 import { CUSTOM_MAX_STEPS, exerciseById, REMOVED_IDS } from "./program/catalog";
 
 /**
@@ -11,6 +13,8 @@ import { CUSTOM_MAX_STEPS, exerciseById, REMOVED_IDS } from "./program/catalog";
  * Fehler (privater Modus, voller Speicher) brechen nichts ab; Schreib-/Löschfunktionen melden Erfolg zurück.
  */
 const HISTORY_KEY = "motion-arena.history.v1";
+/** Trainingstagebuch: abgeschlossene Trainings (Name, Dauer, Sätze, Wiederholungen). */
+const DIARY_KEY = "motion-arena.diary.v1";
 const SETTINGS_KEY = "motion-arena.settings.v1";
 const MAX_ENTRIES = 1000;
 
@@ -36,13 +40,19 @@ export interface Settings {
   beeps: boolean;
   /** Pause zwischen den Sätzen (Sekunden). */
   restSeconds: number;
+  /** Farbe der App: passend zum Raum oder eine feste Lieblingsfarbe. */
+  look: Look;
+  /** Gewählter Raum weich hinter jeder Seite. */
+  roomBackdrop: boolean;
+  /** Vibrieren bei Knöpfen und Signalen. */
+  haptics: boolean;
 }
 
 /** Pausenlänge: jede ganze Sekunde von 5 s bis 2 min. */
 const REST_MIN = 5;
 const REST_MAX = 120;
 
-export const DEFAULT_SETTINGS: Settings = { modelVariant: "lite", defaultTarget: 10, defaultView: "echtbild", weeklyGoal: 3, room: DEFAULT_ROOM, avatar: DEFAULT_AVATAR, trainer: DEFAULT_AVATAR, arenaRoom: ARENA_ROOMS[0].id, realView: true, autoFlow: true, beeps: true, restSeconds: 30 };
+export const DEFAULT_SETTINGS: Settings = { modelVariant: "lite", defaultTarget: 10, defaultView: "echtbild", weeklyGoal: 3, room: DEFAULT_ROOM, avatar: DEFAULT_AVATAR, trainer: DEFAULT_AVATAR, arenaRoom: ARENA_ROOMS[0].id, realView: true, autoFlow: true, beeps: true, restSeconds: 30, look: "room", roomBackdrop: true, haptics: true };
 
 /** Speicher des Browsers; null = gibt es nicht, "denied" = Zugriff verweigert (z. B. Datenschutzeinstellung). */
 function storage(): Storage | null | "denied" {
@@ -117,6 +127,27 @@ export function saveHistory(entries: TrainingEntry[]): { entries: TrainingEntry[
   return { entries: kept, ok: write(HISTORY_KEY, kept) };
 }
 
+const isDate = (v: unknown): v is string => typeof v === "string" && Number.isFinite(Date.parse(v));
+
+function isDiaryEntry(e: unknown): e is DiaryEntry {
+  if (!e || typeof e !== "object") return false;
+  const x = e as Record<string, unknown>;
+  return typeof x.id === "string" && x.id !== "" && isDate(x.date) && isDate(x.startedAt) && typeof x.title === "string" && num(x.minutes) && num(x.sets) && num(x.reps);
+}
+
+export function loadDiary(): DiaryEntry[] {
+  const v = read<unknown>(DIARY_KEY);
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  return v.filter((e): e is DiaryEntry => isDiaryEntry(e) && !seen.has(e.id) && !!seen.add(e.id)).slice(-MAX_ENTRIES);
+}
+
+/** Wie der Verlauf: höchstens die letzten 1000. */
+export function saveDiary(entries: DiaryEntry[]): { entries: DiaryEntry[]; ok: boolean } {
+  const kept = entries.slice(-MAX_ENTRIES);
+  return { entries: kept, ok: write(DIARY_KEY, kept) };
+}
+
 export function loadSettings(): Settings {
   const raw = read<unknown>(SETTINGS_KEY);
   const v: Partial<Record<keyof Settings, unknown>> = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
@@ -145,6 +176,9 @@ export function loadSettings(): Settings {
       Number.isInteger(v.restSeconds) && (v.restSeconds as number) >= REST_MIN && (v.restSeconds as number) <= REST_MAX
         ? (v.restSeconds as number)
         : DEFAULT_SETTINGS.restSeconds,
+    look: isLook(v.look) ? v.look : DEFAULT_SETTINGS.look,
+    roomBackdrop: v.roomBackdrop !== false,
+    haptics: v.haptics !== false,
   };
 }
 
@@ -252,6 +286,8 @@ export interface StoredWorkout {
   index: number;
   programIndex?: number;
   counted: boolean;
+  /** Beginn (ISO); fehlt bei Trainings aus älteren Versionen. */
+  startedAt?: string;
 }
 
 export function loadWorkout(): StoredWorkout | null {
@@ -279,6 +315,7 @@ export function loadWorkout(): StoredWorkout | null {
     index,
     ...(Number.isInteger(v.programIndex) ? { programIndex: v.programIndex as number } : {}),
     counted: v.counted === true,
+    ...(isDate(v.startedAt) ? { startedAt: v.startedAt } : {}),
   };
 }
 
@@ -309,13 +346,14 @@ export function forgetSettings(): boolean {
   }
 }
 
-/** Löscht den Verlauf; false, wenn der Speicher das verweigert. */
+/** Löscht Verlauf und Trainingstagebuch; false, wenn der Speicher das verweigert. */
 export function clearAll(): boolean {
   try {
     const st = storage();
     if (st === "denied") return false; // Zugriff verweigert → Löschen nicht bestätigt
     if (!st) return true; // kein Speicher vorhanden → es gibt nichts zu löschen
     st.removeItem(HISTORY_KEY);
+    st.removeItem(DIARY_KEY);
     return true;
   } catch {
     return false;

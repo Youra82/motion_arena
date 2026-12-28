@@ -1,5 +1,5 @@
 import { ICONS, MainLayout, trainerPhoto } from "../components/common";
-import { actions, useApp } from "../store";
+import { actions, useApp, useTrainings } from "../store";
 import { InstallCard } from "./InstallCard";
 import { avatarById } from "../render/avatars";
 import { roomById } from "../render/rooms";
@@ -39,10 +39,11 @@ export function HomeScreen() {
   const program = useApp((s) => s.program);
   const workout = useApp((s) => s.workout);
   const history = useApp((s) => s.history);
-  const { trainer, backdrop, roomName } = useStage();
+  const trainings = useTrainings();
+  const { trainer, roomName } = useStage();
   const view = program ? programView(program) : null;
   const running = workout && workout.index < workout.steps.length ? workout : null;
-  const totalReps = history.reduce((t, e) => t + e.reps, 0);
+  const totalReps = trainings.reduce((t, e) => t + e.reps, 0);
   // „Neu starten“: zuletzt gestartetes Training – sonst die letzte Kniebeugen-Einheit aus dem Verlauf
   const lastSquat = history.at(-1);
   const restart = workout
@@ -55,14 +56,13 @@ export function HomeScreen() {
     ? tr("Wir waren bei {title} – machen wir weiter?", { title: tr(running.title) })
     : view && !view.finished
       ? tr("Heute steht {title} an. Ich bin bereit!", { title: view.next.title })
-      : history.length
+      : trainings.length
         ? tr("Schön, dass du wieder da bist!")
         : tr("Hi, ich bin {name}. Such dir aus, womit wir starten.", { name: trainer.name });
 
   return (
     <MainLayout className="nx-home">
       <section className="nx-stage" aria-label={tr("Willkommen")}>
-        <img className="nx-stage-bg" src={backdrop} alt="" />
         <img className="nx-stage-trainer" src={trainerPhoto(trainer.id)} alt={tr("Trainer {name}", { name: trainer.name })} />
         <header className="nx-top">
           <div className="nx-brand">
@@ -115,8 +115,8 @@ export function HomeScreen() {
         </button>
       )}
 
-      {history.length > 0 && (
-        <p className="nx-hub-stats muted small">{tr("Bisher {n} {x} · {totalReps} Wiederholungen", { n: history.length, x: trn(history.length, "Training", "Trainings"), totalReps })}</p>
+      {trainings.length > 0 && (
+        <p className="nx-hub-stats muted small">{tr("Bisher {n} {x} · {totalReps} Wiederholungen", { n: trainings.length, x: trn(trainings.length, "Training", "Trainings"), totalReps })}</p>
       )}
 
       <InstallCard />

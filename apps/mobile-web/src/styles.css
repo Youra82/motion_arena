@@ -1,11 +1,22 @@
 :root {
-  --bg: #101a1d;
-  --surface: #1c2b30;
-  --surface-raised: #26383d;
-  --text: #f4f2ec;
-  --muted: #a9b8bb;
-  --primary: #ff704b;
-  --motion: #47d4d0;
+  /* Farben des Core Studio – render/theme.ts setzt beim Start die des gewählten Raums bzw. der Lieblingsfarbe */
+  --bg: rgb(23 17 13);
+  --bg-rgb: 23 17 13;
+  --surface: rgb(44 33 25);
+  --surface-rgb: 44 33 25;
+  --surface-raised: rgb(62 47 36);
+  --raised-rgb: 62 47 36;
+  --text: rgb(255 247 241);
+  --muted: rgb(193 178 167);
+  --primary: rgb(255 138 61);
+  --primary-rgb: 255 138 61;
+  --primary-soft: rgb(255 173 119);
+  --on-primary: rgb(15 11 8);
+  --motion: rgb(255 138 61);
+  --line: rgb(107 61 30);
+  --tile-1: rgb(144 80 38);
+  --tile-2: rgb(97 56 28);
+  --tile-3: rgb(69 41 23);
   --success: #41b883;
   --warning: #f2bc60;
   --error: #e16c69;
@@ -71,7 +82,7 @@ button:disabled {
 
 .btn-primary {
   background: var(--primary);
-  color: #1b0f0b;
+  color: var(--on-primary);
 }
 
 .btn-ghost {
@@ -93,8 +104,8 @@ button:disabled {
   flex-direction: column;
   gap: var(--s5);
   background:
-    radial-gradient(120% 60% at 80% 0%, rgba(71, 212, 208, 0.1), transparent 60%),
-    radial-gradient(80% 50% at 0% 30%, rgba(255, 112, 75, 0.08), transparent 60%);
+    radial-gradient(120% 60% at 80% 0%, rgb(var(--primary-rgb) / 0.1), transparent 60%),
+    radial-gradient(80% 50% at 0% 30%, rgb(var(--primary-rgb) / 0.08), transparent 60%);
 }
 
 .brand {
@@ -167,7 +178,7 @@ button:disabled {
 }
 
 .segmented button[aria-pressed="true"] {
-  background: rgba(255, 112, 75, 0.16);
+  background: rgb(var(--primary-rgb) / 0.16);
   box-shadow: inset 0 0 0 1.5px var(--primary);
 }
 
@@ -222,14 +233,14 @@ button:disabled {
   align-items: center;
   gap: var(--s2);
   padding: max(var(--s3), env(safe-area-inset-top)) var(--s3) var(--s3);
-  background: linear-gradient(rgba(16, 26, 29, 0.85), transparent);
+  background: linear-gradient(rgb(var(--bg-rgb) / 0.85), transparent);
 }
 
 .icon-btn {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(28, 43, 48, 0.8);
+  background: rgb(var(--surface-rgb) / 0.8);
   display: grid;
   place-items: center;
   font-size: 18px;
@@ -244,7 +255,7 @@ button:disabled {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(28, 43, 48, 0.85);
+  background: rgb(var(--surface-rgb) / 0.85);
 }
 
 .dot {
@@ -310,7 +321,7 @@ button:disabled {
   height: 34%;
   width: 14px;
   border-radius: 999px;
-  background: rgba(28, 43, 48, 0.8);
+  background: rgb(var(--surface-rgb) / 0.8);
   overflow: hidden;
 }
 
@@ -351,7 +362,7 @@ button:disabled {
   font-weight: 700;
   font-size: 15px;
   text-align: right;
-  background: rgba(28, 43, 48, 0.92);
+  background: rgb(var(--surface-rgb) / 0.92);
   animation: toast 2.2s ease forwards;
   pointer-events: none;
 }
@@ -399,7 +410,7 @@ button:disabled {
   right: 0;
   bottom: 0;
   padding: var(--s3) var(--s3) max(var(--s3), env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, rgba(16, 26, 29, 0.92) 35%);
+  background: linear-gradient(transparent, rgb(var(--bg-rgb) / 0.92) 35%);
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -417,14 +428,14 @@ button:disabled {
   flex: none;
   padding: 8px 14px;
   border-radius: 999px;
-  background: rgba(38, 56, 61, 0.9);
+  background: rgb(var(--raised-rgb) / 0.9);
   font-size: 14px;
   font-weight: 600;
 }
 
 .modes button[aria-pressed="true"] {
   background: var(--motion);
-  color: #062a29;
+  color: var(--on-primary);
 }
 
 .controls {
@@ -443,12 +454,12 @@ button:disabled {
   display: grid;
   place-items: center;
   padding: var(--s5);
-  background: rgba(16, 26, 29, 0.55);
+  background: rgb(var(--bg-rgb) / 0.55);
 }
 
 .panel {
   width: min(420px, 100%);
-  background: rgba(28, 43, 48, 0.96);
+  background: rgb(var(--surface-rgb) / 0.96);
   border-radius: var(--r-lg);
   padding: var(--s5);
   display: flex;
@@ -478,7 +489,7 @@ button:disabled {
   gap: var(--s4);
   padding: var(--s4);
   border-radius: var(--r-md);
-  background: rgba(28, 43, 48, 0.92);
+  background: rgb(var(--surface-rgb) / 0.92);
 }
 
 .calib-title {
@@ -490,7 +501,7 @@ button:disabled {
   font-size: 140px;
   font-weight: 800;
   color: var(--primary);
-  text-shadow: 0 6px 40px rgba(255, 112, 75, 0.5);
+  text-shadow: 0 6px 40px rgb(var(--primary-rgb) / 0.5);
 }
 
 .spinner {
@@ -604,7 +615,7 @@ button:disabled {
 
 .install-card.highlight {
   box-shadow: inset 0 0 0 2px var(--primary);
-  background: linear-gradient(135deg, rgba(255, 112, 75, 0.14), var(--surface) 60%);
+  background: linear-gradient(135deg, rgb(var(--primary-rgb) / 0.14), var(--surface) 60%);
 }
 
 .install-card.done {
@@ -665,11 +676,11 @@ button:disabled {
 
 .btn-danger {
   background: var(--error);
-  color: #1b0f0b;
+  color: var(--on-primary);
 }
 
 .muted-card {
-  background: rgba(28, 43, 48, 0.55);
+  background: rgb(var(--surface-rgb) / 0.55);
 }
 
 /* Hero der Startseite */
@@ -679,8 +690,8 @@ button:disabled {
   border-radius: var(--r-lg);
   overflow: hidden;
   background:
-    radial-gradient(80% 70% at 75% 55%, rgba(71, 212, 208, 0.16), transparent 70%),
-    linear-gradient(160deg, #1f3a40, #121d20 70%);
+    radial-gradient(80% 70% at 75% 55%, rgb(var(--primary-rgb) / 0.16), transparent 70%),
+    linear-gradient(160deg, var(--surface-raised), var(--bg) 70%);
   border: 1px solid rgba(244, 242, 236, 0.06);
 }
 
@@ -720,7 +731,7 @@ button:disabled {
 }
 
 .hero-actions .btn-primary {
-  box-shadow: 0 8px 28px rgba(255, 112, 75, 0.35);
+  box-shadow: 0 8px 28px rgb(var(--primary-rgb) / 0.35);
 }
 
 .hero-actions .link-btn {
@@ -811,8 +822,8 @@ button:disabled {
 }
 
 .tile:first-child {
-  background: linear-gradient(160deg, rgba(255, 112, 75, 0.22), var(--surface));
-  border-color: rgba(255, 112, 75, 0.55);
+  background: linear-gradient(160deg, rgb(var(--primary-rgb) / 0.22), var(--surface));
+  border-color: rgb(var(--primary-rgb) / 0.55);
 }
 
 .tile-icon {
@@ -840,7 +851,7 @@ button:disabled {
 .bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff8a62, var(--primary));
+  background: linear-gradient(90deg, var(--primary-soft), var(--primary));
   transition: width 400ms ease;
 }
 
@@ -875,7 +886,7 @@ button:disabled {
 
 .week-day.done .week-dot {
   background: var(--primary);
-  color: #1b0f0b;
+  color: var(--on-primary);
 }
 
 .week-day.today {
@@ -912,7 +923,7 @@ button:disabled {
   width: 100%;
   min-height: 2px;
   border-radius: 4px 4px 0 0;
-  background: linear-gradient(180deg, var(--motion), rgba(71, 212, 208, 0.35));
+  background: linear-gradient(180deg, var(--motion), rgb(var(--primary-rgb) / 0.35));
 }
 
 .chips {
@@ -931,7 +942,7 @@ button:disabled {
 
 .chips button[aria-pressed="true"] {
   background: var(--motion);
-  color: #062a29;
+  color: var(--on-primary);
 }
 
 .workout-card h2 {
@@ -949,7 +960,7 @@ button:disabled {
   grid-template-columns: repeat(4, 1fr);
   align-items: end;
   padding: var(--s2) var(--s2) max(var(--s2), env(safe-area-inset-bottom));
-  background: rgba(16, 26, 29, 0.94);
+  background: rgb(var(--bg-rgb) / 0.94);
   backdrop-filter: blur(10px);
   border-top: 1px solid rgba(244, 242, 236, 0.08);
 }
@@ -978,11 +989,11 @@ button:disabled {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 40%, #26383d, #101a1d);
+  background: radial-gradient(circle at 50% 40%, var(--surface-raised), var(--bg));
   color: var(--text);
   box-shadow:
     0 0 0 3px var(--primary),
-    0 6px 24px rgba(255, 112, 75, 0.4);
+    0 6px 24px rgb(var(--primary-rgb) / 0.4);
 }
 
 @media (min-width: 700px) {
@@ -1007,7 +1018,7 @@ button:disabled {
   border: 1px solid #c4d9df26;
   border-left: 3px solid var(--motion);
   border-radius: var(--r-md);
-  background: linear-gradient(130deg, #102127f0, #0b151be6);
+  background: linear-gradient(130deg, rgb(var(--surface-rgb) / 0.94), rgb(var(--bg-rgb) / 0.9));
   box-shadow: 0 12px 25px #0005;
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1106,7 +1117,7 @@ button:disabled {
   align-items: center;
   border: 3px solid var(--motion);
   border-radius: 999px;
-  background: #0b151bd9;
+  background: rgb(var(--bg-rgb) / 0.85);
   box-shadow: 0 8px 20px #0006;
 }
 .guided-hud.compact .guided-big b {
@@ -1128,7 +1139,7 @@ button:disabled {
   margin: 0;
   padding: 3px 11px;
   border-radius: 999px;
-  background: #0b151b99;
+  background: rgb(var(--bg-rgb) / 0.6);
   white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
@@ -1267,7 +1278,7 @@ h1[tabindex="-1"]:focus {
   padding: 4px 12px 4px 4px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(16, 26, 29, 0.78);
+  background: rgb(var(--bg-rgb) / 0.78);
   backdrop-filter: blur(8px);
   color: var(--text);
   font: inherit;
@@ -1310,7 +1321,7 @@ h1[tabindex="-1"]:focus {
   z-index: 60;
   display: grid;
   place-items: center;
-  background: rgba(6, 12, 14, 0.72);
+  background: rgb(var(--bg-rgb) / 0.72);
   backdrop-filter: blur(6px);
   /* Titel und „Schließen“ frei von Statusleiste/Notch */
   /* + Luft: iOS zeichnet unter der Statusleiste einen Weichzeichner */
@@ -1322,7 +1333,7 @@ h1[tabindex="-1"]:focus {
   overflow: auto;
   padding: 0 16px 16px;
   border-radius: 24px;
-  background: rgba(28, 43, 48, 0.96);
+  background: rgb(var(--surface-rgb) / 0.96);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
@@ -1336,7 +1347,7 @@ h1[tabindex="-1"]:focus {
   gap: 12px;
   margin: 0 -16px;
   padding: 14px 16px 12px;
-  background: #1c2b30;
+  background: var(--surface);
 }
 .picker-head h2 {
   margin: 0;
@@ -1357,7 +1368,7 @@ h1[tabindex="-1"]:focus {
   padding: 6px 6px 8px;
   border-radius: 16px;
   border: 2px solid transparent;
-  background: rgba(16, 26, 29, 0.85);
+  background: rgb(var(--bg-rgb) / 0.85);
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -1365,7 +1376,7 @@ h1[tabindex="-1"]:focus {
 }
 .picker-card[aria-pressed="true"] {
   border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary), 0 0 22px rgba(255, 112, 75, 0.25);
+  box-shadow: 0 0 0 1px var(--primary), 0 0 22px rgb(var(--primary-rgb) / 0.25);
 }
 .picker-card img,
 .picker-photo {
@@ -1438,8 +1449,8 @@ h1[tabindex="-1"]:focus {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(9, 16, 19, 0.94) 0%, rgba(9, 16, 19, 0.72) 38%, rgba(9, 16, 19, 0.18) 70%, rgba(9, 16, 19, 0.05) 100%),
-    linear-gradient(0deg, rgba(9, 16, 19, 0.9) 0%, rgba(9, 16, 19, 0) 34%);
+    linear-gradient(90deg, rgb(var(--bg-rgb) / 0.94) 0%, rgb(var(--bg-rgb) / 0.72) 38%, rgb(var(--bg-rgb) / 0.18) 70%, rgb(var(--bg-rgb) / 0.05) 100%),
+    linear-gradient(0deg, rgb(var(--bg-rgb) / 0.9) 0%, rgb(var(--bg-rgb) / 0) 34%);
 }
 .menu-top {
   display: flex;
@@ -1458,7 +1469,7 @@ h1[tabindex="-1"]:focus {
   padding: 4px 14px 4px 4px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(12, 20, 23, 0.6);
+  background: rgb(var(--bg-rgb) / 0.6);
   backdrop-filter: blur(10px);
   color: var(--text);
   font: inherit;
@@ -1518,12 +1529,12 @@ h1[tabindex="-1"]:focus {
   font-size: 20px;
   padding: 16px 34px;
   border-radius: 999px;
-  box-shadow: 0 0 0 1px rgba(255, 160, 120, 0.4), 0 12px 34px rgba(255, 112, 75, 0.45);
+  box-shadow: 0 0 0 1px rgb(var(--primary-rgb) / 0.4), 0 12px 34px rgb(var(--primary-rgb) / 0.45);
 }
 .menu-start:hover,
 .menu-start:focus-visible {
   transform: translateY(-1px);
-  box-shadow: 0 0 0 2px #fff, 0 14px 40px rgba(255, 112, 75, 0.6);
+  box-shadow: 0 0 0 2px #fff, 0 14px 40px rgb(var(--primary-rgb) / 0.6);
 }
 .menu-figure {
   position: absolute;
@@ -1553,9 +1564,9 @@ h1[tabindex="-1"]:focus {
   height: 46px;
   transform: translateX(-50%);
   border-radius: 50%;
-  border: 3px solid rgba(255, 112, 75, 0.85);
-  box-shadow: 0 0 24px rgba(255, 112, 75, 0.55), inset 0 0 24px rgba(71, 212, 208, 0.35);
-  background: radial-gradient(ellipse at center, rgba(71, 212, 208, 0.28), rgba(10, 20, 24, 0) 70%);
+  border: 3px solid rgb(var(--primary-rgb) / 0.85);
+  box-shadow: 0 0 24px rgb(var(--primary-rgb) / 0.55), inset 0 0 24px rgb(var(--primary-rgb) / 0.35);
+  background: radial-gradient(ellipse at center, rgb(var(--primary-rgb) / 0.28), rgb(var(--bg-rgb) / 0) 70%);
 }
 @keyframes menu-breathe {
   0%, 100% { transform: scale(1); }
@@ -1579,7 +1590,7 @@ h1[tabindex="-1"]:focus {
   padding: 20px;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(160deg, rgba(38, 56, 61, 0.95), rgba(22, 34, 38, 0.95));
+  background: linear-gradient(160deg, rgb(var(--raised-rgb) / 0.95), rgb(var(--surface-rgb) / 0.95));
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -1590,7 +1601,7 @@ button.menu-tile:hover,
 button.menu-tile:focus-visible {
   transform: translateY(-3px);
   border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary), 0 14px 34px rgba(255, 112, 75, 0.22);
+  box-shadow: 0 0 0 1px var(--primary), 0 14px 34px rgb(var(--primary-rgb) / 0.22);
   outline: none;
 }
 .menu-tile .menu-icon {
@@ -1614,8 +1625,8 @@ button.menu-tile:focus-visible {
   align-items: center;
   flex-wrap: wrap;
   min-height: 0;
-  background: linear-gradient(120deg, rgba(20, 64, 66, 0.95), rgba(22, 34, 38, 0.95));
-  border-color: rgba(71, 212, 208, 0.25);
+  background: linear-gradient(120deg, rgb(var(--raised-rgb) / 0.95), rgb(var(--surface-rgb) / 0.95));
+  border-color: rgb(var(--primary-rgb) / 0.25);
 }
 .menu-tile.wide .menu-icon {
   color: var(--motion);

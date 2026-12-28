@@ -159,12 +159,12 @@ function Dial({ value: raw, onChange, min: MIN, label, what, scale }: DialProps 
       >
         <defs>
           <linearGradient id={`${uid}-arc`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#47d4d0" />
-            <stop offset="1" stopColor="#2fa8c8" />
+            <stop offset="0" stopColor="var(--primary-soft)" />
+            <stop offset="1" stopColor="var(--primary)" />
           </linearGradient>
           <radialGradient id={`${uid}-face`} cx="50%" cy="40%" r="60%">
-            <stop offset="0" stopColor="#24393f" />
-            <stop offset="1" stopColor="#14232a" />
+            <stop offset="0" stopColor="var(--surface-raised)" />
+            <stop offset="1" stopColor="var(--bg)" />
           </radialGradient>
         </defs>
         {/* Zifferblatt */}
@@ -176,7 +176,7 @@ function Dial({ value: raw, onChange, min: MIN, label, what, scale }: DialProps 
           const [x1, y1] = point(s * DEG, major ? 88 : 90);
           const [x2, y2] = point(s * DEG, 94);
           const lit = s > 0 && s * DEG <= shown + 0.5;
-          return <line key={s} x1={x1} y1={y1} x2={x2} y2={y2} stroke={lit ? "#47d4d0" : "rgba(244,242,236,0.28)"} strokeWidth={major ? 2.2 : 1.2} strokeLinecap="round" />;
+          return <line key={s} x1={x1} y1={y1} x2={x2} y2={y2} stroke={lit ? "var(--primary)" : "rgba(244,242,236,0.28)"} strokeWidth={major ? 2.2 : 1.2} strokeLinecap="round" />;
         })}
         {/* Beschriftung wie auf einer Uhr */}
         {scale.labels.map(([s, t]) => {
@@ -191,7 +191,7 @@ function Dial({ value: raw, onChange, min: MIN, label, what, scale }: DialProps 
         <circle cx={C} cy={C} r={R} fill="none" stroke="rgba(244,242,236,0.1)" strokeWidth={12} />
         <path d={arc} fill="none" stroke={`url(#${uid}-arc)`} strokeWidth={12} strokeLinecap="round" />
         {/* Drehknopf */}
-        <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke="#47d4d0" strokeWidth={3} className="nx-dial-knob" />
+        <circle cx={kx} cy={ky} r={13} fill="#f4f2ec" stroke="var(--primary)" strokeWidth={3} className="nx-dial-knob" />
         {/* Wert in der Mitte */}
         <text x={C} y={C + 4} textAnchor="middle" className="nx-dial-value">
           {big}

@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ICONS, Icon, MainLayout } from "../components/common";
-import { actions, useApp } from "../store";
+import { actions, useApp, useTrainings } from "../store";
+import { LOOKS, ROOM_TONES, roomNumber, type Look } from "../render/theme";
+import { roomById } from "../render/rooms";
 import { VERSION_LABEL } from "../version";
 import { FlowSwitches } from "../components/TrainingSettings";
 import { LANGS, changeLang, currentLang, tr, trn } from "../i18n";
 
-type Section = "language" | "training" | "progress" | "camera" | "data";
+type Section = "language" | "look" | "training" | "progress" | "camera" | "data";
 
 const TITLES: Record<Section, string> = {
   language: tr("Sprache"),
+  look: tr("Optik"),
   training: tr("Training"),
   progress: tr("Fortschritt zurücksetzen"),
   camera: tr("Kamera & Erkennung"),
@@ -22,8 +25,8 @@ const TITLES: Record<Section, string> = {
 export function ProfileScreen() {
   const [section, setSection] = useState<Section | null>(null);
   const settings = useApp((s) => s.settings);
-  const history = useApp((s) => s.history);
-  const count = history.length;
+  const trainings = useTrainings();
+  const count = trainings.length;
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
   const headRef = useRef<HTMLHeadingElement>(null);
@@ -57,6 +60,7 @@ export function ProfileScreen() {
         )}
         {section === "progress" && <ProgressReset />}
         {section === "camera" && <CameraSection />}
+        {section === "look" && <LookSection />}
         {section === "data" && <DataSection />}
       </MainLayout>
     );
@@ -70,6 +74,7 @@ export function ProfileScreen() {
       )}
       <ul className="group-list" aria-label={tr("Einstellungen")}>
         <GroupRow icon={ICONS.globe} title={tr("Sprache")} value={LANGS.find((l) => l.id === currentLang())!.label} onClick={() => setSection("language")} />
+        <GroupRow icon={ICONS.palette} title={tr("Optik")} value={settings.look === "room" ? tr("Passend zum Raum") : LOOKS.find((l) => l.id === settings.look)!.label} onClick={() => setSection("look")} />
         <GroupRow
           icon={ICONS.settings}
           title={tr("Training")}
@@ -79,7 +84,7 @@ export function ProfileScreen() {
         <GroupRow
           icon={ICONS.restart}
           title={tr("Fortschritt zurücksetzen")}
-          value={count ? tr("{count} {x} · {points} Punkte", { count, x: trn(count, "Training", "Trainings"), points: history.reduce((t, e) => t + e.points, 0) }) : tr("Noch kein Training gespeichert")}
+          value={count ? tr("{count} {x} · {points} Punkte", { count, x: trn(count, "Training", "Trainings"), points: trainings.reduce((t, e) => t + e.points, 0) }) : tr("Noch kein Training gespeichert")}
           onClick={() => setSection("progress")}
         />
         <GroupRow
@@ -146,6 +151,48 @@ function LanguageSection() {
   );
 }
 
+/** Optik: Farbe der App (passend zum Raum oder fest), Raum hinter den Seiten, Vibrieren. */
+function LookSection() {
+  const settings = useApp((s) => s.settings);
+  const room = ROOM_TONES[roomNumber(settings)]!;
+  const pick = (look: Look) => actions.updateSettings({ look });
+  return (
+    <>
+      <Block title={tr("Farbe")}>
+        <div role="group" aria-label={tr("Farbe")} className="look-colors">
+          <button className="look-room" aria-pressed={settings.look === "room"} onClick={() => pick("room")}>
+            <i style={{ background: room.accent }} aria-hidden="true" />
+            <span>
+              <b>{tr("Passend zum Raum")}</b>
+              <small>{settings.arenaRoom === "lebombo" ? "Lebombo" : roomById(settings.room).name}</small>
+            </span>
+            {settings.look === "room" && <Icon d={ICONS.check} size={20} />}
+          </button>
+          {LOOKS.map((l) => (
+            <button key={l.id} className="look-color" aria-pressed={settings.look === l.id} onClick={() => pick(l.id)}>
+              <i style={{ background: l.accent }} aria-hidden="true" />
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </Block>
+      <section className="card training-settings">
+        <div className="nx-auto-switches">
+          <label className="nx-switch">
+            <input type="checkbox" checked={settings.roomBackdrop} onChange={(ev) => actions.updateSettings({ roomBackdrop: ev.target.checked })} />
+            <span>{tr("Raum im Hintergrund")}</span>
+          </label>
+          <label className="nx-switch">
+            <input type="checkbox" checked={settings.haptics} onChange={(ev) => actions.updateSettings({ haptics: ev.target.checked })} />
+            <span>{tr("Vibrieren")}</span>
+          </label>
+        </div>
+        <p className="muted small">{tr("Knöpfe sind beim Tippen zu spüren, auf Android auch die Signale im Training.")}</p>
+      </section>
+    </>
+  );
+}
+
 function CameraSection() {
   const settings = useApp((s) => s.settings);
   return (
@@ -159,11 +206,11 @@ function CameraSection() {
 }
 
 /** Datum der letzten inhaltlichen Änderung an den Datenschutz-Angaben. */
-const PRIVACY_DATE = new Date(2026, 11, 27);
+const PRIVACY_DATE = new Date(2026, 11, 28);
 
 /** Datenschutz: was die Kamera sieht, was auf dem Gerät liegt, was übertragen wird und wie man löscht. */
 function DataSection() {
-  const count = useApp((s) => s.history.length);
+  const count = useTrainings().length;
   const historySaveFailed = useApp((s) => s.historySaveFailed);
   const settingsSaveFailed = useApp((s) => s.settingsSaveFailed);
   return (
@@ -176,7 +223,7 @@ function DataSection() {
       <Block title={tr("Was gespeichert wird")}>
         <p>{tr("Nur auf diesem Gerät, nichts davon wird hochgeladen:")}</p>
         <ul className="privacy-list">
-          <li>{tr("Trainingsverlauf: Datum, Wiederholungen, Punkte und Bewertung – {count} {x}, höchstens die letzten 1000", { count, x: trn(count, "Training", "Trainings") })}</li>
+          <li>{tr("Trainingsverlauf: Name, Datum, Dauer, Sätze, Wiederholungen, Punkte und Bewertung – {count} {x}, höchstens die letzten 1000", { count, x: trn(count, "Training", "Trainings") })}</li>
           <li>{tr("Dein Programm mit deinen Antworten, zum Beispiel Ziel und Beschwerden")}</li>
           <li>{tr("Selbst gebaute und angefangene Trainings")}</li>
           <li>{tr("Sprache und Einstellungen")}</li>
@@ -210,7 +257,7 @@ function DataSection() {
 
 /** Fortschritt auf null: Trainings, Punkte, Serie und Challenge. Programm und eigenes Training bleiben. */
 function ProgressReset() {
-  const count = useApp((s) => s.history.length);
+  const count = useTrainings().length;
   const [confirm, setConfirm] = useState(false);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const dataRef = useRef<HTMLParagraphElement>(null);

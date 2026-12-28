@@ -114,7 +114,7 @@ for (const L of LANGS) {
       await look("Fortschritt");
       await nav("Profil");
       await look("Profil");
-      for (const k of ["Sprache", "Training", "Fortschritt zurücksetzen", "Kamera & Erkennung", "Daten & Datenschutz"]) {
+      for (const k of ["Sprache", "Optik", "Training", "Fortschritt zurücksetzen", "Kamera & Erkennung", "Daten & Datenschutz"]) {
         await page.locator(".group-list").getByRole("button", { name: t(k) }).first().click();
         await look(`Profil: ${k}`);
         await press("Zurück zum Profil");

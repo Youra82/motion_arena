@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ICONS, Icon, trainerPhoto } from "../components/common";
+import { buzz } from "../haptics";
 import { actions, useApp } from "../store";
 import { exerciseById } from "../program/catalog";
 import { programView } from "../program/view";
@@ -106,6 +107,7 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
   const setNo = step.setsDone + 1;
   const beep = (kind: "tick" | "start") => {
     if (useApp.getState().settings.beeps) signal(kind);
+    buzz(kind);
   };
 
   // „wait“ = Countdown/Pause, „manual“ = Hand-Betrieb

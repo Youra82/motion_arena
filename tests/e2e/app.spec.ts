@@ -84,10 +84,20 @@ test("Navigation: Fortschritt und Profil; Einstellungen bleiben nach Neuladen er
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   await nav.getByRole("button", { name: "Fortschritt" }).click();
   await expect(page.getByRole("heading", { name: "Fortschritt" })).toBeVisible();
-  await expect(page.getByText("Noch keine Trainings gespeichert")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hier wächst deine Serie" })).toBeVisible();
+  // mit einem abgeschlossenen Training: Wochenring und Zahlen
+  await page.evaluate(() => {
+    const now = new Date().toISOString();
+    localStorage.setItem("motion-arena.diary.v1", JSON.stringify([{ id: "t1", startedAt: now, date: now, title: "Mein Training", minutes: 24, sets: 6, reps: 60 }]));
+  });
+  await page.reload();
+  await nav.getByRole("button", { name: "Fortschritt" }).click();
+  await expect(page.getByRole("img", { name: "1 von 3 Tagen diese Woche" })).toBeVisible();
+  await expect(page.getByLabel("Kennzahlen").getByText("24")).toBeVisible();
   // Verlauf ist ein Untermenü; die Leiste führt zurück zum Menü
   await page.getByRole("button", { name: /^Alle Trainings/ }).click();
   await expect(page.getByRole("heading", { name: "Alle Trainings", level: 1 })).toBeFocused();
+  await expect(page.getByText("Mein Training")).toBeVisible();
   await nav.getByRole("button", { name: "Fortschritt" }).click();
   await expect(page.getByRole("heading", { name: "Fortschritt", level: 1 })).toBeVisible();
   await openProfileGroup(page, "Kamera & Erkennung");
@@ -104,6 +114,7 @@ test("Profil: Fortschritt zurücksetzen löscht den Verlauf erst nach Rückfrage
   await page.addInitScript(() => {
     if (localStorage.getItem("motion-arena.history.v1")) return;
     localStorage.setItem("motion-arena.history.v1", JSON.stringify([{ id: "a", date: new Date().toISOString(), exerciseId: "squat", reps: 10, targetReps: 10, points: 900, bestCombo: 3, activeSeconds: 40, averageScore: 80, components: {} }]));
+    localStorage.setItem("motion-arena.diary.v1", JSON.stringify([{ id: "t1", startedAt: new Date().toISOString(), date: new Date().toISOString(), title: "Mein Training", minutes: 24, sets: 6, reps: 60 }]));
     localStorage.setItem("motion-arena.program.v1", JSON.stringify({ answers: { goal: "kraft", level: "neu", days: 3, minutes: 20, focus: ["beine"], pain: "keine" }, done: 2, level: 6, startedAt: new Date().toISOString() }));
   });
   await page.goto("/");
@@ -114,5 +125,5 @@ test("Profil: Fortschritt zurücksetzen löscht den Verlauf erst nach Rückfrage
   await go.click();
   await page.getByRole("button", { name: "Ja, endgültig zurücksetzen" }).click();
   await expect(page.getByText("Dein Fortschritt steht auf null.")).toBeVisible();
-  expect(await page.evaluate(() => [localStorage.getItem("motion-arena.history.v1"), JSON.parse(localStorage.getItem("motion-arena.program.v1")!).done])).toEqual([null, 2]);
+  expect(await page.evaluate(() => [localStorage.getItem("motion-arena.history.v1"), localStorage.getItem("motion-arena.diary.v1"), JSON.parse(localStorage.getItem("motion-arena.program.v1")!).done])).toEqual([null, null, 2]);
 });

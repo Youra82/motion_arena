@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { useMemo } from "react";
+import { allTrainings, diaryEntry, type DiaryEntry, type Training } from "./program/diary";
 import type { TrackingQuality } from "@motion-arena/shared";
 import type { Calibration, CalibrationProgress } from "@motion-arena/pose-engine";
 import {
@@ -17,10 +19,12 @@ import {
   DEFAULT_SETTINGS,
   clearAll,
   loadCustom,
+  loadDiary,
   loadHistory,
   loadProgram,
   loadSettings,
   saveCustom,
+  saveDiary,
   saveHistory,
   saveProgram,
   loadWorkout,
@@ -66,6 +70,8 @@ export interface WorkoutRun {
   programIndex?: number;
   /** Fortschritt wurde schon gezählt (verhindert doppeltes Zählen). */
   counted: boolean;
+  /** Beginn (ISO) – Kamera-Kniebeugen ab hier gehören zu diesem Training. */
+  startedAt?: string;
 }
 export type Source = "camera" | "demo";
 
@@ -155,6 +161,8 @@ export interface AppState {
   motionEpoch: number;
   /** Gespeicherte Trainings (nur echte Kamera-Trainings, keine Demo). */
   history: TrainingEntry[];
+  /** Trainingstagebuch: jedes abgeschlossene Training (geführt oder mit Kamera). */
+  diary: DiaryEntry[];
   /** Letztes Speichern des Verlaufs ist fehlgeschlagen (Speicher voll/gesperrt) – Profil zeigt das an. */
   historySaveFailed: boolean;
   /** Letztes Speichern der Einstellungen ist fehlgeschlagen. */
@@ -213,6 +221,7 @@ export const useApp = create<AppState>(() => ({
   runId: 0,
   motionEpoch: 0,
   history: loadHistory(),
+  diary: loadDiary(),
   historySaveFailed: false,
   settingsSaveFailed: false,
   settings: initialSettings,
@@ -227,6 +236,13 @@ export const useApp = create<AppState>(() => ({
   navSeq: 0,
 }));
 
+/** Alle gezählten Trainings (Trainingstagebuch und einzelne Kamera-Kniebeugen), ältestes zuerst. */
+export function useTrainings(): Training[] {
+  const history = useApp((s) => s.history);
+  const diary = useApp((s) => s.diary);
+  return useMemo(() => allTrainings(history, diary), [history, diary]);
+}
+
 // Training (Stand je Schritt) laufend sichern – „Fortsetzen“ klappt auch nach dem Schließen der App
 useApp.subscribe((s, prev) => {
   if (s.workout !== prev.workout && s.workout) saveWorkout(s.workout);
@@ -239,23 +255,28 @@ const toRun = (origin: WorkoutRun["origin"], title: string, steps: Step[], progr
   index: 0,
   programIndex,
   counted: false,
+  startedAt: new Date().toISOString(),
 });
 
-/** Nach einem erledigten/übersprungenen Satz: weiter zum nächsten offenen Schritt, am Ende Programmfortschritt zählen. */
-function advance(run: WorkoutRun, program: StoredProgram | null): { workout: WorkoutRun; program: StoredProgram | null } {
+/** Nach einem erledigten/übersprungenen Satz: weiter zum nächsten offenen Schritt; am Ende ins Trainingstagebuch und Programmfortschritt zählen. */
+function advance(run: WorkoutRun, s: AppState): Partial<AppState> & { workout: WorkoutRun } {
+  const { program } = s;
   let index = run.index;
   while (index < run.steps.length && (run.steps[index]!.skipped || run.steps[index]!.setsDone >= run.steps[index]!.sets)) index++;
   const next = { ...run, index };
-  if (index < run.steps.length || run.counted) return { workout: next, program };
+  if (index < run.steps.length || run.counted) return { workout: next };
   next.counted = true;
   // Nur zählen, wenn mindestens ein Satz wirklich gemacht wurde (alles übersprungen = keine Einheit)
-  const didSomething = run.steps.some((s) => s.setsDone > 0);
-  if (run.origin === "program" && program && didSomething && run.programIndex === program.done) {
+  const entry = diaryEntry(run, new Date(), s.settings.restSeconds);
+  if (!entry) return { workout: next };
+  const saved = saveDiary([...s.diary, entry]);
+  const diary = { diary: saved.entries, historySaveFailed: !saved.ok };
+  if (run.origin === "program" && program && run.programIndex === program.done) {
     const p = { ...program, done: program.done + 1 };
     saveProgram(p);
-    return { workout: next, program: p };
+    return { workout: next, program: p, ...diary };
   }
-  return { workout: next, program };
+  return { workout: next, ...diary };
 }
 
 let feedbackId = 0;
@@ -437,7 +458,7 @@ export const actions = {
       const run = s.workout;
       if (!run || run.index >= run.steps.length) return {};
       const steps = run.steps.map((st, i) => (i === run.index ? { ...st, setsDone: Math.min(st.sets, st.setsDone + 1) } : st));
-      const next = advance({ ...run, steps }, s.program);
+      const next = advance({ ...run, steps }, s);
       // automatischer Ablauf: danach Pause, dann geht es von selbst weiter
       const more = next.workout.index < next.workout.steps.length;
       return { ...next, restUntil: s.settings.autoFlow && more ? Date.now() + s.settings.restSeconds * 1000 : null };
@@ -449,7 +470,7 @@ export const actions = {
       const run = s.workout;
       if (!run || run.index >= run.steps.length) return {};
       const steps = run.steps.map((st, i) => (i === run.index ? { ...st, skipped: true } : st));
-      return { ...advance({ ...run, steps }, s.program), restUntil: null };
+      return { ...advance({ ...run, steps }, s), restUntil: null };
     });
   },
   /**
@@ -495,7 +516,7 @@ export const actions = {
     unlockAudio();
     const w = useApp.getState().workout;
     if (!w) return;
-    const fresh: WorkoutRun = { ...w, steps: w.steps.map((s) => ({ ...s, setsDone: 0, skipped: false })), index: 0, counted: false };
+    const fresh: WorkoutRun = { ...w, steps: w.steps.map((s) => ({ ...s, setsDone: 0, skipped: false })), index: 0, counted: false, startedAt: new Date().toISOString() };
     useApp.setState({ workout: fresh, screen: "workout", error: null, engineStatus: "idle" });
   },
   /** Training verlassen: bleibt gespeichert (Startseite bietet „Fortsetzen“ und „Neu starten“). */
@@ -505,7 +526,7 @@ export const actions = {
   /** Verlauf löschen; false, wenn der Speicher das Löschen verweigert (Verlauf bleibt dann sichtbar). */
   clearHistory(): boolean {
     if (!clearAll()) return false;
-    useApp.setState({ history: [], historySaveFailed: false });
+    useApp.setState({ history: [], diary: [], historySaveFailed: false });
     return true;
   },
 };

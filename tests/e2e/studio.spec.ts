@@ -37,8 +37,8 @@ test("Profil: Training (nur zwei Schalter), Fortschritt zurücksetzen, Kamera un
   await page.goto("/");
   await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
   const list = page.getByRole("list", { name: "Einstellungen" });
-  for (const t of [/^Sprache/, /^Training/, /^Fortschritt zurücksetzen/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
-  await expect(list.getByRole("button")).toHaveCount(5);
+  for (const t of [/^Sprache/, /^Optik/, /^Training/, /^Fortschritt zurücksetzen/, /^Kamera & Erkennung/, /^Daten & Datenschutz/]) await expect(list.getByRole("button", { name: t })).toBeVisible();
+  await expect(list.getByRole("button")).toHaveCount(6);
   await list.getByRole("button", { name: /^Training/ }).click();
   await expect(page.getByRole("heading", { name: "Training", level: 1, exact: true })).toBeFocused();
   await expect(page.getByRole("checkbox")).toHaveCount(2);
@@ -47,4 +47,25 @@ test("Profil: Training (nur zwei Schalter), Fortschritt zurücksetzen, Kamera un
   await expect(page.getByRole("slider")).toHaveCount(0); // Pause stellt man im Training und beim Selbstbauen ein
   await page.getByRole("button", { name: "Zurück zum Profil" }).click();
   await expect(list.getByRole("button", { name: /Signaltöne aus/ })).toBeVisible();
+});
+
+test("Profil: Optik – Farbe passend zum Raum oder fest, Raum im Hintergrund, Vibrieren", async ({ page }) => {
+  const color = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary").trim());
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("motion-arena.settings.v1")) localStorage.setItem("motion-arena.settings.v1", JSON.stringify({ room: "forest-trail", arenaRoom: "loft" }));
+  });
+  await page.goto("/");
+  await expect.poll(color).toBe("rgb(180 217 95)");
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Profil" }).click();
+  await expect(page.locator(".room-bg img")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Optik/ }).click();
+  await expect(page.getByRole("button", { name: /Passend zum Raum/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Blau" }).click();
+  await expect.poll(color).toBe("rgb(110 180 255)"); // blendet weich über
+  await page.getByText("Raum im Hintergrund").click();
+  await expect(page.locator(".room-bg")).toHaveCount(0);
+  await page.getByText("Vibrieren").click();
+  await page.reload();
+  await expect.poll(color).toBe("rgb(110 180 255)");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("motion-arena.settings.v1")!))).toMatchObject({ look: "blau", roomBackdrop: false, haptics: false });
 });

@@ -168,7 +168,7 @@
 }
 .group-row:focus-visible,
 .group-row:hover {
-  background: rgba(71, 212, 208, 0.06);
+  background: rgb(var(--primary-rgb) / 0.06);
 }
 .group-icon {
   flex: none;
@@ -178,8 +178,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(71, 212, 208, 0.14);
-  color: #7fe6e2;
+  background: rgb(var(--primary-rgb) / 0.14);
+  color: var(--primary-soft);
 }
 .group-text {
   flex: 1;
@@ -203,7 +203,7 @@
 }
 .lang-check {
   flex: none;
-  color: var(--teal, #47d4d0);
+  color: var(--primary);
 }
 .profile-version {
   margin-top: var(--s4);
@@ -227,8 +227,8 @@
   width: 100%;
   min-height: 52px;
   margin: var(--s2) 0 var(--s4);
-  border: 1.5px dashed #2e5d67;
-  background: rgba(28, 43, 48, 0.4);
+  border: 1.5px dashed var(--line);
+  background: rgb(var(--surface-rgb) / 0.4);
   font-weight: 700;
 }
 .add-ex-btn span {
@@ -286,7 +286,7 @@
   flex-direction: column;
   padding: 0;
   overflow: hidden;
-  border: 1.5px solid #2e5d67;
+  border: 1.5px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
   text-align: center;
@@ -298,7 +298,7 @@
   aspect-ratio: 6 / 5;
   padding: 4px 4px 0;
   box-sizing: border-box;
-  background: radial-gradient(75% 75% at 50% 48%, #4a7f88 0%, #2c525b 60%, #203c44 100%);
+  background: radial-gradient(75% 75% at 50% 48%, var(--tile-1) 0%, var(--tile-2) 60%, var(--tile-3) 100%);
 }
 .ex-tiles b {
   flex: 1;
@@ -320,7 +320,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--motion);
-  color: #062a29;
+  color: var(--on-primary);
   font-size: 14px;
   font-style: normal;
   font-weight: 800;
@@ -330,7 +330,7 @@
 .ex-tiles button[aria-pressed="true"] {
   border-color: var(--motion);
   background: var(--motion);
-  color: #062a29;
+  color: var(--on-primary);
 }
 .ex-tiles button:disabled {
   opacity: 0.45;

@@ -113,8 +113,8 @@ export function LevelDial({ value, names, onChange }: { value: number; names: st
         >
           <defs>
             <radialGradient id="nx-level-face" cx="50%" cy="40%" r="60%">
-              <stop offset="0" stopColor="#24393f" />
-              <stop offset="1" stopColor="#14232a" />
+              <stop offset="0" stopColor="var(--surface-raised)" />
+              <stop offset="1" stopColor="var(--bg)" />
             </radialGradient>
           </defs>
           <circle cx={C} cy={C} r={96} fill="url(#nx-level-face)" stroke="rgba(244,242,236,0.12)" />

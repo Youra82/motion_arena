@@ -63,7 +63,7 @@ oder <a href="https://youra82.github.io/motion_arena/?install=1"><b>youra82.gith
 | **Bewertung** | Schematische Punkte 0–100 aus Tiefe, Kontrolle, Links/Rechts-Symmetrie und (nur seitlich) Haltung, jeweils mit Hinweis „geschätzt“ |
 | **Spiel** | Punkte, Combo-Bonus bis +50 %, Ziel 5/10/15/20 Wiederholungen, Countdown, Pause, Ergebnisseite |
 | **3D-Arena** | 20 Raummotive plus Lebombo, animierter Kniebeugen-Trainer, leuchtendes Hologramm mit Nachbildern, Präzisionsring und Trainingsanzeige. Standard für neue Einstellungen und Demo. |
-| **Startseite & Fortschritt** | Startseite im Kinetic-Studio-Stil mit Versionsnummer, Bewegungspräzision des letzten Trainings, Wochenplan mit Wochenziel, 30-Tage-Challenge, Serie, Verlauf der letzten 14 Tage. Nur echte Kamera-Trainings zählen; gespeichert nur auf dem Gerät (höchstens 1000 Einträge) |
+| **Startseite & Fortschritt** | Startseite im Kinetic-Studio-Stil mit Versionsnummer, großer Wochenring mit Wochenziel, Trainings, Minuten, Wochen-Serie, 30-Tage-Challenge und Verlauf der letzten 14 Tage. Jedes abgeschlossene Training zählt, geführt oder mit Kamera; gespeichert nur auf dem Gerät (höchstens 1000 Einträge) |
 | **10 Ansichten** | Echtbild, grüne Silhouette, geteilte Hybridansicht aus freigestelltem Kamerabild und Hologramm, Skelett, Gittermodell, Hologramm, Avatar, Muskelansicht (geschätzte Beanspruchung), Bewegungszonen (Bewegungsintensität), Bewegungsspur. Die geriggte 3D-Figur folgt den erkannten Körperpunkten. |
 | **Avatare & Räume** | 20 Trainingsräume (Core Studio … Sunrise Deck) als fotografische Kulisse der Arena – Figuren stehen je Raum auf dem Boden (Standhöhe je Raumbild, bei Bedarf Plattform). Als 3D-Figur animiert ist Trainer Lukas (CC0-Modell, ausstaffiert); die 15 Avatare (Lukas … Echo) erscheinen als Porträtkarten. Quellen und Lizenzen: [docs/ASSETS.md](docs/ASSETS.md) |
 | **Signaturen** | Präzisionsring am Boden (zeigt die Beugetiefe, leuchtet bei gezählter Wiederholung), Bewegungsspur mit Nachbildern |
@@ -557,7 +557,7 @@ motion_arena/
 - Kamerabilder werden **im Browser auf dem Gerät** verarbeitet und nicht gespeichert. Nichts davon verlässt
   das Gerät (Browsertest mit Netzwerkmitschnitt).
   Das Mikrofon wird nie angefordert.
-- **Trainingsverlauf, Programm (mit den Antworten auf die Planungsfragen, auch zu Beschwerden), eigene und angefangene
+- **Trainingsverlauf (Name, Datum, Dauer, Sätze, Wiederholungen, Punkte, Bewertung), Programm (mit den Antworten auf die Planungsfragen, auch zu Beschwerden), eigene und angefangene
   Trainings, Sprache und Einstellungen** liegen nur im Speicher des Browsers (localStorage) und werden nie gesendet.
   Verlauf im Profil löschbar, Programm durch Wischen, alles zusammen über die Website-Daten des Browsers.
 - Modelle und WASM werden vom eigenen Server ausgeliefert, nicht von einem CDN. Auf GitHub Pages liefert GitHub
