@@ -6,7 +6,7 @@ import os
 R = os.path.join(os.path.dirname(__file__), "../../apps/mobile-web/public/arena/renders/lukas")
 TAKT = {  # Übung: (Dauer s, davon Halten s)
     "half-squat": (3.0, 0.3), "glute-bridge": (5.0, 1.2), "single-leg-bridge": (4.2, 0.6), "side-plank": (4.5, 0),
-    "fire-hydrant": (3.4, 0.2), "v-up": (3.8, 0.2),
+    "fire-hydrant": (3.4, 0.2), "v-up": (3.8, 0.2), "greatest-stretch": (6.0, 1.0),
     "hollow-hold": (12, 8.5), "down-dog": (12, 7), "inchworm": (8, 0.3), "cat-cow": (5, 1.0),
     "heel-touch": (3.6, 0),  # Rundlauf: links und rechts
 }

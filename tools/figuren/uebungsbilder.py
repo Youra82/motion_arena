@@ -31,7 +31,7 @@ BILDER = {
     "fire-hydrant": [43], "standing-scale": [30], "superman": [28], "crunch": [0], "heel-touch": [25],
     "standing-crunch": [29], "hollow-hold": [52], "shoulder-tap": [40], "close-pushup": [4], "wide-pushup": [28],
     "pike-pushup": [0], "inchworm": [22, 84], "butt-kicks": [20], "plank-jack": [40],
-    "shadow-boxing": [94], "cobra": [74], "child-pose": [150], "hip-flexor": [54], "greatest-stretch": [97],
+    "shadow-boxing": [94], "cobra": [74], "child-pose": [150], "hip-flexor": [54], "greatest-stretch": [71],
     "forward-fold": [110], "air-bike": [24], "reverse-crunch": [14], "flutter-kicks": [8], "scissor-legs": [8],
     "v-up": [54],
     # Yoga: Endhaltung
