@@ -89,8 +89,10 @@ function swSource(version: string, precache: string[]): string {
 const CACHE = "motion-arena-${version}";
 const PRECACHE = ${JSON.stringify(precache)};
 
+// Diese Version legt alles frisch ab: immer beim Server nachfragen ("no-cache"; unverändert = nur eine kurze Antwort).
+// GitHub Pages erlaubt sonst 10 Minuten alte Dateien aus dem HTTP-Zwischenspeicher – ein alter Clip bliebe dauerhaft hier.
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -124,7 +126,7 @@ self.addEventListener("fetch", (event) => {
   let stored;
   const response = caches.match(req, { ignoreVary: true }).then(async (hit) => {
     if (hit) return hit;
-    const res = await fetch(req);
+    const res = await fetch(req, { cache: "no-cache" });
     if (res.ok) {
       const copy = res.clone();
       stored = caches.open(CACHE).then((c) => c.put(req, copy));
