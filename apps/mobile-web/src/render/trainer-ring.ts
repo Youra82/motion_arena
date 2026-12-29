@@ -8,10 +8,10 @@ import type { ClipMeta } from "./trainer-clips";
 /** Mindestradius in Körperhöhen (Konzeptbild: Ring ≈ 0,57 × Körperhöhe breit). */
 export const RING_MIN = 0.28;
 
-/** Ringradius in Körperhöhen für eine Übung. */
-export function ringRadius(meta: Pick<ClipMeta, "standPx" | "ringPx">): number {
+/** Ringradius in Körperhöhen für eine Übung (`p` = 0: im Stand davor bzw. danach). */
+export function ringRadius(meta: Pick<ClipMeta, "standPx" | "ringPx">, p = 1): number {
   const own = meta.ringPx && meta.standPx > 0 ? meta.ringPx / meta.standPx : 0;
-  return Math.max(RING_MIN, own);
+  return RING_MIN + (Math.max(RING_MIN, own) - RING_MIN) * p;
 }
 
 /** Linie des Rings im Bild (Anteil des halben Bildes) – außen bleibt Platz für den Schein. */

@@ -8,14 +8,14 @@ import {
   type BodyLoadResult,
   type SquatEvent,
 } from "@motion-arena/motion-scoring";
-import { actions, showFeedback, useApp, type EngineError, type Source, type ViewMode } from "../store";
+import { actions, showFeedback, useApp, type EngineError, type GuidedView, type Source, type ViewMode } from "../store";
 import { drawFrame, type Viewport } from "../render/draw";
 import { ArenaRenderer } from "../arena/arena-renderer";
 import { trainedLoad } from "../program/muscles";
-import { sideAt } from "../program/sides";
+import { sideAt, sideMotion } from "../program/sides";
 import { GUIDE_CYCLE_MS, activeTimeMs, squatFlex } from "../arena/metrics";
 import { drawTrainerBeside } from "../render/trainer-beside";
-import { ClipClock, type TrainerClip } from "../render/trainer-clips";
+import { ClipClock, ClipFade, clipIdOf, wayClip, type TrainerClip } from "../render/trainer-clips";
 import { LEBOMBO, roomById } from "../render/rooms";
 import { hasLiveStage } from "../view-modes";
 import { avatarById } from "../render/avatars";
@@ -44,6 +44,9 @@ export class LiveEngine {
   private readonly bar = { w: 0, h: 0, at: -Infinity, top: 0 };
   private besideWarned = false;
   private clipClock = new ClipClock();
+  private clipFade = new ClipFade();
+  /** Bilder in Folge, seit der Raum fertig ist */
+  private steady = 0;
   private stream: MediaStream | null = null;
   private detector: PoseDetector | null = null;
   private demo: DemoSource | null = null;
@@ -397,8 +400,8 @@ export class LiveEngine {
       };
       // Geführte Übung: Trainer zeigt ihre Bildschleife im Takt des Satzes (zwischen den Anzeige-Takten weitergezählt)
       const g = state.liveMode === "guided" ? state.guidedView : null;
-      const ms = g?.ex ? this.clipClock.value(g.moveMs, g.moving, now) : 0;
-      const clip: TrainerClip | null = g?.ex ? { id: g.ex, ...sideAt(ms, g.side) } : null;
+      const clip = g ? this.trainerClip(g, now) : null;
+      if (!g) this.clipFade.reset();
       if (hasLiveStage(state.viewMode, state.settings.avatar)) {
         const session = useApp.getState().session;
         const drawn = this.arena.draw(ctx, {
@@ -410,7 +413,9 @@ export class LiveEngine {
           running: session.status === "running", precision: session.reps.at(-1)?.score.total ?? null,
         });
         // erstes fertiges Bild: Ladeanzeige weg, Training darf beginnen (danach bleibt es dabei)
-        if (!this.arena.preparing && !useApp.getState().stageReady) useApp.setState({ stageReady: true });
+        // (erst nach ein paar Bildern: das allererste hält am Handy kurz an, sonst liefe der Countdown schon ungesehen)
+        this.steady = this.arena.preparing ? 0 : this.steady + 1;
+        if (this.steady >= 4 && !useApp.getState().stageReady) useApp.setState({ stageReady: true });
         if (drawn) return;
       } else {
         this.arena.leave(this.canvas);
@@ -452,6 +457,20 @@ export class LiveEngine {
    * Oberkante der Knopfleiste in Bildpunkten der Zeichenfläche (alle 0,3 s gemessen). Es zählt die höchste Leiste seit der
    * letzten Größenänderung, damit der Trainer nicht springt, wenn Knöpfe dazukommen oder wegfallen.
    */
+  private trainerClip(g: GuidedView, now: number): TrainerClip | null {
+    const w = g.way;
+    if (w) {
+      const ms = this.clipClock.value(w.ms, w.moving, now, `${w.part}|${w.ex}`);
+      const clip: TrainerClip = w.part === "da" ? { id: w.ex, ms: 0 } : { id: wayClip(w.ex), ms, back: w.part === "auf", mirror: !!w.mirror };
+      return this.clipFade.apply(`${w.ex}|${w.mirror ? "m" : ""}${w.cut ? "x" : ""}`, { ...clip, next: g.ex ? [clipIdOf(g.ex)] : [] }, now);
+    }
+    if (!g.ex) return null;
+    const ms = this.clipClock.value(g.moveMs, g.moving, now, `satz|${g.ex}`);
+    const side = sideAt(g.even ? sideMotion(ms, g.even.total, g.even.cycle) : ms, g.side);
+    const key = `${g.ex}|${side.mirror ? "m" : ""}`;
+    return this.clipFade.apply(key, { id: g.ex, ...side, next: [wayClip(g.ex)] }, now, this.clipFade.on(g.ex));
+  }
+
   private clearBottom(now: number): number {
     const { width, height } = this.canvas;
     const b = this.bar;

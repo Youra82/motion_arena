@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { noteTrainerLeft } from "../render/beside-layout";
-import { SQUAT_CLIP, WIDEST_CLIP, WIDEST_SHARE, clipFile, clipIndex, type ClipMeta } from "../render/trainer-clips";
+import { SQUAT_CLIP, WIDEST_CLIP, WIDEST_SHARE, clipFile, clipIndex, groundAt, type ClipMeta } from "../render/trainer-clips";
 import { RING_LINE, ringImage, ringRadius } from "../render/trainer-ring";
 
 /** Ein Bildsatz (Kniebeuge oder eine Übung) mit eigener Tafel-Geometrie (Fußmitte im Ursprung). */
@@ -156,14 +156,16 @@ export class TrainerPhoto {
   }
 
   /** Übungs-Schleife zur Bewegungszeit `ms` zeigen (lädt sie beim ersten Mal); false, solange die Bilder fehlen. */
-  updateClip(clip: string, ms: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light?: THREE.Color, flip = false, leftBound?: number): boolean {
+  updateClip(clip: string, ms: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light?: THREE.Color, flip = false, leftBound?: number, back = false): boolean {
     const set = this.set(clip);
     if (!TrainerPhoto.isReady(set)) return false;
-    this.show(set, clipIndex(set.meta, ms), ground, standHeight, camera, light, flip, leftBound);
+    this.show(set, clipIndex(set.meta, ms, back), ground, standHeight, camera, light, flip, leftBound);
     return true;
   }
 
   private shown: ReadySet | null = null;
+  /** Bodenpunkt unter ihm (auf dem Weg wandert er vom Stand zur Übung) */
+  readonly ground = new THREE.Vector3();
 
   private show(set: ReadySet, index: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light: THREE.Color | undefined, flip: boolean, leftBound?: number): void {
     const material = this.mesh.material;
@@ -180,18 +182,26 @@ export class TrainerPhoto {
     const { size, standPx } = set.meta;
     const metres = standHeight / standPx;
     // flip: gespiegelt (um die Fußmitte), damit Trainer und Spieler in dieselbe Richtung schauen
-    this.mesh.scale.set(size[0] * metres * (flip ? -1 : 1), size[1] * metres, 1);
-    this.span = size[0] * metres * 0.9;
+    // Weg Stand → Ausgangslage: aufstellen wie die Übung selbst (deren Maße), damit er dabei nicht zur Seite rückt
+    const place = set.meta.place ?? set.meta;
+    const placeMetres = standHeight / place.standPx;
+    const side = flip ? -1 : 1;
+    this.mesh.scale.set(place.size[0] * placeMetres * side, place.size[1] * placeMetres, 1);
+    const under = groundAt(set.meta, index);
+    // Kontaktschatten: über die Körperlänge der Übung selbst (nicht über die Aufstellung samt Weg)
+    this.span = ringRadius(place, under.p) * standHeight * 2 * 0.9;
     this.mesh.position.copy(ground);
     // parallel zur Bildebene der Kamera stellen (nur um die Hochachse – die Figur bleibt aufrecht). Zur Kamera-*Position*
     // gedreht lag das von der Bildmitte abgewandte Tafelende tiefer im Raum, also höher im Bild: bei liegenden Übungen
     // hingen Füße bzw. Knie sichtbar über dem Boden.
     facePlane(this.mesh, camera);
-    this.keepInView(set.meta, camera, leftBound);
+    this.keepInView(place, camera, leftBound);
+    this.mesh.scale.set(size[0] * metres * side, size[1] * metres, 1);
     // Ring unter die Fußmitte (nach dem seitlichen Einpassen), knapp über dem Boden
-    const d = (ringRadius(set.meta) * standHeight * 2) / RING_LINE;
+    this.ground.copy(this.mesh.position).addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(this.mesh.quaternion), under.x * standHeight * side);
+    const d = (ringRadius(place, under.p) * standHeight * 2) / RING_LINE;
     this.ring.scale.set(d, 1, d);
-    this.ring.position.set(this.mesh.position.x, ground.y + 0.012, this.mesh.position.z);
+    this.ring.position.set(this.ground.x, ground.y + 0.012, this.ground.z);
     this.ring.visible = !!this.ring.material.map;
     material.color.set(0xffffff);
     material.opacity = this.fade;
@@ -221,7 +231,7 @@ export class TrainerPhoto {
    * der Übung (= meta.size) und der Leuchtring im Bild liegen. Gleiche Hülle für alle Bilder → kein Ruckeln.
    * `leftBound` = Bildschirm-x (−1…1), links davon steht der Spieler.
    */
-  private keepInView(meta: ClipMeta, camera: THREE.Camera, leftBound?: number): void {
+  private keepInView(meta: NonNullable<ClipMeta["place"]>, camera: THREE.Camera, leftBound?: number): void {
     const limit = 0.96;
     const m = this.mesh;
     const x0 = -meta.anchorX / meta.size[0];

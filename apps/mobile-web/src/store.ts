@@ -38,6 +38,7 @@ import {
 import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
 import { unlockAudio } from "./audio";
 import type { SideSwitch } from "./program/sides";
+import type { TrainerWay } from "./program/way";
 import { CUSTOM_MAX_STEPS, exerciseById } from "./program/catalog";
 
 /** Hauptbereiche (untere Navigation), Programm-Seiten, Live-Training und Ergebnis. */
@@ -100,7 +101,7 @@ export interface GuidedView {
   name: string;
   /** z. B. „Satz 1 von 2“ */
   set: string;
-  phase: "ready" | "work" | "rest" | "manual" | "paused";
+  phase: "ready" | "work" | "rest" | "manual" | "paused" | "done";
   /** große Zahl (Sekunden oder Wiederholung), leer = keine Zahl */
   big: string;
   /** Einheit/Zusatz zur Zahl, z. B. „s“ oder „von 10“ */
@@ -114,8 +115,12 @@ export interface GuidedView {
   moveMs: number;
   /** Satz läuft gerade (Bewegungszeit zählt weiter) */
   moving: boolean;
+  /** Vor und nach dem Satz: Weg des Trainers zwischen Stand und Ausgangslage */
+  way?: TrainerWay;
   /** Einseitige Übung: wann der Trainer im Satz die andere Seite zeigt (gespiegelt) */
   side?: SideSwitch;
+  /** Zeitübung ohne Seitenwechsel: Satzdauer und Dauer einer Wiederholung (ms) – der Satz endet in der Ausgangslage */
+  even?: { total: number; cycle: number };
   /** Seitenwechsel: die Zahl zählt die Zeit zum Umstellen herunter */
   changing?: boolean;
 }

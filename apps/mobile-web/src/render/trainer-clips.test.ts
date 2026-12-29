@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ClipClock, clipFile, clipFolder, clipIndex, clipView } from "./trainer-clips";
+import { ClipClock, clipFile, clipFolder, clipIndex, clipView, ClipFade, wayClip } from "./trainer-clips";
 
 describe("Trainer-Bildschleifen", () => {
   it("Pfade: Kniebeuge wie bisher, Übungen im eigenen Ordner", () => {
@@ -34,9 +34,9 @@ describe("Trainer-Bildschleifen", () => {
   });
 
   it("Kniebeuge und halbe Kniebeuge laufen als Video-Schleife (keine Einzelbilder je Tiefe mehr)", () => {
-    expect(clipView({ id: "squat", ms: 1500 })).toEqual({ kind: "clip", id: "squat-video", ms: 1500 });
-    expect(clipView({ id: "half-squat", ms: 0 })).toEqual({ kind: "clip", id: "half-squat", ms: 0 });
-    expect(clipView({ id: "plank", ms: 10 })).toEqual({ kind: "clip", id: "plank", ms: 10 });
+    expect(clipView({ id: "squat", ms: 1500 })).toEqual({ kind: "clip", id: "squat-video", ms: 1500, back: false });
+    expect(clipView({ id: "half-squat", ms: 0 })).toEqual({ kind: "clip", id: "half-squat", ms: 0, back: false });
+    expect(clipView({ id: "plank", ms: 10 })).toEqual({ kind: "clip", id: "plank", ms: 10, back: false });
   });
 
   it("Uhr läuft im Satz gleichmäßig weiter, auch wenn Messwerte ausbleiben; springt nur bei großer Abweichung", () => {
@@ -57,5 +57,33 @@ describe("Trainer-Bildschleifen", () => {
     // neuer Satz (Bewegungszeit wieder bei 0): springt sofort mit
     expect(c.value(0, true, 3200)).toBe(0);
     expect(c.value(0, true, 3300)).toBe(100);
+  });
+});
+
+describe("Weg Stand → Ausgangslage", () => {
+  const meta = { frames: Array.from({ length: 11 }, (_, i) => i), mode: "once" as const, cycle: 2 };
+
+  it("läuft einmal durch und bleibt am Ende stehen, rückwärts = aufstehen", () => {
+    expect([0, 1000, 2000, 9000].map((ms) => clipIndex(meta, ms))).toEqual([0, 5, 10, 10]);
+    expect([0, 1000, 2000, 9000].map((ms) => clipIndex(meta, ms, true))).toEqual([10, 5, 0, 0]);
+  });
+
+  it("liegt je Übung in einem eigenen Ordner; der Raupengang beginnt schon in der Standhaltung", () => {
+    expect(wayClip("crunch")).toBe("auf/crunch");
+    expect(wayClip("squat")).toBe("auf/squat-video");
+    expect(wayClip("inchworm")).toBe("inchworm");
+  });
+
+  it("blendet beim Wechsel an eine andere Stelle um, statt zu springen", () => {
+    const f = new ClipFade();
+    const a = { id: "crunch", ms: 0 }, b = { id: "pushup", ms: 0 };
+    expect(f.apply("crunch|", a, 0).fade).toBeUndefined();
+    expect(f.apply("pushup|", b, 1000)).toMatchObject({ id: "crunch", fade: 1 });
+    expect(f.apply("pushup|", b, 1100).fade).toBeCloseTo(0.5);
+    expect(f.apply("pushup|", b, 1200)).toMatchObject({ id: "pushup", fade: 0 });
+    expect(f.apply("pushup|", b, 1300).fade).toBeCloseTo(0.5);
+    expect(f.apply("pushup|", b, 1500).fade).toBeUndefined();
+    // Seitenwechsel im Satz blendet selbst – nicht doppelt
+    expect(f.apply("pushup|m", b, 2000, f.on("pushup")).fade).toBeUndefined();
   });
 });

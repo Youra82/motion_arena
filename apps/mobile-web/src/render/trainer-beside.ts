@@ -1,6 +1,6 @@
 import type { Fit, Viewport } from "./draw";
 import { besideHeight, noteTrainerLeft, trainerBackPx } from "./beside-layout";
-import { SQUAT_CLIP, WIDEST_CLIP, clipFile, clipFolder, clipIndex, clipView, type ClipMeta, type TrainerClip } from "./trainer-clips";
+import { SQUAT_CLIP, WIDEST_CLIP, clipFile, clipFolder, clipIndex, clipView, groundAt, type ClipMeta, type TrainerClip } from "./trainer-clips";
 import { drawRing, ringRadius } from "./trainer-ring";
 
 /**
@@ -42,12 +42,16 @@ function frameSet(trainer: string, clip: string = SQUAT_CLIP): FrameSet {
 const loaded = (img: HTMLImageElement | undefined): img is HTMLImageElement => !!img && img.complete && img.naturalWidth > 0;
 
 /** Bild für den Trainer: Übungsschleife, sobald geladen – sonst die Kniebeuge (Tiefe `flex`, 0 = Stand). */
-function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | undefined): { meta: ClipMeta; img: HTMLImageElement } | null {
+function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | undefined): { meta: ClipMeta; img: HTMLImageElement; index: number } | null {
   const view = clip ? clipView(clip) : null;
+  for (const id of clip?.next ?? []) frameSet(trainer, id);
   if (view?.kind === "clip") {
     const c = frameSet(trainer, view.id);
     // alle Bilder der Schleife geladen, sonst ruckelt sie beim ersten Durchlauf
-    if (c.meta && c.images.length && c.images.every(loaded)) return { meta: c.meta, img: c.images[clipIndex(c.meta, view.ms)]! };
+    if (c.meta && c.images.length && c.images.every(loaded)) {
+      const index = clipIndex(c.meta, view.ms, view.back);
+      return { meta: c.meta, img: c.images[index]!, index };
+    }
   }
   const set = frameSet(trainer);
   const meta = set.meta;
@@ -56,7 +60,7 @@ function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | 
   let best = 0;
   for (let i = 1; i < meta.frames.length; i++) if (Math.abs(meta.frames[i]! - depth) < Math.abs(meta.frames[best]! - depth)) best = i;
   const img = set.images[best];
-  return loaded(img) ? { meta, img } : null;
+  return loaded(img) ? { meta, img, index: best } : null;
 }
 
 /**
@@ -96,18 +100,20 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
   const frame = trainerFrame(trainerId, flex, clip);
   if (!frame) return;
   const { meta, img } = frame;
-  const spot = trainerSpot(v, f, meta, bottom, clip?.mirror);
+  const spot = trainerSpot(v, f, meta.place ?? meta, bottom, clip?.mirror);
   if (f.camera === false) spot.feetY -= trainerBackPx();
   noteTrainerLeft((spot.x - (clip?.mirror ? meta.size[0] - meta.anchorX : meta.anchorX) * (spot.height / meta.standPx)) / v.cw);
   if (!(spot.height > 1) || !Number.isFinite(spot.x) || !Number.isFinite(spot.feetY)) return;
 
   const scale = spot.height / meta.standPx;
+  const ground = groundAt(meta, frame.index);
+  const groundX = spot.x + ground.x * spot.height * (clip?.mirror ? -1 : 1);
   const dw = meta.size[0] * scale;
   const dh = meta.size[1] * scale;
 
   // Bodenschatten: weicher Kontaktschatten unter den Füßen – der Trainer steht auf dem Boden, nicht davor
   ctx.save();
-  ctx.translate(spot.x, spot.feetY);
+  ctx.translate(groundX, spot.feetY);
   ctx.scale(1, 0.16);
   const r = spot.height * 0.3;
   const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
@@ -121,7 +127,7 @@ export function drawTrainerBeside(ctx: CanvasRenderingContext2D, v: Viewport, f:
   ctx.restore();
 
   // Leuchtring unter den Füßen (wie in der Arena; Größe je Übung, Füße bleiben darin)
-  drawRing(ctx, spot.x, spot.feetY, ringRadius(meta) * spot.height);
+  drawRing(ctx, groundX, spot.feetY, ringRadius(meta.place ?? meta, ground.p) * spot.height);
 
   // Licht an das Bild anpassen: Helligkeit und Farbstich der Umgebung (alle ~0,5 s gemessen)
   const look = real ? lightOf(ctx, spot, now) : null;

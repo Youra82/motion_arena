@@ -765,6 +765,8 @@ export class ArenaThree {
       if (!photo.prepare("squat")) return false;
       const shown = frame.clip ? clipView(frame.clip) : null;
       if (shown?.kind === "clip" && !photo.prepare(shown.id)) return false;
+      // gleich danach gebraucht: anstoßen, aber nicht darauf warten
+      for (const id of frame.clip?.next ?? []) photo.prepare(id);
     }
     return true;
   }
@@ -874,11 +876,12 @@ export class ArenaThree {
       // rechte Kante des Spielers (Hüfthöhe, mit etwas Luft) – der Trainer soll nicht in ihn hineinragen
       const leftBound = new THREE.Vector3(this.player.root.position.x + 0.32, 0.5, this.player.root.position.z).project(this.camera).x;
       // Übung mit eigener Bildschleife; solange sie lädt (oder fehlt), steht der Trainer ruhig
-      const played = shown?.kind === "clip" && photo.updateClip(shown.id, shown.ms, this.trainer.root.position, this.trainerHeight, this.camera, light, flip, leftBound);
+      const played = shown?.kind === "clip" && photo.updateClip(shown.id, shown.ms, this.trainer.root.position, this.trainerHeight, this.camera, light, flip, leftBound, shown.back);
+      for (const id of frame.clip?.next ?? []) photo.prepare(id);
       if (!played) photo.update(guideFlex, this.trainer.root.position, this.trainerHeight, this.camera, light, flip, leftBound);
       // Schatten wandert mit, wenn der Foto-Trainer zum Einpassen verschoben wurde (liegende Übungen weiter hinten)
-      this.shadow.position.x = photo.mesh.position.x;
-      this.shadow.position.z = photo.mesh.position.z;
+      this.shadow.position.x = photo.ground.x;
+      this.shadow.position.z = photo.ground.z;
       // liegende Übungen: Kontaktschatten über die ganze Körperlänge (sonst wirkt der Trainer schwebend)
       this.shadow.scale.x = Math.max(1.54, photo.span);
     } else {

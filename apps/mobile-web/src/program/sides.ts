@@ -36,10 +36,10 @@ const SETTLE_MS = 800;
 const settle = (x: number, w: number) => (x >= w ? x : w * (2 * (x / w) ** 2 - (x / w) ** 3));
 
 /**
- * Bewegungszeit im Clip für die Zeit `t` auf einer Seite, die `length` ms dauert: ganze Wiederholungen (dafür läuft der
+ * Bewegungszeit im Clip für die Zeit `t` auf einer Seite (bzw. in einem Zeitsatz), die `length` ms dauert: ganze Wiederholungen (dafür läuft der
  * Clip etwas ruhiger oder schneller), am Anfang und Ende sanft – so steht der Trainer beim Umdrehen in der Ausgangslage.
  */
-function sideMotion(t: number, length: number, cycle: number): number {
+export function sideMotion(t: number, length: number, cycle: number): number {
   const reps = Math.max(1, Math.floor(length / cycle + 0.35)); // im Zweifel lieber ruhiger als schneller
   const w = Math.min(SETTLE_MS, length / reps / 2);
   const x = Math.min(length, Math.max(0, t));
