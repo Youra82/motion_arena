@@ -35,7 +35,7 @@ import {
   type Settings,
   type StoredProgram,
 } from "./persist";
-import { createPlan, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
+import { createPlan, restAfter, sessionAt, totalSessions, type Answers, type Step } from "./program/planner";
 import { unlockAudio } from "./audio";
 import type { SideSwitch } from "./program/sides";
 import type { TrainerWay } from "./program/way";
@@ -263,6 +263,14 @@ const toRun = (origin: WorkoutRun["origin"], title: string, steps: Step[], progr
   startedAt: new Date().toISOString(),
 });
 
+/** Programm-Einheit aus einer Version ohne Aufwärmen, die (wieder) von vorn beginnt: neu berechnen, damit sie mit Aufwärmen anfängt. */
+function withWarmup(run: WorkoutRun, program: AppState["program"]): WorkoutRun {
+  if (run.origin !== "program" || run.programIndex === undefined || !program || run.steps.some((s) => s.warmup)) return run;
+  if (run.steps.some((s) => s.setsDone > 0 || s.skipped)) return run;
+  const session = sessionAt(createPlan(program.answers), run.programIndex, program.level);
+  return session.title === run.title ? toRun("program", session.title, session.steps, run.programIndex) : run;
+}
+
 /** Nach einem erledigten/übersprungenen Satz: weiter zum nächsten offenen Schritt; am Ende ins Trainingstagebuch und Programmfortschritt zählen. */
 function advance(run: WorkoutRun, s: AppState): Partial<AppState> & { workout: WorkoutRun } {
   const { program } = s;
@@ -466,7 +474,7 @@ export const actions = {
       const next = advance({ ...run, steps }, s);
       // automatischer Ablauf: danach Pause, dann geht es von selbst weiter
       const more = next.workout.index < next.workout.steps.length;
-      return { ...next, restUntil: s.settings.autoFlow && more ? Date.now() + s.settings.restSeconds * 1000 : null };
+      return { ...next, restUntil: s.settings.autoFlow && more ? Date.now() + restAfter(run.steps[run.index]!, s.settings.restSeconds) * 1000 : null };
     });
   },
   /** Aktuelle Übung überspringen. */
@@ -514,7 +522,8 @@ export const actions = {
   /** Zurück zum laufenden Training (z. B. nach Abbruch der Kamera). */
   openWorkout() {
     unlockAudio();
-    if (useApp.getState().workout) useApp.setState({ screen: "workout", error: null, engineStatus: "idle", restUntil: null, guidedStartNow: false });
+    const { workout, program } = useApp.getState();
+    if (workout) useApp.setState({ workout: withWarmup(workout, program), screen: "workout", error: null, engineStatus: "idle", restUntil: null, guidedStartNow: false });
   },
   /** Zuletzt gestartetes Training noch einmal von vorn (Stand zurücksetzen). */
   restartWorkout() {
@@ -522,7 +531,7 @@ export const actions = {
     const w = useApp.getState().workout;
     if (!w) return;
     const fresh: WorkoutRun = { ...w, steps: w.steps.map((s) => ({ ...s, setsDone: 0, skipped: false })), index: 0, counted: false, startedAt: new Date().toISOString() };
-    useApp.setState({ workout: fresh, screen: "workout", error: null, engineStatus: "idle" });
+    useApp.setState({ workout: withWarmup(fresh, useApp.getState().program), screen: "workout", error: null, engineStatus: "idle" });
   },
   /** Training verlassen: bleibt gespeichert (Startseite bietet „Fortsetzen“ und „Neu starten“). */
   endWorkout() {

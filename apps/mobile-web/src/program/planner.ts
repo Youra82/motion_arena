@@ -33,6 +33,10 @@ export interface Step {
   reps?: number;
   /** Sekunden je Satz (bei measure "time"). */
   seconds?: number;
+  /** Aufwärm-Block am Anfang einer Programm-Einheit: ein Satz, danach nur eine kurze Pause. */
+  warmup?: true;
+  /** Cool-down am Ende einer Programm-Einheit: auslaufen und dehnen, ebenfalls mit kurzen Pausen. */
+  cooldown?: true;
 }
 
 export interface Session {
@@ -224,14 +228,100 @@ export const PACE_SECONDS = 3;
 /** Geschätzte Sekunden eines Schritts: Ausführung (3 s je Wiederholung, einseitig mit Umstellen) plus Pause je Satz. */
 export function stepSeconds(s: Step, rest = REST_SECONDS): number {
   const work = s.seconds ?? (s.reps ?? 0) * PACE_SECONDS;
-  return s.sets * (work + (exerciseById(s.exerciseId)?.sides ?? 0) + rest);
+  return s.sets * (work + (exerciseById(s.exerciseId)?.sides ?? 0) + restAfter(s, rest));
 }
 
+/** Gehört der Schritt zum Hauptteil (nicht zu Aufwärmen oder Cool-down)? */
+export const isMain = (s: Step): boolean => !s.warmup && !s.cooldown;
+
+/** Pause nach einem Schritt im Aufwärmen oder Cool-down: nur kurz umstellen. */
+export const WARMUP_REST_SECONDS = 10;
+
+/** Pause nach einem Satz dieses Schritts. */
+export const restAfter = (s: Step, rest: number): number => (!isMain(s) ? Math.min(rest, WARMUP_REST_SECONDS) : rest);
+
+/** Pauschale für eigene Trainings ohne Aufwärm-Übungen. */
 const WARMUP_SECONDS = 120;
+
+/** Aufwärmen je Trainingslänge: Gesamtdauer in Sekunden (mit kurzen Pausen) und Anzahl Übungen. */
+export const WARMUP: Record<Answers["minutes"], { seconds: number; count: number }> = {
+  10: { seconds: 180, count: 4 },
+  20: { seconds: 300, count: 6 },
+  30: { seconds: 420, count: 7 },
+  45: { seconds: 480, count: 8 },
+};
+
+/** Reihenfolge im Aufwärmen: locker in Gang kommen → Gelenke von oben nach unten → Puls hochbringen. Alles im Stehen. */
+const WARMUP_ORDER = ["march", "shoulder-circles", "arm-circles", "torso-twist", "hip-circles", "leg-swings", "shadow-boxing", "step-jack", "high-knees"];
+
+/** Was der Tag zuerst braucht (wichtigste zuerst); fehlt noch etwas, füllt WARMUP_ORDER auf. */
+const WARMUP_FOR: Record<SlotKind, string[]> = {
+  beine: ["march", "hip-circles", "leg-swings", "step-jack", "torso-twist", "high-knees", "shoulder-circles"],
+  rumpf: ["march", "torso-twist", "hip-circles", "step-jack", "shoulder-circles", "leg-swings", "high-knees"],
+  oberkoerper: ["march", "shoulder-circles", "arm-circles", "step-jack", "torso-twist", "shadow-boxing", "hip-circles"],
+  ganzkoerper: ["march", "shoulder-circles", "hip-circles", "step-jack", "torso-twist", "leg-swings", "high-knees"],
+  ausdauer: ["march", "hip-circles", "leg-swings", "step-jack", "shoulder-circles", "torso-twist", "high-knees"],
+  mobilitaet: ["march", "torso-twist", "leg-swings", "step-jack", "shoulder-circles", "hip-circles", "high-knees"],
+};
+
+/** Bei Schulterbeschwerden nur, wenn sonst nichts übrig ist: Arme lang auf Schulterhöhe oder über dem Kopf. */
+const WARMUP_SHOULDER_LAST = ["arm-circles", "step-jack"];
+
+/**
+ * Aufwärm-Block passend zum Schwerpunkt des Tages. Übungen, die im Hauptteil vorkommen, bleiben dort (`main`) –
+ * dafür dauern die übrigen etwas länger. Hängt nicht von der Stufe ab: Aufgewärmt wird immer gleich gründlich.
+ */
+export function warmupSteps(kind: SlotKind, a: Pick<Answers, "minutes" | "pain">, main: ReadonlySet<string>): Step[] {
+  const { seconds, count } = WARMUP[a.minutes];
+  const late = (id: string) => a.pain === "schultern" && WARMUP_SHOULDER_LAST.includes(id);
+  const all = [...new Set([...WARMUP_FOR[kind], ...WARMUP_ORDER])].filter((id) => !main.has(id) && allowed(exerciseById(id)!, a.pain));
+  const chosen = [...all.filter((id) => !late(id)), ...all.filter(late)].slice(0, count);
+  const sides = chosen.reduce((t, id) => t + (exerciseById(id)!.sides ?? 0), 0);
+  const each = clamp(Math.round(((seconds - sides) / chosen.length - WARMUP_REST_SECONDS) / 5) * 5, 30, 60);
+  return WARMUP_ORDER.filter((id) => chosen.includes(id)).map((exerciseId) => ({ exerciseId, sets: 1, seconds: each, warmup: true }));
+}
+
+/** Cool-down je Trainingslänge: Gesamtdauer (s), davon Auslaufen auf der Stelle (s), und Anzahl Dehnübungen. */
+export const COOLDOWN: Record<Answers["minutes"], { seconds: number; walk: number; count: number }> = {
+  10: { seconds: 120, walk: 0, count: 2 },
+  20: { seconds: 180, walk: 40, count: 2 },
+  30: { seconds: 270, walk: 40, count: 3 },
+  45: { seconds: 360, walk: 40, count: 5 },
+};
+
+/** Reihenfolge beim Dehnen: vom Stand zum Boden, ruhig ausklingen. */
+const STRETCH_ORDER = ["mountain-pose", "triangle-pose", "forward-fold", "hip-flexor", "garland-pose", "down-dog", "cat-cow", "cobra", "pigeon-pose", "seated-twist", "seated-fold", "child-pose"];
+
+/** Dehnen, was der Tag beansprucht hat (wichtigste zuerst). */
+const STRETCH_FOR: Record<SlotKind, string[]> = {
+  beine: ["hip-flexor", "seated-fold", "pigeon-pose", "triangle-pose", "child-pose"],
+  rumpf: ["cobra", "child-pose", "seated-twist", "triangle-pose", "hip-flexor"],
+  oberkoerper: ["child-pose", "triangle-pose", "cobra", "seated-twist", "cat-cow"],
+  ganzkoerper: ["hip-flexor", "child-pose", "triangle-pose", "cobra", "seated-fold"],
+  ausdauer: ["hip-flexor", "seated-fold", "triangle-pose", "child-pose", "pigeon-pose"],
+  mobilitaet: ["triangle-pose", "seated-fold", "seated-twist", "pigeon-pose", "child-pose"],
+};
+const STRETCH_FILL = ["triangle-pose", "seated-fold", "seated-twist", "cobra", "cat-cow", "pigeon-pose", "mountain-pose", "child-pose", "garland-pose", "forward-fold", "down-dog"];
+
+/** Cool-down passend zum Schwerpunkt: Puls senken, dann rund 30 s je Seite dehnen. Unabhängig von der Stufe. */
+export function cooldownSteps(kind: SlotKind, a: Pick<Answers, "minutes" | "pain">, main: ReadonlySet<string>): Step[] {
+  const { seconds, walk, count } = COOLDOWN[a.minutes];
+  const chosen = [...new Set([...STRETCH_FOR[kind], ...STRETCH_FILL])].filter((id) => !main.has(id) && allowed(exerciseById(id)!, a.pain)).slice(0, count);
+  const ex = chosen.map((id) => exerciseById(id)!);
+  const fixed = (walk ? walk + WARMUP_REST_SECONDS : 0) + ex.reduce((t, e) => t + WARMUP_REST_SECONDS + (e.sides ?? 0), 0);
+  const parts = ex.reduce((t, e) => t + (e.sides ? 2 : 1), 0);
+  const hold = clamp(Math.round((seconds - fixed) / parts / 5) * 5, 20, 40);
+  const stretch = STRETCH_ORDER.filter((id) => chosen.includes(id)).map((exerciseId): Step => {
+    const e = exerciseById(exerciseId)!;
+    if (e.measure === "reps") return { exerciseId, sets: 1, reps: Math.round(hold / PACE_SECONDS / 2) * 2, cooldown: true };
+    return { exerciseId, sets: 1, seconds: e.sides ? hold * 2 : hold, cooldown: true };
+  });
+  return walk ? [{ exerciseId: "march", sets: 1, seconds: walk, cooldown: true }, ...stretch] : stretch;
+}
 
 /** Geschätzte Minuten einer Einheit; ohne eigene Aufwärm-Übungen kommen 2 Minuten Aufwärmen dazu. */
 export function sessionMinutes(steps: Step[], rest = REST_SECONDS): number {
-  const ownWarmup = steps.some((s) => exerciseById(s.exerciseId)?.area === "Aufwärmen");
+  const ownWarmup = steps.some((s) => !isMain(s) || exerciseById(s.exerciseId)?.area === "Aufwärmen");
   return Math.max(1, Math.round(((ownWarmup ? 0 : WARMUP_SECONDS) + steps.reduce((t, s) => t + stepSeconds(s, rest), 0)) / 60));
 }
 
@@ -249,7 +339,7 @@ export function positionOf(plan: Plan, index: number): { week: number; slot: num
 }
 
 /**
- * Die Einheit mit diesem Index (0 = erste). Übungen aus dem Schwerpunkt des Tages, bei Beschwerden ersetzt, so viele
+ * Die Einheit mit diesem Index (0 = erste): Aufwärm-Block, Hauptteil, Cool-down. Im Hauptteil Übungen aus dem Schwerpunkt des Tages, bei Beschwerden ersetzt, so viele
  * wie in die gewünschte Zeit passen (mindestens zwei).
  */
 export function sessionAt(plan: Plan, index: number, level: number = LEVEL_DEFAULT): Session {
@@ -263,7 +353,8 @@ export function sessionAt(plan: Plan, index: number, level: number = LEVEL_DEFAU
   const stride = Math.ceil(pool.length / plan.weeks);
   const rotated = pool.map((_, i) => pool[(i + (week - 1) * stride) % pool.length]!);
   const fallback = POOL[kind === "ganzkoerper" ? "rumpf" : "ganzkoerper"];
-  const budget = a.minutes * 60;
+  /** Zeit für den Hauptteil */
+  const budget = a.minutes * 60 - WARMUP[a.minutes].seconds - COOLDOWN[a.minutes].seconds;
   const steps: Step[] = [];
   const used = new Set<string>();
   for (const id of [...rotated, ...fallback]) {
@@ -273,14 +364,22 @@ export function sessionAt(plan: Plan, index: number, level: number = LEVEL_DEFAU
     // Auswahl nach der normalen Stufe: die Stufe ändert nur Sätze/Wiederholungen, nicht welche Übungen drankommen
     const step: Step = { exerciseId: rid, ...dose(e, a, phase) };
     const next = [...steps, step];
-    const secs = WARMUP_SECONDS + next.reduce((t, s) => t + stepSeconds(s), 0);
+    const secs = next.reduce((t, s) => t + stepSeconds(s), 0);
     if (steps.length >= 2 && secs > budget) break;
     steps.push(step);
     used.add(rid);
     if (steps.length >= 8) break;
   }
-  const dosed = level !== LEVEL_DEFAULT ? steps.map((s) => ({ exerciseId: s.exerciseId, ...dose(exerciseById(s.exerciseId)!, a, phase, level) })) : steps;
-  return { title: SLOT_LABEL[kind], steps: dosed, minutes: sessionMinutes(dosed) };
+  // Sprengen schon zwei Übungen die Zeit (kurze Einheiten, Geübte), je Übung ein Satz weniger und höchstens rund 50 s – nicht an Aufwärmen und Dehnen sparen
+  const planned = steps.reduce((t, s) => t + stepSeconds(s), 0);
+  const less = planned > budget + 30 ? 1 : 0;
+  const dosed = steps.map((s) => {
+    const d = dose(exerciseById(s.exerciseId)!, a, phase, level);
+    if (less && d.seconds) d.seconds = Math.min(d.seconds, 50 + (level - LEVEL_DEFAULT) * 5);
+    return { exerciseId: s.exerciseId, ...d, sets: Math.max(2, d.sets - less) };
+  });
+  const all = [...warmupSteps(kind, a, used), ...dosed, ...cooldownSteps(kind, a, used)];
+  return { title: SLOT_LABEL[kind], steps: all, minutes: sessionMinutes(all) };
 }
 
 /** Kurze Begründungen „Warum so?“ – direkt aus den Antworten. */
@@ -297,6 +396,7 @@ export function explain(plan: Plan): string[] {
       ? tr("Ruhiger Einstieg: {weeks} Wochen, erst saubere Technik mit 2 Sätzen, ab der Aufbauphase 3 Sätze.", { weeks: plan.weeks })
       : tr("Du bist schon aktiv – deshalb ab Woche 1 drei Sätze; alle {weeks} Wochen wird es fordernder.", { weeks: Math.round(plan.weeks / 3) }),
   );
+  out.push(tr("Jedes Training beginnt mit rund {n} Minuten Aufwärmen und endet mit rund {m} Minuten Cool-down und Dehnen – beides passend zu dem, was an dem Tag dran ist.", { n: WARMUP[a.minutes].seconds / 60, m: Math.round(COOLDOWN[a.minutes].seconds / 60) }));
   if (a.pain !== "keine") {
     const removed = EXERCISES.filter((e) => !allowed(e, a.pain)).map((e) => e.name);
     out.push(tr("Wegen {pain}: ohne {names} – dafür schonende Varianten.", { pain: PAIN_LABEL[a.pain], names: removed.slice(0, 3).join(", ") }));

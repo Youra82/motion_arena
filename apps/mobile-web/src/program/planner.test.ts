@@ -4,12 +4,19 @@ import {
   allowed,
   createPlan,
   explain,
+  COOLDOWN,
+  cooldownSteps,
   isAnswers,
+  isMain,
   phaseOf,
   phaseRanges,
   positionOf,
+  restAfter,
   sessionAt,
+  stepSeconds,
   totalSessions,
+  WARMUP,
+  warmupSteps,
   type Answers,
   type Pain,
 } from "./planner";
@@ -42,8 +49,9 @@ describe("Programm-Planer", () => {
       const p = createPlan({ ...base, minutes, focus: ["ganzkoerper"] });
       for (let i = 0; i < totalSessions(p); i++) {
         const s = sessionAt(p, i);
-        expect(s.steps.length).toBeGreaterThanOrEqual(2);
-        if (s.steps.length > 2) expect(s.minutes).toBeLessThanOrEqual(minutes + 1);
+        const main = s.steps.filter(isMain);
+        expect(main.length).toBeGreaterThanOrEqual(2);
+        expect(s.minutes).toBeLessThanOrEqual(minutes + 1);
       }
     }
     const short = sessionAt(createPlan({ ...base, minutes: 10 }), 0).steps.length;
@@ -123,6 +131,67 @@ describe("Programm-Planer", () => {
   });
 });
 
+describe("Aufwärmen", () => {
+  const goals = ["alltag", "kraft", "ausdauer", "beweglich"] as const;
+  const pains = ["keine", "knie", "ruecken", "schultern"] as const;
+  const foci = ["beine", "rumpf", "oberkoerper", "ganzkoerper"] as const;
+
+  it("jede Einheit jedes Programms beginnt mit ausreichend Aufwärmen und endet mit Dehnen – schonend, in der Zeit", () => {
+    const least = { 10: 2.5, 20: 4.5, 30: 6, 45: 6.5 };
+    for (const goal of goals) for (const level of ["neu", "manchmal", "regel"] as const) for (const pain of pains) for (const minutes of [10, 20, 30, 45] as const) {
+      const p = createPlan({ goal, level, pain, minutes, days: 5, focus: [...foci] });
+      for (let i = 0; i < totalSessions(p); i++) {
+        const s = sessionAt(p, i);
+        const name = `${goal}/${level}/${pain}/${minutes}/${i}`;
+        const warm = s.steps.filter((x) => x.warmup);
+        expect(s.steps.slice(0, warm.length).every((x) => x.warmup), name).toBe(true);
+        expect(s.steps[0]!.exerciseId, name).toBe("march");
+        expect(s.minutes, name).toBeLessThanOrEqual(minutes + 1);
+        const secs = warm.reduce((t, x) => t + stepSeconds(x), 0);
+        expect(secs / 60, name).toBeGreaterThanOrEqual(least[minutes]);
+        expect(secs, name).toBeLessThanOrEqual(WARMUP[minutes].seconds + 30);
+        expect(warm.length, name).toBeGreaterThanOrEqual(4);
+        for (const x of warm) {
+          const e = exerciseById(x.exerciseId)!;
+          expect(allowed(e, pain) && e.quiet && x.sets === 1, name).toBe(true);
+        }
+        const cool = s.steps.filter((x) => x.cooldown);
+        expect(s.steps.slice(-cool.length).every((x) => x.cooldown), name).toBe(true);
+        const down = cool.reduce((t, x) => t + stepSeconds(x), 0);
+        expect(down, name).toBeGreaterThanOrEqual(COOLDOWN[minutes].seconds * 0.75);
+        expect(down, name).toBeLessThanOrEqual(COOLDOWN[minutes].seconds + 30);
+        expect(cool.filter((x) => x.exerciseId !== "march").length, name).toBeGreaterThanOrEqual(2);
+        for (const x of cool) expect(allowed(exerciseById(x.exerciseId)!, pain) && x.sets === 1, name).toBe(true);
+        // nur das Marschieren kommt zweimal: zum Aufwärmen und zum Auslaufen
+        const rest = s.steps.filter((x) => !(x.cooldown && x.exerciseId === "march"));
+        expect(new Set(rest.map((x) => x.exerciseId)).size, name).toBe(rest.length);
+      }
+    }
+  });
+
+  it("richtet sich nach dem Tag, bleibt auf jeder Stufe gleich und schont die Schultern", () => {
+    const ids = (kind: "beine" | "oberkoerper", pain: Pain) => warmupSteps(kind, { minutes: 10, pain }, new Set()).map((s) => s.exerciseId);
+    expect(ids("beine", "keine")).toEqual(["march", "hip-circles", "leg-swings", "step-jack"]);
+    expect(ids("oberkoerper", "keine")).toEqual(["march", "shoulder-circles", "arm-circles", "step-jack"]);
+    expect(ids("oberkoerper", "schultern")).not.toContain("arm-circles");
+    const warm = (level: number) => sessionAt(createPlan(base), 0, level).steps.filter((s) => s.warmup);
+    expect(warm(1)).toEqual(warm(10));
+  });
+
+  it("dehnt, was der Tag beansprucht hat, und meidet bei Beschwerden belastende Haltungen", () => {
+    const ids = (kind: "beine" | "rumpf", pain: Pain) => cooldownSteps(kind, { minutes: 30, pain }, new Set()).map((s) => s.exerciseId);
+    expect(ids("beine", "keine")).toEqual(["march", "hip-flexor", "pigeon-pose", "seated-fold"]);
+    expect(ids("rumpf", "keine")).toEqual(["march", "cobra", "seated-twist", "child-pose"]);
+    expect(ids("beine", "knie")).toEqual(["march", "triangle-pose", "seated-twist", "seated-fold"]);
+  });
+
+  it("dazwischen nur kurz umstellen, danach normale Pausen", () => {
+    expect(restAfter({ exerciseId: "march", sets: 1, seconds: 40, warmup: true }, 30)).toBe(10);
+    expect(restAfter({ exerciseId: "march", sets: 1, seconds: 40, warmup: true }, 5)).toBe(5);
+    expect(restAfter({ exerciseId: "squat", sets: 3, reps: 10 }, 30)).toBe(30);
+  });
+});
+
 describe("Stufe 1–10", () => {
   it("ändert nur Sätze/Wiederholungen – dieselben Übungen, je höher die Stufe, desto länger", () => {
     for (const goal of ["kraft", "ausdauer", "beweglich"] as const)
@@ -134,7 +203,7 @@ describe("Stufe 1–10", () => {
           expect(new Set(ids).size).toBe(1);
           for (let k = 1; k < 10; k++) expect(all[k]!.minutes).toBeGreaterThanOrEqual(all[k - 1]!.minutes);
           expect(all[9]!.minutes).toBeGreaterThan(all[0]!.minutes);
-          expect(Math.min(...all[0]!.steps.map((s) => s.sets))).toBeGreaterThanOrEqual(2);
+          expect(Math.min(...all[0]!.steps.filter(isMain).map((s) => s.sets))).toBeGreaterThanOrEqual(2);
         }
       }
   });

@@ -95,7 +95,7 @@ export function ProgramScreen() {
                   {e.weekday} · {e.title}
                 </b>
                 <small>
-                  {e.status === "done" ? tr("geschafft") : tr("{exercises} Übungen · {minutes} Min", { exercises: e.exercises, minutes: e.minutes })}
+                  {e.status === "done" ? tr("geschafft") : tr("Aufwärmen, {exercises} Übungen, Dehnen · {minutes} Min", { exercises: e.exercises, minutes: e.minutes }).replace(/ (?=\S+$)/, "\u00a0")}
                 </small>
               </span>
               {e.status === "next" && (

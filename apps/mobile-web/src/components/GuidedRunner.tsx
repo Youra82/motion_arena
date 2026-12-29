@@ -8,7 +8,7 @@ import { avatarById } from "../render/avatars";
 import { SETTLED_MS, STAND_MS, trainerWay, type LastSet } from "../program/way";
 import { repCycleMs, wayMs } from "../render/trainer-clips";
 import { signal, tickLate, type Signal } from "../signals";
-import { doseText } from "../program/dose";
+import { doseText, blockLabel } from "../program/dose";
 import { tr } from "../i18n";
 
 /** Im Raum: kurz in Position gehen, bevor der Satz startet. */
@@ -279,7 +279,7 @@ export function GuidedRunner() {
       ? (() => {
           // Trainer: macht die Übung vor (Zeit im Satz), zeigt vorher die Ausgangshaltung, steht in der Pause
           const base = {
-            name: e.name, set: tr("Satz {x} von {sets}", { x: step.setsDone + 1, sets: step.sets }), phase, cues: e.cues.slice(0, 3),
+            name: e.name, set: blockLabel(run!) ?? tr("Satz {x} von {sets}", { x: step.setsDone + 1, sets: step.sets }), phase, cues: e.cues.slice(0, 3),
             ex: phase === "rest" || phase === "done" ? "" : e.id, moveMs: Math.round(elapsed), moving: phase === "work",
             ...(side ? { side } : timed && { even: { total: workMs, cycle: repMs } }),
             ...(phase !== "work" && phase !== "paused" && { way: way() }),

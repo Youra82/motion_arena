@@ -1,13 +1,14 @@
 /** Anzeige-Werte eines gespeicherten Programms (für Startseite und Programm-Seite). */
 import type { StoredProgram } from "../persist";
 import { tr } from "../i18n";
-import { createPlan, positionOf, sessionAt, stepSeconds, totalSessions, type Plan, type Session, type Weekday } from "./planner";
+import { createPlan, isMain, positionOf, sessionAt, stepSeconds, totalSessions, type Plan, type Session, type Weekday } from "./planner";
 
 export interface WeekEntry {
   index: number;
   weekday: string;
   title: string;
   minutes: number;
+  /** Übungen im Hauptteil (ohne Aufwärmen und Cool-down). */
   exercises: number;
   status: "done" | "next" | "open";
 }
@@ -25,7 +26,7 @@ export interface ProgramView {
   nextWeekday: Weekday;
   thisWeek: WeekEntry[];
   doneThisWeek: number;
-  /** Umfang je Woche relativ zur stärksten Woche (0..1) – zeigt die Steigerung. */
+  /** Übungszeit je Woche (nur Hauptteil, ohne Pausen) relativ zur stärksten Woche (0..1) – zeigt die Steigerung. */
   weekLoad: number[];
 }
 
@@ -46,13 +47,13 @@ export function programView(p: StoredProgram): ProgramView {
       weekday: tr(weekday),
       title: tr(s.title),
       minutes: s.minutes,
-      exercises: s.steps.length,
+      exercises: s.steps.filter(isMain).length,
       status: index < done ? "done" : index === done && !finished ? "next" : "open",
     };
   });
   const volume = (w: number) => {
     let t = 0;
-    for (let k = 0; k < per; k++) t += sessionAt(plan, (w - 1) * per + k, p.level).steps.reduce((a, s) => a + stepSeconds(s), 0);
+    for (let k = 0; k < per; k++) t += sessionAt(plan, (w - 1) * per + k, p.level).steps.filter(isMain).reduce((a, s) => a + stepSeconds(s, 0), 0);
     return t;
   };
   const vols = Array.from({ length: plan.weeks }, (_, i) => volume(i + 1));

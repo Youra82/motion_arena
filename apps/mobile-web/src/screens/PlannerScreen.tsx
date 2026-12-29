@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { ICONS, Icon, trainerPhoto } from "../components/common";
 import { actions, useApp } from "../store";
 import { exerciseById } from "../program/catalog";
@@ -16,6 +16,7 @@ import {
   type Answers,
   type Focus,
 } from "../program/planner";
+import { StepHead } from "../components/StepHead";
 import { avatarById } from "../render/avatars";
 import { tr } from "../i18n";
 
@@ -220,16 +221,19 @@ function Result({ answers, replaces, onEdit }: { answers: Answers; replaces: boo
             <span className="muted">{tr("{minutes} Min", { minutes: first.minutes })}</span>
           </div>
           <ol>
-            {first.steps.map((s) => {
+            {first.steps.map((s, i) => {
               const e = exerciseById(s.exerciseId)!;
               return (
-                <li key={s.exerciseId}>
-                  <span>
-                    {e.name}
-                    {e.tracked && <em className="nx-cam">{tr("Kamera zählt")}</em>}
-                  </span>
-                  <span className="nx-dose">{s.reps ? `${s.sets} × ${s.reps}` : `${s.sets} × ${tr("{n} s", { n: s.seconds! })}`}</span>
-                </li>
+                <Fragment key={i}>
+                  <StepHead steps={first.steps} at={i} />
+                  <li>
+                    <span>
+                      {e.name}
+                      {e.tracked && <em className="nx-cam">{tr("Kamera zählt")}</em>}
+                    </span>
+                    <span className="nx-dose">{s.reps ? `${s.sets} × ${s.reps}` : `${s.sets} × ${tr("{n} s", { n: s.seconds! })}`}</span>
+                  </li>
+                </Fragment>
               );
             })}
           </ol>

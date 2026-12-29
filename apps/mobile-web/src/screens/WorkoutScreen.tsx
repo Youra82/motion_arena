@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ICONS, Icon, trainerPhoto } from "../components/common";
 import { buzz } from "../haptics";
 import { actions, useApp } from "../store";
 import { exerciseById } from "../program/catalog";
+import { restAfter } from "../program/planner";
+import { StepHead } from "../components/StepHead";
 import { programView } from "../program/view";
 import { avatarById } from "../render/avatars";
 import { SHOW_DEMO } from "../demo-mode";
 import { Sheet } from "../components/Sheet";
 import { TrainingSettings } from "../components/TrainingSettings";
 import { signal, tickLate } from "../signals";
-import { doseText } from "../program/dose";
+import { doseText, blockLabel } from "../program/dose";
 import { tr } from "../i18n";
 
 /**
@@ -20,6 +22,7 @@ export function WorkoutScreen() {
   const run = useApp((s) => s.workout);
   const program = useApp((s) => s.program);
   const trainer = avatarById(useApp((s) => s.settings.trainer));
+  const rest = useApp((s) => s.settings.restSeconds);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   if (!run) {
@@ -71,18 +74,21 @@ export function WorkoutScreen() {
             const e = exerciseById(s.exerciseId)!;
             const state = s.skipped ? "skipped" : s.setsDone >= s.sets ? "done" : i === run.index ? "now" : "";
             return (
-              <li key={s.exerciseId} className={state}>
-                <span className="nx-steps-dot" aria-hidden="true">
-                  {state === "done" ? <Icon d={ICONS.check} size={14} /> : i + 1}
-                </span>
-                <span className="nx-steps-name">
-                  {e.name}
-                  {e.tracked && <em className="nx-cam">{tr("Kamera")}</em>}
-                </span>
-                <span className="nx-dose">
-                  {state === "skipped" ? tr("übersprungen") : `${s.setsDone}/${s.sets} · ${s.reps ? tr("{reps} Wdh", { reps: s.reps }) : tr("{n} s", { n: s.seconds! })}`}
-                </span>
-              </li>
+              <Fragment key={i}>
+                <StepHead steps={run.steps} at={i} rest={rest} />
+                <li className={state}>
+                  <span className="nx-steps-dot" aria-hidden="true">
+                    {state === "done" ? <Icon d={ICONS.check} size={14} /> : i + 1}
+                  </span>
+                  <span className="nx-steps-name">
+                    {e.name}
+                    {e.tracked && <em className="nx-cam">{tr("Kamera")}</em>}
+                  </span>
+                  <span className="nx-dose">
+                    {state === "skipped" ? tr("übersprungen") : `${s.setsDone}/${s.sets} · ${s.reps ? tr("{reps} Wdh", { reps: s.reps }) : tr("{n} s", { n: s.seconds! })}`}
+                  </span>
+                </li>
+              </Fragment>
             );
           })}
         </ol>
@@ -105,6 +111,9 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
   const step = run.steps[run.index]!;
   const e = exerciseById(step.exerciseId)!;
   const setNo = step.setsDone + 1;
+  /** Länge der laufenden Pause: nach einem Aufwärm-Schritt kürzer. */
+  const before = step.setsDone ? step : run.steps[run.index - 1];
+  const restTotal = before ? restAfter(before, restSeconds) : restSeconds;
   const beep = (kind: "tick" | "start") => {
     if (useApp.getState().settings.beeps) signal(kind);
     buzz(kind);
@@ -174,13 +183,13 @@ function Current({ trainerId, settingsOpen, closeSettings }: { trainerId: string
         <img src={trainerPhoto(trainerId)} alt="" />
         <span className="nx-current-area">{e.tracked ? tr("Kamera zählt") : tr(e.area)}</span>
       </div>
-      <p className="nx-kicker">{tr("Satz {setNo} von {sets}", { setNo, sets: step.sets })}</p>
+      <p className="nx-kicker">{blockLabel(run) ?? tr("Satz {setNo} von {sets}", { setNo, sets: step.sets })}</p>
       <h1 id="aktuelle-uebung">{e.name}</h1>
       <p className="nx-big-dose">{doseText(step)}</p>
 
       {phase === "wait" && (
         <div className={`nx-auto${resting ? " rest" : ""}`} role="timer" aria-label={tr("{x} in {remain} Sekunden", { x: resting ? tr("Pause") : tr("Start"), remain })}>
-          <div className="nx-auto-ring" style={{ "--p": `${Math.min(1, remain / (resting ? Math.max(restSeconds, remain) : READY_SECONDS))}` } as CSSProperties}>
+          <div className="nx-auto-ring" style={{ "--p": `${Math.min(1, remain / (resting ? Math.max(restTotal, remain) : READY_SECONDS))}` } as CSSProperties}>
             <b>{remain}</b>
             <small>s</small>
           </div>

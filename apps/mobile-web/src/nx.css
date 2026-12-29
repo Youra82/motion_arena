@@ -1525,6 +1525,17 @@
   background: rgb(var(--surface-rgb) / 0.6);
   font-size: 14px;
 }
+.nx-steps li.nx-steps-head,
+.nx-session-box li.nx-steps-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 2px 2px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--primary-soft);
+}
 .nx-steps li.now {
   border: 1px solid var(--primary);
 }

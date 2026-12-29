@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { actions, useApp } from "../store";
 import { exerciseById } from "./catalog";
-import type { Answers } from "./planner";
+import { isMain, type Answers } from "./planner";
 
 const answers: Answers = { goal: "kraft", level: "neu", days: 3, minutes: 10, focus: ["beine"], pain: "keine" };
 
@@ -43,6 +43,35 @@ describe("Programm-Training", () => {
     expect(useApp.getState().workout?.programIndex).toBe(1);
   });
 
+  it("beginnt mit Aufwärmen: kurze Pausen dazwischen, im Tagebuch nur als Zeit", () => {
+    actions.updateSettings({ autoFlow: true, restSeconds: 30 });
+    actions.createProgram(answers);
+    actions.startProgramSession();
+    const w = useApp.getState().workout!;
+    expect(w.steps[0]).toMatchObject({ exerciseId: "march", warmup: true, sets: 1 });
+    actions.workoutSetDone();
+    expect(useApp.getState().restUntil! - Date.now()).toBeLessThanOrEqual(10_000);
+    finishAllByHand();
+    const entry = useApp.getState().diary.at(-1)!;
+    expect(entry.sets).toBe(w.steps.filter(isMain).reduce((t, s) => t + s.sets, 0));
+  });
+
+  it("eine noch nicht begonnene Einheit aus einer älteren Version bekommt das Aufwärmen beim Fortsetzen", () => {
+    actions.createProgram(answers);
+    actions.startProgramSession();
+    const full = useApp.getState().workout!;
+    const old = { ...full, steps: full.steps.filter(isMain) };
+    useApp.setState({ workout: old });
+    actions.openWorkout();
+    expect(useApp.getState().workout!.steps).toEqual(full.steps);
+    // schon begonnen: bleibt, wie es ist – erst „Neu starten“ holt das Aufwärmen dazu
+    useApp.setState({ workout: { ...old, steps: old.steps.map((s, i) => (i ? s : { ...s, setsDone: 1 })) } });
+    actions.openWorkout();
+    expect(useApp.getState().workout!.steps[0]!.exerciseId).toBe("squat");
+    actions.restartWorkout();
+    expect(useApp.getState().workout!.steps[0]!.exerciseId).toBe("march");
+  });
+
   it("alles übersprungen zählt nicht als Einheit", () => {
     actions.createProgram(answers);
     actions.startProgramSession();
@@ -54,7 +83,7 @@ describe("Programm-Training", () => {
     actions.createProgram(answers);
     actions.startProgramSession();
     const w = useApp.getState().workout!;
-    expect(w.steps.findIndex((s) => s.exerciseId === "squat")).toBe(0);
+    expect(w.steps.filter(isMain)[0]!.exerciseId).toBe("squat");
     expect(exerciseById("squat")?.tracked).toBe(false);
     actions.workoutLive("camera");
     expect(useApp.getState().screen).toBe("live");

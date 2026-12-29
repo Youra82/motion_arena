@@ -1,7 +1,7 @@
 import type { TrainingEntry } from "@motion-arena/motion-scoring";
 import type { StoredWorkout } from "../persist";
 import { exerciseById } from "./catalog";
-import { stepSeconds } from "./planner";
+import { isMain, stepSeconds } from "./planner";
 
 /** Ein abgeschlossenes Training (Programm-Einheit, eigenes oder einzelnes) im Trainingstagebuch. */
 export interface DiaryEntry {
@@ -21,6 +21,8 @@ export function diaryEntry(run: StoredWorkout, end: Date, rest: number): DiaryEn
   const done = run.steps.filter((s) => s.setsDone > 0);
   if (!done.length) return null;
   const seconds = done.reduce((t, s) => t + (stepSeconds(s, rest) * s.setsDone) / s.sets, 0);
+  // Sätze und Wiederholungen zählt der Hauptteil; Aufwärmen und Cool-down stecken in der Zeit
+  const main = done.some(isMain) ? done.filter(isMain) : done;
   const date = end.toISOString();
   return {
     id: `t${end.getTime()}`,
@@ -28,8 +30,8 @@ export function diaryEntry(run: StoredWorkout, end: Date, rest: number): DiaryEn
     date,
     title: run.title,
     minutes: Math.max(1, Math.round(seconds / 60)),
-    sets: done.reduce((t, s) => t + s.setsDone, 0),
-    reps: done.reduce((t, s) => t + (exerciseById(s.exerciseId)?.tracked ? 0 : (s.reps ?? 0) * s.setsDone), 0),
+    sets: main.reduce((t, s) => t + s.setsDone, 0),
+    reps: main.reduce((t, s) => t + (exerciseById(s.exerciseId)?.tracked ? 0 : (s.reps ?? 0) * s.setsDone), 0),
   };
 }
 
