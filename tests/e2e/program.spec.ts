@@ -158,6 +158,10 @@ test("Alle Übungen laufen geführt im Raum mit Trainer – Satz für Satz, ohne
   await expect(page.getByRole("heading", { name: "Live-Training Marschieren auf der Stelle" })).toBeAttached();
   await expect(panel).toHaveAttribute("aria-label", /^Marschieren auf der Stelle, Satz 1/);
   await expect(panel).toHaveClass(/rest/);
+  // In der Pause steht der Trainer; danach geht er ohne Countdown in Position (keine Zahl), dann läuft der Satz
+  await page.getByRole("button", { name: "Jetzt starten" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(panel).toHaveClass(/work/);
   // Auch die Kniebeugen laufen geführt weiter im selben Raum
   await page.getByRole("button", { name: "Übung überspringen" }).click();
   await expect(page.getByRole("heading", { name: "Live-Training Kniebeugen" })).toBeAttached();

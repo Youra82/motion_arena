@@ -14,16 +14,16 @@ import { tr } from "../i18n";
 /** Im Raum: kurz in Position gehen, bevor der Satz startet. */
 export const GUIDED_READY_SECONDS = 5;
 
-/** Kürzester Countdown nach „Jetzt starten“ (ms); dauert das Hingehen länger, zählt das. */
-const MIN_READY_MS = 1500;
+/** So lange (ms) dauert „in Position gehen“ mindestens; braucht der Trainer länger, zählt das. */
+const MIN_PLACE_MS = 1500;
 /** Nach dem letzten Satz steht der Trainer noch kurz da, bevor das Training zurück zur Übersicht geht (ms). */
 const DONE_STAND_MS = 900;
 
 type Phase = GuidedView["phase"];
 
 /**
- * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Bereitmachen → Timer bzw. Takt → Pause →
- * nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause verschiebt
+ * Geführte Übung im Raum (alles außer der Kniebeuge, die die Kamera zählt): Countdown (der Trainer
+ * steht) → er geht ohne Countdown in Position → Timer bzw. Takt → Pause (er steht) → in Position → nächster Satz, ohne den Raum zu verlassen. Alle Zeiten hängen an festen Zeitpunkten (Date.now), Pause verschiebt
  * sie – so laufen Anzeige und Töne gleich. Die Anzeige selbst zeigt das HUD (`guidedView`).
  * Ton: keine Sprache, nur Signaltöne – Ticken in den letzten 10 Sekunden jedes Countdowns, Startton, Endton,
  * Doppelton zum Seitenwechsel. Zum Umstellen steht der Satz ein paar Sekunden still (Countdown „Seitenwechsel“).
@@ -58,6 +58,8 @@ export function GuidedRunner() {
   /** Dauer des Wegs Stand → Ausgangslage für diese Übung (ms); null = noch nicht geladen */
   const [down, setDown] = useState<number | null>(null);
   const downRef = useRef(0);
+  /** Countdown bzw. Pause ist um: Der Trainer geht in Position (ohne Zahl und Ticken), dann beginnt der Satz */
+  const [placing, setPlacing] = useState(false);
   /** Letzter Satz: von dort steht der Trainer auf */
   const last = useRef<LastSet | null>(null);
 
@@ -103,10 +105,11 @@ export function GuidedRunner() {
     setPhaseKey(setKey);
     signaled.current = new Set();
     armedAt.current = t;
+    setPlacing(false);
     if (useApp.getState().guidedStartNow) {
       // Countdown lief schon auf der Trainingsseite → der Trainer geht nur noch in Position, dann gleich los
       useApp.setState({ guidedStartNow: false });
-      getReady(t, STAND_MS);
+      goPlace(t, STAND_MS);
     } else if (rest !== null && rest > t + 1000) {
       setPhase("rest");
       setDeadline(rest);
@@ -122,6 +125,7 @@ export function GuidedRunner() {
   // Neuer Satz bzw. neue Übung (oder Kamera gerade bereit) → vorbereiten
   useEffect(() => {
     if (!engineReady) {
+      setPlacing(false);
       setPhase("ready");
       setPhaseKey(setKey);
       setDeadline(0);
@@ -131,23 +135,19 @@ export function GuidedRunner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setKey, engineReady]);
 
-  /** Kurzer Countdown, in dem der Trainer aus dem Stand in die Ausgangslage geht. */
-  const getReady = (t: number, stand = 0) => {
+  /** Der Trainer geht aus dem Stand in die Ausgangslage (ohne Countdown); danach beginnt der Satz. */
+  const goPlace = (t: number, stand = 0) => {
     signaled.current = new Set();
     armedAt.current = t;
     last.current = null;
     useApp.setState({ restUntil: null });
     setNow(t);
     setPhase("ready");
-    setDeadline(t + stand + Math.max(MIN_READY_MS, downRef.current + SETTLED_MS));
+    setPlacing(true);
+    setDeadline(t + stand + Math.max(MIN_PLACE_MS, downRef.current + SETTLED_MS));
   };
   /** „Jetzt starten“: Rest der Wartezeit überspringen; steht er noch, geht er erst in Position. */
-  const startSoon = () => {
-    const t = Date.now();
-    const short = Math.max(MIN_READY_MS, downRef.current + SETTLED_MS);
-    if (phase === "manual" || deadline - t > short + 300) getReady(t);
-    else begin();
-  };
+  const startSoon = () => (placing ? begin() : goPlace(Date.now()));
 
   /** Satz zu Ende (`early` = mitten in der Bewegung): der Trainer steht auf; nach dem letzten Satz erst dann zurück. */
   const finishSet = (early: boolean) => {
@@ -175,6 +175,7 @@ export function GuidedRunner() {
     const t = Date.now();
     setNow(t);
     signaled.current = new Set();
+    setPlacing(false);
     setPhase("work");
     setStartAt(t);
     beep("start");
@@ -217,8 +218,14 @@ export function GuidedRunner() {
   useEffect(() => {
     if (!step || phaseKey !== setKey) return;
     if ((phase === "ready" || phase === "rest") && deadline > 0) {
-      if (remain === 0) begin();
-      else if (remain <= 10 && now - armedAt.current >= 900) beepOnce(`${phase}${remain}`, "tick");
+      if (remain === 0) {
+        if (placing) begin();
+        else {
+          // Countdown bzw. Pause vorbei: erst jetzt geht er in Position (Doppelton wie beim Seitenwechsel)
+          beep("seite");
+          goPlace(Date.now());
+        }
+      } else if (!placing && remain <= 10 && now - armedAt.current >= 900) beepOnce(`${phase}${remain}`, "tick");
     } else if (phase === "done") {
       if (leftMs <= 0) actions.guidedSetDone();
     } else if (phase === "work") {
@@ -233,7 +240,7 @@ export function GuidedRunner() {
       else if (timed && remain <= 10 && remain < total - 2 && !nearSwitch && !(part === 2 && workMs - switchMs! - leftMs < 900)) beepOnce(`w${remain}`, "tick");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [remain, leftMs <= 0, phase, phaseKey, part]);
+  }, [remain, leftMs <= 0, phase, phaseKey, part, placing]);
 
   const pause = () => {
     const t = Date.now();
@@ -248,6 +255,7 @@ export function GuidedRunner() {
     beep("start");
   };
   const hold = () => {
+    setPlacing(false);
     setPhase("manual");
     setDeadline(0);
     useApp.setState({ restUntil: null });
@@ -259,8 +267,8 @@ export function GuidedRunner() {
     // Training zu Ende: Er bleibt dort stehen, wo er aufgestanden ist
     const l = last.current;
     if (phase === "done" && l) return { ex: l.ex, ms: Math.round(Math.min(since, l.up)), moving: since < l.up, part: "auf" as const, ...(l.mirror && { mirror: true }), ...(l.cut && { cut: true }) };
-    // ohne Zieltermin (Raum lädt noch, wartet auf „Satz starten“) steht er
-    const left = deadline > 0 && phase !== "manual" ? Math.max(0, deadline - now) : null;
+    // im Countdown, in der Pause und beim Warten auf „Satz starten“ steht er
+    const left = placing ? Math.max(0, deadline - now) : null;
     const w = trainerWay(e!.id, down ?? 0, since, left, l);
     return { ...w, ms: Math.round(w.ms) };
   };
@@ -283,8 +291,8 @@ export function GuidedRunner() {
             case "ready":
               return {
                 ...base,
-                big: deadline > 0 ? String(remain) : "",
-                unit: deadline > 0 ? "s" : "",
+                big: deadline > 0 && !placing ? String(remain) : "",
+                unit: deadline > 0 && !placing ? "s" : "",
                 caption: deadline > 0 ? tr("Gleich geht’s los – {doseText}", { doseText: doseText(step) }) : tr("Gleich geht’s los"),
               };
             case "rest":

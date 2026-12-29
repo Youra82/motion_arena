@@ -461,7 +461,7 @@ export class LiveEngine {
     const w = g.way;
     if (w) {
       const ms = this.clipClock.value(w.ms, w.moving, now, `${w.part}|${w.ex}`);
-      const clip: TrainerClip = w.part === "da" ? { id: w.ex, ms: 0 } : { id: wayClip(w.ex), ms, back: w.part === "auf", mirror: !!w.mirror };
+      const clip: TrainerClip = { id: wayClip(w.ex), ms, back: w.part === "auf", mirror: !!w.mirror };
       return this.clipFade.apply(`${w.ex}|${w.mirror ? "m" : ""}${w.cut ? "x" : ""}`, { ...clip, next: g.ex ? [clipIdOf(g.ex)] : [] }, now);
     }
     if (!g.ex) return null;
