@@ -45,7 +45,7 @@
 .nx-program-head b,
 .btn-primary,
 .nx-start,
-.nx-deck-card.front .nx-deck-text b,
+.nx-deck-face.lead .nx-deck-text b,
 .countdown,
 .hud-reps,
 .guided-big b,
@@ -170,12 +170,12 @@
 /* ---------- Hauptknöpfe ---------- */
 .btn-primary,
 .nx-start,
-.nx-deck-card.front .nx-deck-face {
+.nx-deck-face.lead {
   background: linear-gradient(var(--primary-soft) -60%, var(--primary) 70%);
   color: var(--on-primary);
   box-shadow: 0 10px 28px rgb(var(--primary-rgb) / 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
-.nx-deck-card.front .nx-deck-icon {
+.nx-deck-face.lead .nx-deck-icon {
   background: var(--on-primary);
 }
 

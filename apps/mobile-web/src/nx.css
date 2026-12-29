@@ -1870,8 +1870,9 @@
 }
 .nx-deck {
   position: relative;
-  perspective: 700px;
   touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .nx-deck-card {
   position: absolute;
@@ -1882,8 +1883,13 @@
   border: 0;
   background: transparent;
   color: var(--text);
-  transform-origin: 50% 100%;
-  transition: top 0.45s cubic-bezier(.2, .9, .25, 1.1), transform 0.45s cubic-bezier(.2, .9, .25, 1.1);
+  /* Lage und Überblendung schreibt CardDeck je Bild selbst – hier keine Übergänge */
+  will-change: transform;
+  transition: none;
+}
+.nx-deck-card:active:not(:disabled) {
+  scale: 1;
+  filter: none;
 }
 .nx-deck-face {
   position: absolute;
@@ -1899,16 +1905,23 @@
   font-size: 16px;
   font-weight: 700;
   text-align: left;
-  transform-origin: 50% 0%;
-  transition: background 0.3s, border-color 0.3s;
 }
-.nx-deck-card.front .nx-deck-face {
+/* Vordere Ansicht (farbig, mit Untertitel) liegt darüber und blendet mit der Bewegung ein */
+.nx-deck-face.lead {
+  opacity: 0;
+  will-change: opacity;
   align-items: center;
   padding: 0 18px 0 12px;
   border: 0;
   background: var(--primary);
   color: var(--on-primary);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+.nx-deck-row {
+  display: flex;
+  align-items: inherit;
+  gap: 10px;
+  min-width: 0;
 }
 .nx-deck-icon {
   width: 26px;
@@ -1920,7 +1933,7 @@
   align-items: center;
   justify-content: center;
 }
-.nx-deck-card.front .nx-deck-icon {
+.nx-deck-face.lead .nx-deck-icon {
   width: 44px;
   height: 44px;
   background: var(--on-primary);
@@ -1938,7 +1951,7 @@
   text-overflow: ellipsis;
   max-width: min(250px, 100%);
 }
-.nx-deck-card.front .nx-deck-text b {
+.nx-deck-face.lead .nx-deck-text b {
   font-size: 18px;
   font-weight: 800;
 }
@@ -1949,22 +1962,6 @@
   white-space: normal;
   text-align: left;
   line-height: 1.2;
-}
-/* 3D-Drehung: vordere Karte kippt nach oben weg und taucht hinten wieder auf */
-.nx-deck-face.to-back {
-  animation: nx-deck-back 0.55s cubic-bezier(.3, .7, .2, 1);
-}
-.nx-deck-face.to-front {
-  animation: nx-deck-front 0.55s cubic-bezier(.3, .7, .2, 1);
-}
-@keyframes nx-deck-back {
-  0% { transform: translateY(var(--from)) rotateX(0deg) scale(1.04); opacity: 1; }
-  35% { transform: translateY(calc(var(--from) - 10px)) rotateX(-50deg) scale(0.95); opacity: 0.45; }
-  100% { transform: none; opacity: 1; }
-}
-@keyframes nx-deck-front {
-  0% { transform: translateY(var(--from)) rotateX(60deg) scale(0.9); opacity: 0.6; }
-  100% { transform: none; opacity: 1; }
 }
 .nx-deck-side {
   position: absolute;
@@ -1989,12 +1986,6 @@
   margin: 8px 0 0;
   font-size: 12px;
   color: rgba(244, 242, 236, 0.75);
-}
-@media (prefers-reduced-motion: reduce) {
-  .nx-deck-face.to-back,
-  .nx-deck-face.to-front {
-    animation: none;
-  }
 }
 
 .nx-dial-label.cur {
