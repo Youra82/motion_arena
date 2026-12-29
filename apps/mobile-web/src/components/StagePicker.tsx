@@ -86,6 +86,34 @@ export function StageCard() {
   );
 }
 
+/** Bildkarten aller Trainingsräume; die Wahl gilt sofort (auch für Farbe und Hintergrund der App). */
+export function RoomCards({ onPick }: { onPick?: () => void }) {
+  const settings = useApp((s) => s.settings);
+  const pick = (patch: Parameters<typeof actions.updateSettings>[0]) => {
+    actions.updateSettings(patch);
+    onPick?.();
+  };
+  return (
+    <>
+      {ROOMS.map((r) => (
+        <button key={r.id} className="picker-card" aria-pressed={settings.arenaRoom !== "lebombo" && settings.room === r.id}
+          onClick={() => isRoomId(r.id) && pick({ room: r.id, arenaRoom: "loft" })}>
+          <img src={conceptArt("rooms", r.nr)} alt="" loading="lazy" />
+          <b>{r.name}</b>
+          <small>{r.focus}</small>
+        </button>
+      ))}
+      {ARENA_ROOMS.filter(({ id }) => id !== "loft").map(({ id, label }) => (
+        <button key={id} className="picker-card" aria-pressed={settings.arenaRoom === id} onClick={() => isArenaRoom(id) && pick({ arenaRoom: id })}>
+          <span className="picker-photo" aria-hidden="true">360°</span>
+          <b>{label}</b>
+          <small>{tr("Fotopanorama")}</small>
+        </button>
+      ))}
+    </>
+  );
+}
+
 export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live?: boolean; onClose: () => void }) {
   const viewMode = useApp((s) => s.viewMode);
   const source = useApp((s) => s.source);
@@ -102,10 +130,6 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
       prev?.focus();
     };
   }, [onClose]);
-  const pick = (patch: Parameters<typeof actions.updateSettings>[0]) => {
-    actions.updateSettings(patch);
-    onClose();
-  };
   // Im Training gilt die Wahl sofort, davor als Startansicht für das nächste Training
   const look = live ? viewMode : settings.defaultView;
   const pickLook = (v: ViewMode) => {
@@ -148,27 +172,7 @@ export function PickerDialog({ kind, live = false, onClose }: { kind: Kind; live
                   <small>{LOOK_NOTE[v]}</small>
                 </button>
               ))
-            : [
-                ...ROOMS.map((r) => {
-                  const active = settings.arenaRoom !== "lebombo" && settings.room === r.id;
-                  return (
-                    <button key={r.id} className="picker-card" aria-pressed={active}
-                      onClick={() => isRoomId(r.id) && pick({ room: r.id, arenaRoom: "loft" })}>
-                      <img src={conceptArt("rooms", r.nr)} alt="" loading="lazy" />
-                      <b>{r.name}</b>
-                      <small>{r.focus}</small>
-                    </button>
-                  );
-                }),
-                ...ARENA_ROOMS.filter(({ id }) => id !== "loft").map(({ id, label }) => (
-                  <button key={id} className="picker-card" aria-pressed={settings.arenaRoom === id}
-                    onClick={() => isArenaRoom(id) && pick({ arenaRoom: id })}>
-                    <span className="picker-photo" aria-hidden="true">360°</span>
-                    <b>{label}</b>
-                    <small>{tr("Fotopanorama")}</small>
-                  </button>
-                )),
-              ]}
+            : <RoomCards onPick={onClose} />}
         </div>
       </div>
     </div>,

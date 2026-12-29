@@ -2,8 +2,8 @@
 
 /** So weit ragt jede hintere Karte hervor (px). */
 export const STEP = 50;
-/** Fingerweg für eine ganze Karte (px). */
-export const DRAG_PER_CARD = 110;
+/** Fingerweg für eine ganze Karte (px): so gewählt, dass die Karte anfangs genau so weit steigt wie der Finger. */
+export const DRAG_PER_CARD = 150;
 /** So weit hebt sich die Karte, wenn sie über die Kante nach hinten kippt (px). */
 const LIFT = 50;
 
@@ -28,8 +28,9 @@ export function cardPose(i: number, n: number, pos: number): CardPose {
   const p = n - u;
   const back = smooth(p);
   const arc = Math.sin(Math.PI * p);
+  const y = p < 0.5 ? -LIFT * arc : -LIFT + (LIFT + (n - 1) * STEP) * smooth(2 * p - 1);
   return {
-    y: back * (n - 1) * STEP - arc * (LIFT + ((n - 1) * STEP) / 2),
+    y,
     scale: 1 - 0.045 * (n - 1) * back,
     tilt: 50 * arc,
     z: p < 0.5 ? 30 : 1,
@@ -37,20 +38,29 @@ export function cardPose(i: number, n: number, pos: number): CardPose {
   };
 }
 
-/** Karte, auf der der Stapel nach dem Loslassen einrastet. `speed` in Karten je Sekunde. */
-export function snapTo(start: number, pos: number, speed: number): number {
-  const d = pos - start;
-  const aim = Math.round(d + speed * 0.12);
-  // ein kurzer, klarer Wisch reicht für eine Karte – außer der Finger geht schon wieder zurück
-  if (aim === 0 && Math.abs(d) > 0.25 && speed * d >= 0) return start + Math.sign(d);
-  return start + Math.max(-1, Math.min(1, aim));
+/**
+ * Karte, auf der der Stapel nach dem Loslassen einrastet. `start` = Karte, auf die er vor dem Anfassen zulief, `from` =
+ * Stand beim Anfassen, `speed` in Karten je Sekunde. Der Schwung trägt nur bis zur nächsten Karte, wie beim Blättern
+ * auf dem iPhone; mehrere schnelle Wische hintereinander zählen jeder für sich.
+ */
+export function snapTo(start: number, pos: number, speed: number, from = start): number {
+  const moved = pos - from;
+  const dir = Math.sign(moved);
+  if (Math.abs(speed) > 1.2) {
+    // zurückgezogen: in diese Richtung zur nächsten Karte
+    if (speed * moved <= 0) return speed > 0 ? Math.ceil(pos) : Math.floor(pos);
+    return dir > 0 ? Math.max(Math.ceil(pos), start + 1) : Math.min(Math.floor(pos), start - 1);
+  }
+  const near = Math.round(pos);
+  // ein kurzer, ruhiger Zug reicht auch – außer der Finger geht schon wieder zurück
+  return near === start && Math.abs(moved) > 0.2 && speed * moved >= 0 ? start + dir : near;
 }
 
-/** Eine Feder ohne sichtbares Nachschwingen; `dt` in Sekunden. */
+/** Auslaufen wie auf dem iPhone (dort gemessen): Schwung mitnehmen, in gut 0,35 s ganz weich zur Ruhe, kein Nachwippen. */
 export function spring(pos: number, speed: number, target: number, dt: number): [number, number] {
   for (let left = Math.min(dt, 0.05); left > 1e-6; left -= 0.004) {
     const h = Math.min(left, 0.004);
-    speed += ((target - pos) * 230 - speed * 27) * h;
+    speed += ((target - pos) * 190 - speed * 27.6) * h;
     pos += speed * h;
   }
   return [pos, speed];

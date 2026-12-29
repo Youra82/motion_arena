@@ -10,7 +10,8 @@ import { ProgramScreen } from "./screens/ProgramScreen";
 import { BuilderScreen } from "./screens/BuilderScreen";
 import { WorkoutScreen } from "./screens/WorkoutScreen";
 import { RoomBackdrop, useTheme } from "./components/RoomBackdrop";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { soft } from "./soft";
 
 export function App() {
   useTheme();
@@ -23,8 +24,18 @@ export function App() {
 }
 
 function Screens() {
-  const screen = useApp((s) => s.screen);
-  const navSeq = useApp((s) => s.navSeq);
+  const wanted = useApp((s) => s.screen);
+  const wantedSeq = useApp((s) => s.navSeq);
+  // Gezeigt wird die Seite, sobald sie überblendet; in den Raum und zurück geht es direkt (Kamera, 3D)
+  const [{ screen, navSeq }, show] = useState({ screen: wanted, navSeq: wantedSeq });
+  useLayoutEffect(() => {
+    if (wanted === screen && wantedSeq === navSeq) return;
+    // den Stand beim Überblenden nehmen: bis dahin kann schon weitergetippt worden sein
+    const next = () => show({ screen: useApp.getState().screen, navSeq: useApp.getState().navSeq });
+    if (wanted === "live" || screen === "live") next();
+    else soft(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, wantedSeq]);
   // Nach einem Seitenwechsel die neue Überschrift fokussieren (Tastatur/Screenreader verlieren sonst die Orientierung).
   const first = useRef(true);
   useEffect(() => {

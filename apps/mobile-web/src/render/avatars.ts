@@ -59,6 +59,9 @@ export const AVATARS: AvatarDef[] = [
 
 export const DEFAULT_AVATAR = "lukas";
 
+/** Wählbare Trainer: nur wer alle Übungen als Clips vormachen kann (public/arena/renders/<id>). */
+export const TRAINERS = ["lukas"];
+
 export const isAvatarId = (id: unknown): id is string => typeof id === "string" && AVATARS.some((a) => a.id === id);
 export const avatarById = (id: string | null | undefined): AvatarDef => AVATARS.find((a) => a.id === id) ?? AVATARS[0]!;
 

@@ -102,7 +102,7 @@ export function CardDeck({ options }: { options: DeckOption[] }) {
     if (!d) return;
     if (d.vertical) {
       if (performance.now() - d.lastT > 80) m.current.speed = 0; // Finger stand zuletzt still
-      goTo(cancelled ? d.start : snapTo(d.start, m.current.pos, m.current.speed));
+      goTo(cancelled ? d.start : snapTo(d.start, m.current.pos, m.current.speed, d.from));
     } else if (moved.current) goTo(m.current.target); // nur angehalten
   };
 
@@ -146,9 +146,7 @@ export function CardDeck({ options }: { options: DeckOption[] }) {
             d.lastY = e.clientY;
             d.lastT = now;
           }
-          // höchstens eine Karte weit; zum Ende hin wird es zäher statt hart zu stoppen
-          const way = d.from - (e.clientY - d.y) / DRAG_PER_CARD - d.start;
-          s.pos = d.start + (Math.abs(way) < 0.8 ? way : Math.sign(way) * (0.8 + 0.2 * Math.tanh((Math.abs(way) - 0.8) / 0.2)));
+          s.pos = d.from - (e.clientY - d.y) / DRAG_PER_CARD;
           if (!s.frame)
             s.frame = requestAnimationFrame(() => {
               s.frame = 0;

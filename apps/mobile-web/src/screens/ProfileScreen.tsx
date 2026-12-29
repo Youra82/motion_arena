@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ICONS, Icon, MainLayout } from "../components/common";
+import { RoomCards } from "../components/StagePicker";
+import { TRAINERS, avatarById } from "../render/avatars";
+import { ICONS, Icon, MainLayout, trainerPhoto } from "../components/common";
 import { actions, useApp, useTrainings } from "../store";
 import { LOOKS, ROOM_TONES, roomNumber, type Look } from "../render/theme";
 import { roomById } from "../render/rooms";
 import { VERSION_LABEL } from "../version";
 import { FlowSwitches } from "../components/TrainingSettings";
+import { soft } from "../soft";
 import { LANGS, changeLang, currentLang, tr, trn } from "../i18n";
 
 type Section = "language" | "look" | "training" | "progress" | "camera" | "data";
@@ -23,7 +26,8 @@ const TITLES: Record<Section, string> = {
  * Unterseite. So steht nie alles gleichzeitig auf dem Bildschirm. Alles bleibt auf dem Gerät.
  */
 export function ProfileScreen() {
-  const [section, setSection] = useState<Section | null>(null);
+  const [section, show] = useState<Section | null>(null);
+  const setSection = (s: Section | null) => soft(() => show(s));
   const settings = useApp((s) => s.settings);
   const trainings = useTrainings();
   const count = trainings.length;
@@ -151,11 +155,18 @@ function LanguageSection() {
   );
 }
 
-/** Optik: Farbe der App (passend zum Raum oder fest), Raum hinter den Seiten, Vibrieren. */
+/** Optik: Farbe der App (passend zum Raum oder fest), Raum hinter den Seiten, Vibrieren, Trainingsraum und Trainer. */
 function LookSection() {
   const settings = useApp((s) => s.settings);
   const room = ROOM_TONES[roomNumber(settings)]!;
   const pick = (look: Look) => actions.updateSettings({ look });
+  // Streifen mit den Räumen: der gewählte steht gleich in der Mitte
+  const rooms = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = rooms.current;
+    const card = strip?.querySelector<HTMLElement>("[aria-pressed='true']");
+    if (strip && card) strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2;
+  }, []);
   return (
     <>
       <Block title={tr("Farbe")}>
@@ -189,6 +200,25 @@ function LookSection() {
         </div>
         <p className="muted small">{tr("Knöpfe sind beim Tippen zu spüren, auf Android auch die Signale im Training.")}</p>
       </section>
+      <Block title={tr("Trainingsraum")}>
+        <div className="room-strip" role="group" aria-label={tr("Trainingsraum")} ref={rooms}>
+          <RoomCards />
+        </div>
+      </Block>
+      <Block title={tr("Trainer")}>
+        <div className="trainer-choice" role="group" aria-label={tr("Trainer")}>
+          {TRAINERS.map((id) => (
+            <button key={id} className="look-room" aria-pressed={settings.trainer === id} onClick={() => actions.updateSettings({ trainer: id })}>
+              <img src={trainerPhoto(id)} alt="" />
+              <span>
+                <b>{avatarById(id).name}</b>
+                <small>{tr("Macht dir jede Übung vor")}</small>
+              </span>
+              {settings.trainer === id && <Icon d={ICONS.check} size={20} />}
+            </button>
+          ))}
+        </div>
+      </Block>
     </>
   );
 }

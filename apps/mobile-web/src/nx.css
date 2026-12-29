@@ -326,7 +326,7 @@
   z-index: 1;
   position: relative;
   touch-action: pan-y;
-  transition: transform 0.22s ease;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   background: var(--bg);
 }
 .swipe-content.dragging {
@@ -1886,10 +1886,6 @@
   /* Lage und Überblendung schreibt CardDeck je Bild selbst – hier keine Übergänge */
   will-change: transform;
   transition: none;
-}
-.nx-deck-card:active:not(:disabled) {
-  scale: 1;
-  filter: none;
 }
 .nx-deck-face {
   position: absolute;

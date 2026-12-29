@@ -124,7 +124,7 @@
 }
 .page {
   background: none;
-  animation: page-in 0.32s ease-out;
+  animation: page-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes page-in {
   from {
@@ -179,19 +179,7 @@
   background: var(--on-primary);
 }
 
-/* Bewegung: beim Drücken nachgeben, beim Loslassen federn (das Antippen federt zusätzlich, haptics.ts) */
-button {
-  transition: scale 0.28s cubic-bezier(0.2, 2.2, 0.4, 1), filter 0.2s;
-}
-button:active:not(:disabled) {
-  scale: 0.95;
-  filter: brightness(1.12);
-}
-.group-row:active:not(:disabled),
-.nx-program-card:active:not(:disabled),
-.nx-tile:active:not(:disabled) {
-  scale: 0.985;
-}
+/* Nachgeben beim Tippen, weiches Zurückgleiten und Ausblenden der alten Seite: soft.ts */
 
 /* ---------- Schwebende Leiste ---------- */
 .bottom-nav {
@@ -214,7 +202,7 @@ button:active:not(:disabled) {
   color: var(--primary);
   background: rgb(var(--primary-rgb) / 0.16);
   box-shadow: 0 0 22px rgb(var(--primary-rgb) / 0.2);
-  animation: nav-on 0.32s cubic-bezier(0.2, 1.6, 0.4, 1);
+  animation: nav-on 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @keyframes nav-on {
   from {
@@ -382,6 +370,41 @@ button:active:not(:disabled) {
 .look-room[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--primary);
 }
+.trainer-choice {
+  display: grid;
+  gap: 10px;
+}
+.trainer-choice img {
+  width: 56px;
+  height: 64px;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+/* Räume zum seitlichen Wischen, bis an den Kartenrand */
+.room-strip {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  margin: 0 -16px -4px;
+  padding: 3px 16px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.room-strip::-webkit-scrollbar {
+  display: none;
+}
+.room-strip .picker-card {
+  flex: 0 0 168px;
+  scroll-snap-align: center;
+}
+.room-strip .picker-card img,
+.room-strip .picker-photo {
+  aspect-ratio: 16 / 9;
+  object-position: center;
+}
 .look-color {
   display: flex;
   flex-direction: column;
@@ -404,9 +427,6 @@ button:active:not(:disabled) {
   .room-bg img,
   .nav-item[aria-current="page"] {
     animation: none;
-  }
-  button {
-    transition: none;
   }
 }
 

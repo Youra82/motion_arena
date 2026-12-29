@@ -1,7 +1,7 @@
 import type { TrainingEntry } from "@motion-arena/motion-scoring";
 import { isViewMode, type ViewMode } from "./view-modes";
 import { DEFAULT_ROOM, isRoomId } from "./render/rooms";
-import { DEFAULT_AVATAR, isAvatarId } from "./render/avatars";
+import { DEFAULT_AVATAR, TRAINERS, isAvatarId } from "./render/avatars";
 import { ARENA_ROOMS, isArenaRoom, type ArenaRoom } from "./arena/rooms";
 import { isAnswers, type Answers, type Step } from "./program/planner";
 import type { DiaryEntry } from "./program/diary";
@@ -167,8 +167,8 @@ export function loadSettings(): Settings {
         : DEFAULT_SETTINGS.weeklyGoal,
     room: isRoomId(v.room) ? v.room : DEFAULT_SETTINGS.room,
     avatar: isAvatarId(v.avatar) ? v.avatar : DEFAULT_SETTINGS.avatar,
-    // Es gibt nur noch einen Trainer (Max) – früher gewählte fallen auf ihn zurück
-    trainer: DEFAULT_SETTINGS.trainer,
+    // Früher gewählte Trainer, die es nicht mehr gibt, fallen auf Max zurück
+    trainer: TRAINERS.includes(v.trainer as string) ? (v.trainer as string) : DEFAULT_SETTINGS.trainer,
     arenaRoom: isArenaRoom(v.arenaRoom) ? v.arenaRoom : DEFAULT_SETTINGS.arenaRoom,
     autoFlow: v.autoFlow !== false,
     beeps: v.beeps !== false,

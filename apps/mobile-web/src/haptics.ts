@@ -1,4 +1,5 @@
 import type { Signal } from "./signals";
+import { initPress } from "./soft";
 import { useApp } from "./store";
 
 /**
@@ -34,10 +35,9 @@ export function tap(): void {
   else if (isIos()) switchTap();
 }
 
-const BOUNCE: Keyframe[] = [{ scale: 0.95 }, { scale: 1.025, offset: 0.55 }, { scale: 1 }];
-
-/** Einmal beim Start: jeder Knopf federt beim Antippen und tippt im Finger. */
+/** Einmal beim Start: jeder Knopf gibt beim Antippen weich nach (soft.ts) und tippt im Finger. */
 export function initTouch(): void {
+  initPress();
   // iOS zeigt den gedrückten Zustand (:active) nur, wenn die Seite auf Berührungen hört
   document.addEventListener("touchstart", () => {}, { passive: true });
   document.addEventListener(
@@ -48,10 +48,6 @@ export function initTouch(): void {
       // Ein Schalter meldet zwei Klicks (Beschriftung und Kästchen) – nur den ersten nehmen
       if (e.target instanceof HTMLInputElement) return;
       tap();
-      const wide = el.clientWidth > 260;
-      if (el instanceof HTMLButtonElement && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        el.animate(wide ? [{ scale: 0.98 }, { scale: 1.008, offset: 0.55 }, { scale: 1 }] : BOUNCE, { duration: 300, easing: "ease-out" });
-      }
     },
     { capture: true },
   );

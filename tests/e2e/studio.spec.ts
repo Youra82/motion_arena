@@ -62,10 +62,17 @@ test("Profil: Optik – Farbe passend zum Raum oder fest, Raum im Hintergrund, V
   await expect(page.getByRole("button", { name: /Passend zum Raum/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Blau" }).click();
   await expect.poll(color).toBe("rgb(110 180 255)"); // blendet weich über
+  // Trainingsraum und Trainer: der gewählte Raum steht im Bild, ein anderer gilt sofort
+  const rooms = page.getByRole("group", { name: "Trainingsraum" });
+  await expect(rooms.getByRole("button", { name: /Forest Trail/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(rooms.getByRole("button", { name: /Forest Trail/ })).toBeInViewport();
+  await rooms.getByRole("button", { name: /Ice Lab/ }).click();
+  await expect(page.getByRole("button", { name: /Passend zum Raum/ })).toContainText("Ice Lab");
+  await expect(page.getByRole("group", { name: "Trainer", exact: true }).getByRole("button", { name: /Max/ })).toHaveAttribute("aria-pressed", "true");
   await page.getByText("Raum im Hintergrund").click();
   await expect(page.locator(".room-bg")).toHaveCount(0);
   await page.getByText("Vibrieren").click();
   await page.reload();
   await expect.poll(color).toBe("rgb(110 180 255)");
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("motion-arena.settings.v1")!))).toMatchObject({ look: "blau", roomBackdrop: false, haptics: false });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("motion-arena.settings.v1")!))).toMatchObject({ look: "blau", room: "ice-lab", trainer: "lukas", roomBackdrop: false, haptics: false });
 });
