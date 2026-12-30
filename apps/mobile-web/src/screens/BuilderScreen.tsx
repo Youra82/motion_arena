@@ -37,6 +37,7 @@ export function BuilderScreen() {
   const [timing, setTiming] = useState<string | null>(null);
   // Pause zwischen den Sätzen: dieselbe Einstellung wie unter Profil → Training
   const rest = useApp((s) => s.settings.restSeconds);
+  const trainer = useApp((s) => s.settings.trainer);
   const [restOpen, setRestOpen] = useState(false);
   const set = (steps: Step[]) => {
     setSavedNote(false);
@@ -187,7 +188,7 @@ export function BuilderScreen() {
                   const on = used.has(e.id);
                   return (
                     <button key={e.id} aria-label={e.name} aria-pressed={on} disabled={full && !on} onClick={() => toggle(e)}>
-                      <img src={exercisePicture(e.id)} alt="" width={360} height={300} decoding="async" />
+                      <img src={exercisePicture(e.id, trainer)} alt="" width={360} height={300} decoding="async" />
                       <b>{hyphenate(e.name)}</b>
                       {on && <i aria-hidden="true">✓</i>}
                     </button>

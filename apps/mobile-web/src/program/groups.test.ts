@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
 import { EXERCISES } from "./catalog";
+import { TRAINERS } from "../render/avatars";
 import { EXERCISE_GROUPS, exercisePicture, exercisesIn } from "./groups";
 import { sessionMinutes } from "./planner";
 
@@ -29,8 +30,8 @@ it("„Aufwärmen“ steht zuerst; eigene Aufwärm-Übungen ersetzen die pauscha
 });
 
 it("jede Übung hat ein Bild für die Auswahl (tools/figuren/uebungsbilder.py)", () => {
-  for (const e of EXERCISES) {
-    const file = exercisePicture(e.id).replace(/^.*menu\//, "/../../public/menu/");
+  for (const trainer of TRAINERS) for (const e of EXERCISES) {
+    const file = exercisePicture(e.id, trainer).replace(/^.*menu\//, "/../../public/menu/");
     expect(existsSync(fileURLToPath(import.meta.url).replace(/[\\/][^\\/]*$/, "") + file), e.id).toBe(true);
   }
 });

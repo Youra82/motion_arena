@@ -24,7 +24,7 @@ import { PersonSpot, besideHeight, measurePerson } from "../render/beside-layout
 
 /** Trainer mit vorab gerenderter Kniebeuge in Fotoqualität (tools/figuren/render_squat.py + pack_frames.py). */
 const TRAINER_PHOTOS: Record<string, string> = Object.fromEntries(
-  ["lukas", "elena", "ken", "mia", "david", "aiko", "viktor", "nova", "matteo", "raven", "finn", "sara", "leo", "zara", "echo"]
+  ["lukas", "elena", "ken", "mia", "david", "aiko", "viktor", "nova", "matteo", "raven", "finn", "sara", "leo", "zara", "echo", "lena"]
     .map((id) => [id, `renders/${id}/`]),
 );
 import { attachTrainerHair, trainerHair } from "./trainer-hair";

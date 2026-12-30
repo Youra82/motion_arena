@@ -13,8 +13,9 @@ import sys
 
 from PIL import Image, ImageDraw
 
-SRC = "apps/mobile-web/public/arena/renders/lukas"
-DST = "apps/mobile-web/public/menu/uebungen"
+TRAINER = os.environ.get("TRAINER", "lukas")  # auch: lena
+SRC = f"apps/mobile-web/public/arena/renders/{TRAINER}"
+DST = f"apps/mobile-web/public/menu/uebungen/{TRAINER}"
 W, H, RAND, S = 360, 300, 8, 3
 FARBE = (64, 224, 208, 255)
 

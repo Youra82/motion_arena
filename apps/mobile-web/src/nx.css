@@ -1690,7 +1690,8 @@
   right: 7%;
   bottom: calc(var(--bar) + 16px);
   height: 214px;
-  z-index: -1;
+  z-index: 0;
+  cursor: pointer;
 }
 .stage-card .stage-card-trainer img {
   display: block;
@@ -1786,12 +1787,60 @@
   border-radius: 0;
   transform: translateX(-50%);
 }
-/* Handy: Ich und Arena nebeneinander */
+/* Trainer: kleines Porträt im Knopf, ganze Figur in der Auswahl */
+.stage-card .stage-picker {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stage-chip .trainer-chip {
+  flex: none;
+  display: block;
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--bg);
+}
+.stage-card .stage-chip .trainer-chip > img {
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  width: auto;
+  height: 104px;
+  max-width: none;
+  border-radius: 0;
+  transform: translateX(-50%);
+}
+.trainer-card .look-stage img {
+  width: auto;
+  height: 158px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+}
+.trainer-card:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.trainer-card:disabled .look-stage img {
+  opacity: 0.8;
+}
+.trainer-card:disabled small {
+  color: var(--primary);
+}
+/* Handy: Ich und Trainer nebeneinander, Arena darunter in voller Breite */
 @media (max-width: 520px) {
+  .stage-card {
+    --bar: 116px;
+    min-height: 420px;
+  }
   .stage-card .stage-picker {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
+  }
+  .stage-card .stage-chip:last-child {
+    grid-column: 1 / -1;
   }
   .stage-card .stage-chip {
     min-width: 0;

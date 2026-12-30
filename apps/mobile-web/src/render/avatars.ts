@@ -61,9 +61,14 @@ export const DEFAULT_AVATAR = "lukas";
 
 /** Wählbare Trainer: nur wer alle Übungen als Clips vormachen kann (public/arena/renders/<id>). */
 export const TRAINERS = ["lukas"];
+/** Angekündigte Trainer: in der Auswahl sichtbar, aber erst wählbar, wenn alle Clips da sind (dann nach TRAINERS verschieben). */
+export const SOON_TRAINERS = ["lena"];
+
+/** Trainerin Lena: nur zur Wahl als Trainer, nicht als eigener Avatar (die 15 Avatare bleiben unverändert). */
+const LENA: AvatarDef = { id: "lena", nr: 16, name: "Lena", focus: "Kraft & Beweglichkeit", category: "trainer", level: 3, skin: "#d9a888", hair: "#5a3f2c", hairStyle: "ponytail", top: "bra", topColor: "#17181a", accent: "#00D6C6", bottomColor: "#17181a", shorts: false, shoeColor: "#1fc4b4", build: 0.94 };
 
 export const isAvatarId = (id: unknown): id is string => typeof id === "string" && AVATARS.some((a) => a.id === id);
-export const avatarById = (id: string | null | undefined): AvatarDef => AVATARS.find((a) => a.id === id) ?? AVATARS[0]!;
+export const avatarById = (id: string | null | undefined): AvatarDef => AVATARS.find((a) => a.id === id) ?? (id === LENA.id ? LENA : AVATARS[0]!);
 
 type Pt = [number, number];
 /** MediaPipe-Pose: Ohren (in LM nicht benannt). */

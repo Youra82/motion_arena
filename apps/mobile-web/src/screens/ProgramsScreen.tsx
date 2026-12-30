@@ -54,7 +54,7 @@ export function ProgramsScreen() {
 
       <button className="nx-plan-hero" onClick={() => actions.navigate("builder")}>
         <img className="nx-plan-hero-bg" src={builderRoom === backdrop ? roomBackdrop(BUILDER_ROOM_ALT) : builderRoom} alt="" />
-        <img className="nx-plan-hero-trainer" src={`${import.meta.env.BASE_URL}menu/figures/selbst-bauen.webp`} alt="" />
+        <img className="nx-plan-hero-trainer" src={`${import.meta.env.BASE_URL}menu/figures/${trainer.id}-bauen.webp`} alt="" />
         <span className="nx-plan-hero-text">
           <b>{tr("Selbst bauen")}</b>
           <span>{tr("Such dir deine Übungen aus und stell dein eigenes Training zusammen – die Zeit wird mitgerechnet.")}</span>

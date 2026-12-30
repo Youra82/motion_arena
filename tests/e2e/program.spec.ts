@@ -206,14 +206,22 @@ test("Programme: zwei Kacheln, aktives Programm per Wischen löschen", async ({ 
   await expect(page.getByRole("button", { name: "Programm Kraft-Aufbau löschen" })).toHaveCount(0);
 });
 
-test("Baukasten: Arena vor dem Training wählen, Trainer ist Max", async ({ page }) => {
+test("Baukasten: Arena und Trainer vor dem Training wählen", async ({ page }) => {
   await programme(page);
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
   const card = page.getByRole("region", { name: "Trainer und Arena für dieses Training" });
   await card.getByRole("button", { name: /^Arena: .* – ändern/ }).click();
   await page.getByRole("dialog", { name: "Arena wählen" }).getByRole("button", { name: /Neon Arena/ }).click();
   await expect(card.getByRole("img", { name: "Trainer Max in Neon Arena" })).toBeVisible();
-  await expect(card.getByRole("button", { name: /^Trainer/ })).toHaveCount(0);
+  // Trainer: über den Knopf und über die Figur; Lena ist angekündigt, aber noch nicht wählbar
+  const trainer = page.getByRole("dialog", { name: "Trainer wählen" });
+  for (const button of await card.getByRole("button", { name: "Trainer: Max – ändern" }).all()) {
+    await button.click();
+    await expect(trainer.getByRole("button", { name: /Lena.*Kommt bald/ })).toBeDisabled();
+    await trainer.getByRole("button", { name: /^Max/ }).click();
+    await expect(trainer).toBeHidden();
+  }
+  await expect(card.getByRole("button", { name: "Trainer: Max – ändern" })).toHaveCount(2);
   await page.reload();
   await programme(page);
   await page.getByRole("button", { name: /Selbst bauen/ }).click();
