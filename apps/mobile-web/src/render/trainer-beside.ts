@@ -1,6 +1,7 @@
 import type { Fit, Viewport } from "./draw";
 import { besideHeight, noteTrainerLeft, trainerBackPx } from "./beside-layout";
-import { SQUAT_CLIP, WIDEST_CLIP, clipFile, clipFolder, clipIndex, clipView, groundAt, type ClipMeta, type TrainerClip } from "./trainer-clips";
+import { clipReady, clipSet, type ClipImage } from "./clip-store";
+import { SQUAT_CLIP, WIDEST_CLIP, clipFolder, clipIndex, clipView, groundAt, type ClipMeta, type TrainerClip } from "./trainer-clips";
 import { drawRing, ringRadius } from "./trainer-ring";
 
 /**
@@ -9,58 +10,27 @@ import { drawRing, ringRadius } from "./trainer-ring";
  * Bildschleife). Dieselben Bilder wie in der Arena.
  */
 
-interface FrameSet {
-  meta: ClipMeta | null;
-  images: HTMLImageElement[];
-}
-
-const sets = new Map<string, FrameSet>();
-
-function frameSet(trainer: string, clip: string = SQUAT_CLIP): FrameSet {
-  const key = `${trainer}/${clip}`;
-  let set = sets.get(key);
-  if (set) return set;
-  const s: FrameSet = { meta: null, images: [] };
-  sets.set(key, s);
-  const base = `${import.meta.env.BASE_URL}${clipFolder(trainer, clip)}`;
-  void fetch(`${base}meta.json`)
-    .then((r) => (r.ok ? (r.json() as Promise<ClipMeta>) : null))
-    .then((meta) => {
-      if (!meta) return;
-      s.images = meta.frames.map((f) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.src = `${base}${clipFile(clip, f)}`;
-        return img;
-      });
-      s.meta = meta;
-    })
-    .catch(() => {});
-  return s;
-}
-
-const loaded = (img: HTMLImageElement | undefined): img is HTMLImageElement => !!img && img.complete && img.naturalWidth > 0;
+const frameSet = (trainer: string, clip: string = SQUAT_CLIP) => clipSet(`${import.meta.env.BASE_URL}${clipFolder(trainer, clip)}`, clip);
 
 /** Bild für den Trainer: Übungsschleife, sobald geladen – sonst die Kniebeuge (Tiefe `flex`, 0 = Stand). */
-function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | undefined): { meta: ClipMeta; img: HTMLImageElement; index: number } | null {
+function trainerFrame(trainer: string, flex: number, clip: TrainerClip | null | undefined): { meta: ClipMeta; img: ClipImage; index: number } | null {
   const view = clip ? clipView(clip) : null;
   for (const id of clip?.next ?? []) frameSet(trainer, id);
   if (view?.kind === "clip") {
     const c = frameSet(trainer, view.id);
     // alle Bilder der Schleife geladen, sonst ruckelt sie beim ersten Durchlauf
-    if (c.meta && c.images.length && c.images.every(loaded)) {
+    if (clipReady(c)) {
       const index = clipIndex(c.meta, view.ms, view.back);
       return { meta: c.meta, img: c.images[index]!, index };
     }
   }
   const set = frameSet(trainer);
-  const meta = set.meta;
-  if (!meta || !set.images.length) return null;
+  if (!clipReady(set)) return null;
+  const { meta } = set;
   const depth = view ? 0 : flex; // Übung lädt noch: Trainer steht ruhig
   let best = 0;
   for (let i = 1; i < meta.frames.length; i++) if (Math.abs(meta.frames[i]! - depth) < Math.abs(meta.frames[best]! - depth)) best = i;
-  const img = set.images[best];
-  return loaded(img) ? { meta, img, index: best } : null;
+  return { meta, img: set.images[best]!, index: best };
 }
 
 /**
@@ -188,7 +158,7 @@ let tintCanvas: HTMLCanvasElement | null = null;
  * Trainerbild aufbereiten: Freistellungskante ~1 px nach innen ziehen (die Renderbilder haben einen dunklen Saum,
  * der vor hellem Hintergrund wie ausgeschnitten aussieht) und im Echtbild leicht in den Farbstich des Raums tönen.
  */
-function prepared(img: HTMLImageElement, dw: number, dh: number, look: Look | null): CanvasImageSource {
+function prepared(img: ClipImage, dw: number, dh: number, look: Look | null): CanvasImageSource {
   if (typeof document === "undefined") return img;
   const w = Math.max(1, Math.round(dw));
   const h = Math.max(1, Math.round(dh));

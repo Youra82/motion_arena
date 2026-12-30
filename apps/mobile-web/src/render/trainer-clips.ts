@@ -1,9 +1,12 @@
 /**
  * Vorgerenderte Übungen des Foto-Trainers (tools/figuren/render_uebung.py → pack_uebung.py): je Trainer und Übung
- * eine Bildschleife unter `arena/renders/<trainer>/<übung>/` (f_NN.webp + meta.json). Die Kniebeuge liegt wie bisher
+ * eine Bildschleife unter `arena/renders/<trainer>/<übung>/` (clip.bin + meta.json, siehe clip-store.ts; beim Bauen neuer
+ * Clips auch Einzelbilder f_NN.webp). Die Kniebeuge liegt wie bisher
  * direkt in `arena/renders/<trainer>/` (squat_NNN.webp, Bild je Tiefe). Gleiche Begleitdaten wie bei der Kniebeuge
  * (Fußlinie, Fußmitte, Standhöhe) – Arena und Kamera-Ansichten stellen jede Übung damit gleich auf den Boden.
  */
+
+import type { ClipVideo } from "./clip-store";
 
 export interface ClipMeta {
   /** Kniebeuge: Tiefen in %, Übungen: Bildnummern */
@@ -24,6 +27,8 @@ export interface ClipMeta {
   place?: Pick<ClipMeta, "size" | "feetY" | "standPx" | "anchorX" | "ringPx">;
   /** Weg: wo er im Stand steht (Körperhöhen neben der Fußmitte der Übung) */
   standX?: number;
+  /** Bilder stecken in clip.bin (sonst einzelne webp-Dateien) */
+  video?: ClipVideo;
 }
 
 /** Was der Trainer gerade zeigt: Übung und Bewegungszeit im aktuellen Satz (ms). */

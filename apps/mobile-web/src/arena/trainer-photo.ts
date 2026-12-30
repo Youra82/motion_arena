@@ -1,20 +1,14 @@
 import * as THREE from "three";
 import { noteTrainerLeft } from "../render/beside-layout";
-import { SQUAT_CLIP, WIDEST_CLIP, WIDEST_SHARE, clipFile, clipIndex, groundAt, type ClipMeta } from "../render/trainer-clips";
+import { clipReady, clipSet, type ClipSet, type ReadyClip } from "../render/clip-store";
+import { SQUAT_CLIP, WIDEST_CLIP, WIDEST_SHARE, clipIndex, groundAt, type ClipMeta } from "../render/trainer-clips";
 import { RING_LINE, ringImage, ringRadius } from "../render/trainer-ring";
 
-/** Ein Bildsatz (Kniebeuge oder eine Übung) mit eigener Tafel-Geometrie (Fußmitte im Ursprung). */
-interface PhotoSet {
-  meta: ClipMeta | null;
-  textures: THREE.Texture[];
-  loaded: number;
-  geometry: THREE.PlaneGeometry | null;
-  failed: boolean;
-  /** Bildzeile, auf der die Figur tatsächlich aufliegt (gemessen, sobald alle Bilder da sind) */
-  contactY?: number;
+/** Eine Übung auf der Tafel: ihr Clip und die passende Tafel-Geometrie (Fußmitte im Ursprung). */
+interface Board {
+  set: ReadyClip;
+  geometry: THREE.PlaneGeometry;
 }
-
-type ReadySet = PhotoSet & { meta: ClipMeta; geometry: THREE.PlaneGeometry };
 
 /**
  * Trainer in Fotoqualität: vorab gerenderte Bilder (Cycles + neuronales Nachzeichnen), als Bildtafel an die Stelle des
@@ -37,8 +31,10 @@ export class TrainerPhoto {
   reflect = 0;
   /** Sichtbarkeit beim Seitenwechsel (1 = ganz) */
   fade = 1;
-  private readonly sets = new Map<string, PhotoSet>();
-  private disposed = false;
+  private readonly boards = new Map<string, Board>();
+  /** Eine einzige Textur: das gerade gezeigte Bild wird hineingezeichnet (statt ~150 MB Grafikspeicher je Übung) */
+  private readonly canvas = document.createElement("canvas");
+  private readonly texture = new THREE.CanvasTexture(this.canvas);
 
   /** `base` = Ordner der Kniebeuge (…/renders/<trainer>/); Übungen liegen in Unterordnern. */
   constructor(private readonly base: string) {
@@ -94,51 +90,40 @@ export class TrainerPhoto {
     this.mirror.visible = false;
     this.mirror.renderOrder = 2;
     this.object.add(this.mirror, this.ring, this.mesh);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 4;
     this.set(SQUAT_CLIP);
   }
 
-  private set(clip: string): PhotoSet {
-    const known = this.sets.get(clip);
-    if (known) return known;
-    const set: PhotoSet = { meta: null, textures: [], loaded: 0, geometry: null, failed: false };
-    this.sets.set(clip, set);
-    const folder = clip === SQUAT_CLIP ? this.base : `${this.base}${clip}/`;
-    void fetch(`${folder}meta.json`).then((r) => {
-      if (!r.ok) throw new Error(`Trainer-Bilder fehlen (${clip}: ${r.status})`);
-      return r.json() as Promise<ClipMeta>;
-    }).then((meta) => {
-      if (this.disposed) return;
-      const loader = new THREE.TextureLoader();
-      set.textures = meta.frames.map((f) => loader.load(`${folder}${clipFile(clip, f)}`, () => { set.loaded++; }));
-      for (const t of set.textures) {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 4;
-      }
-      // Tafel so verschieben, dass die Fußmitte im Ursprung steht (Ursprung = Bodenpunkt des Trainers).
-      // Bild-y zählt von oben: Fußlinie liegt in Tafelkoordinaten bei 0,5 − feetY/h → um das Gegenteil verschieben
-      const [w, h] = meta.size;
-      set.geometry = new THREE.PlaneGeometry(1, 1).translate(0.5 - meta.anchorX / w, meta.feetY / h - 0.5, 0);
-      set.meta = meta;
-    }).catch((error: unknown) => {
-      set.failed = true;
-      if (clip === SQUAT_CLIP) console.warn("Arena: Trainer-Bilder nicht ladbar – 3D-Trainer bleibt", error);
-    });
-    return set;
+  private set(clip: string): ClipSet {
+    return clipSet(clip === SQUAT_CLIP ? this.base : `${this.base}${clip}/`, clip);
   }
 
-  private static isReady(set: PhotoSet | undefined): set is ReadySet {
-    return !!set?.meta && !!set.geometry && set.loaded === set.textures.length && set.textures.length > 0;
+  /** Clip samt Tafel, sobald alle Bilder da sind. */
+  private board(clip: string): Board | null {
+    const set = this.set(clip);
+    if (!clipReady(set)) return null;
+    let board = this.boards.get(clip);
+    if (board?.set !== set) {
+      // Tafel so verschieben, dass die Fußmitte im Ursprung steht (Ursprung = Bodenpunkt des Trainers).
+      // Bild-y zählt von oben: Fußlinie liegt in Tafelkoordinaten bei 0,5 − feetY/h → um das Gegenteil verschieben
+      const [w, h] = set.meta.size;
+      const geometry = board?.geometry ?? new THREE.PlaneGeometry(1, 1).translate(0.5 - set.meta.anchorX / w, set.meta.feetY / h - 0.5, 0);
+      board = { set, geometry };
+      this.boards.set(clip, board);
+    }
+    return board;
   }
 
   /** Übung (bzw. Kniebeuge) vorladen; true, sobald sie gezeigt werden kann – oder feststeht, dass es sie nicht gibt. */
   prepare(clip: string): boolean {
     const set = this.set(clip);
-    return set.failed || TrainerPhoto.isReady(set);
+    return set.failed || clipReady(set);
   }
 
   /** Bereit, sobald die Kniebeuge geladen ist (vorher bleibt der 3D-Trainer sichtbar). */
   get ready(): boolean {
-    return TrainerPhoto.isReady(this.sets.get(SQUAT_CLIP));
+    return clipReady(this.set(SQUAT_CLIP));
   }
 
   /**
@@ -146,37 +131,45 @@ export class TrainerPhoto {
    * `light` = Raumfarbe für eine leichte Anpassung an andere Räume als das Core Studio.
    */
   update(flex: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light?: THREE.Color, flip = false, leftBound?: number): void {
-    const set = this.sets.get(SQUAT_CLIP);
-    if (!TrainerPhoto.isReady(set)) return;
-    const { frames } = set.meta;
+    const board = this.board(SQUAT_CLIP);
+    if (!board) return;
+    const { frames } = board.set.meta;
     const target = Math.max(0, Math.min(100, flex));
     let best = 0;
     for (let i = 1; i < frames.length; i++) if (Math.abs(frames[i]! - target) < Math.abs(frames[best]! - target)) best = i;
-    this.show(set, best, ground, standHeight, camera, light, flip, leftBound);
+    this.show(board, best, ground, standHeight, camera, light, flip, leftBound);
   }
 
   /** Übungs-Schleife zur Bewegungszeit `ms` zeigen (lädt sie beim ersten Mal); false, solange die Bilder fehlen. */
   updateClip(clip: string, ms: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light?: THREE.Color, flip = false, leftBound?: number, back = false): boolean {
-    const set = this.set(clip);
-    if (!TrainerPhoto.isReady(set)) return false;
-    this.show(set, clipIndex(set.meta, ms, back), ground, standHeight, camera, light, flip, leftBound);
+    const board = this.board(clip);
+    if (!board) return false;
+    this.show(board, clipIndex(board.set.meta, ms, back), ground, standHeight, camera, light, flip, leftBound);
     return true;
   }
 
-  private shown: ReadySet | null = null;
+  private shown: { set: ClipSet; index: number } | null = null;
   /** Bodenpunkt unter ihm (auf dem Weg wandert er vom Stand zur Übung) */
   readonly ground = new THREE.Vector3();
 
-  private show(set: ReadySet, index: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light: THREE.Color | undefined, flip: boolean, leftBound?: number): void {
+  private show({ set, geometry }: Board, index: number, ground: THREE.Vector3, standHeight: number, camera: THREE.Camera, light: THREE.Color | undefined, flip: boolean, leftBound?: number): void {
     const material = this.mesh.material;
-    if (this.shown !== set) {
-      // Grafikspeicher der vorigen Übung freigeben (eine Übung belegt bis zu ~150 MB); die Bilder selbst bleiben geladen
-      for (const t of this.shown?.textures ?? []) t.dispose();
-      this.shown = set;
+    if (this.shown?.set !== set || this.shown.index !== index) {
+      const [w, h] = set.meta.size;
+      if (this.canvas.width !== Math.round(w) || this.canvas.height !== Math.round(h)) {
+        this.canvas.width = Math.round(w);
+        this.canvas.height = Math.round(h);
+        this.texture.dispose(); // neue Größe: Textur neu anlegen
+      }
+      const ctx = this.canvas.getContext("2d")!;
+      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.drawImage(set.images[index]!, 0, 0, this.canvas.width, this.canvas.height);
+      this.texture.needsUpdate = true;
+      this.shown = { set, index };
     }
-    if (this.mesh.geometry !== set.geometry) this.mesh.geometry = set.geometry;
-    if (material.map !== set.textures[index]) {
-      material.map = set.textures[index]!;
+    if (this.mesh.geometry !== geometry) this.mesh.geometry = geometry;
+    if (material.map !== this.texture) {
+      material.map = this.texture;
       material.needsUpdate = true;
     }
     const { size, standPx } = set.meta;
@@ -210,14 +203,14 @@ export class TrainerPhoto {
     this.look.texel.value.set(1 / size[0], 1 / size[1]);
     this.mesh.visible = true;
     const u = this.mirror.material.uniforms;
-    this.mirror.geometry = set.geometry;
+    this.mirror.geometry = geometry;
     // gespiegelt wird an der echten Auflagelinie – liegt sie über der Fußlinie, bliebe sonst eine Lücke (wirkt schwebend)
-    set.contactY ??= contactLine(set.textures.map((t) => t.image as CanvasImageSource), set.meta);
+    set.contactY ??= contactLine(set.images, set.meta);
     this.mirror.position.copy(this.mesh.position);
     this.mirror.position.y += 2 * (set.meta.feetY - set.contactY) * metres;
     this.mirror.rotation.copy(this.mesh.rotation);
     this.mirror.scale.set(this.mesh.scale.x, -this.mesh.scale.y, 1);
-    u.map!.value = set.textures[index]!;
+    u.map!.value = this.texture;
     u.feet!.value = 1 - set.contactY / size[1];
     u.perStand!.value = size[1] / standPx;
     u.strength!.value = this.reflect;
@@ -278,12 +271,9 @@ export class TrainerPhoto {
   }
 
   dispose(): void {
-    this.disposed = true;
     const own = new Set<THREE.BufferGeometry>([this.mesh.geometry]);
-    for (const set of this.sets.values()) {
-      set.textures.forEach((t) => t.dispose());
-      if (set.geometry) own.add(set.geometry);
-    }
+    for (const board of this.boards.values()) own.add(board.geometry);
+    this.texture.dispose();
     own.forEach((g) => g.dispose());
     this.mesh.material.dispose();
     this.mirror.material.dispose();

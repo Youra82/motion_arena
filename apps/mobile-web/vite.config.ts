@@ -164,5 +164,6 @@ export default defineConfig(({ mode }) => ({
     __APP_COMMIT__: JSON.stringify(info.commit),
   },
   plugins: [react(), cspPlugin(), serviceWorkerPlugin(), ...(mode === "phone" ? [basicSsl()] : [])],
+  build: { rollupOptions: { input: ["index.html", "videotest.html"] } },
   server: { port: 5173 },
 }));
